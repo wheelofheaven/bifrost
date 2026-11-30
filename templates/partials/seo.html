@@ -16,7 +16,14 @@
     {% if _og_comps | length > 0 and _og_comps | first == _og_lang %}
         {% set _og_comps = _og_comps | slice(start=1) %}
     {% endif %}
-    {% if _og_comps | length > 1 %}
+    {#- The generator renders a page card only where the live URL is
+        /{section}/{slug}/. A page nested deeper (the Genesis lens chapters,
+        /sources/tradition/*) has none, so it takes its section's card. -#}
+    {% set _og_url_comps = page.path | trim_start_matches(pat="/" ~ _og_lang ~ "/") | trim_start_matches(pat="/") | trim_end_matches(pat="/") | split(pat="/") %}
+    {% if _og_comps | length > 1 and _og_url_comps | length > 2 %}
+        {% set _og_section = _og_comps | first %}
+        {% set _og_slug = "index" %}
+    {% elif _og_comps | length > 1 %}
         {% set _og_section = _og_comps | first %}
         {% set _og_slug = page.slug %}
     {% elif _og_comps | length == 1 %}
