@@ -113,6 +113,31 @@
         </section>
         {% endif %}
 
+        {# The Wheel of Heaven translations as open data: every -woh book
+           is mirrored as a CC0 verse-aligned corpus. The per-book links sit
+           on each book page ([extra] hf_dataset / kaggle_dataset). #}
+        <section class="library-lenses library-datasets" id="library-datasets" aria-labelledby="library-datasets-heading">
+            <h2 class="library-lenses__title" id="library-datasets-heading">
+                {{ trans(key="libraryDatasetsTitle", lang=detected_lang) }}
+            </h2>
+            <ul class="library-lenses__list">
+                <li class="library-lenses__item">
+                    <a class="library-lenses__link" href="{{ i18n_url::content(path='datasets/woh-parallel-corpus', lang=detected_lang) | safe }}">
+                        <span class="library-lenses__text">
+                            <span class="library-lenses__name">{{ trans(key="libraryDatasetsName", lang=detected_lang) }}:</span>
+                            {{ trans(key="libraryDatasetsLede", lang=detected_lang) }}
+                        </span>
+                        <span class="library-lenses__arrow" aria-hidden="true">{% include "partials/icons/arrow-right.html" %}</span>
+                    </a>
+                </li>
+            </ul>
+            <p class="library-datasets__mirrors">
+                <a href="https://huggingface.co/wheelofheaven" rel="external">Hugging Face</a> &middot;
+                <a href="https://www.kaggle.com/zarazinsfuss" rel="external">Kaggle</a> &middot;
+                <a href="{{ i18n_url::content(path='datasets', lang=detected_lang) | safe }}">{{ trans(key="libraryDatasetsAll", lang=detected_lang) }}</a>
+            </p>
+        </section>
+
         {# Featured texts — editor-curated set of the most prominent
            books. Books opt in via `featuredOrder` (positive integer) in
            catalog.json. The section renders above the tradition groups;

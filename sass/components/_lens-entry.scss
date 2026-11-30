@@ -186,3 +186,23 @@
         color: var(--color-text);
     }
 }
+
+// "Download the translations" row under it: same row, no reader mark,
+// with the two mirror organisations on one muted line.
+.library-datasets {
+    margin-top: 0;
+
+    .library-lenses__link::before {
+        display: none;
+    }
+
+    &__mirrors {
+        margin: v.$spacing-xs 0 0;
+        color: var(--color-text-muted);
+        font-size: v.$font-size-sm;
+
+        a {
+            color: inherit;
+        }
+    }
+}

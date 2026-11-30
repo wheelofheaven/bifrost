@@ -390,6 +390,12 @@
 {%- if slug -%}
 {%- set chapter_data = load_data(path="data/library/" ~ slug ~ "/chapter-" ~ ch ~ ".json", required=false) -%}
 {%- if chapter_data -%}{%- for p in chapter_data.paragraphs -%}{%- if p.refId == r -%}{%- set_global genesis_chip_quote = p.i18n.en | default(value="") -%}{%- endif -%}{%- endfor -%}{%- endif -%}
+{#- The hover preview shows the paragraph's first sentence only. A lens
+    passage cites a paragraph for one point; the rest of it can carry
+    material the lens deliberately leaves out (e.g. the race sentences of
+    TBWTT 2:62 and 2:68 in Genesis 6-9), and the link opens the full text. -#}
+{%- set sentences = genesis_chip_quote | split(pat=". ") -%}
+{%- if sentences | length > 1 -%}{%- set first_sentence = sentences | first -%}{%- set_global genesis_chip_quote = first_sentence ~ ". …" -%}{%- endif -%}
 {%- endif -%}
 {%- if slug -%}
 <a class="genesis-chip{% if standing == 'author-opinion' %} genesis-chip--opinion{% endif %}" href="{{ get_url(path='library/' ~ slug ~ '/', trailing_slash=true) }}#c{{ ch }}p{{ para }}" aria-label="{{ book }}, {{ ch }}:{{ para }}{% if standing == 'author-opinion' %}, Raël's opinion{% endif %}"{% if genesis_chip_quote %} title="{{ genesis_chip_quote | truncate(length=180) }}"{% endif %}>{% if not short %}{{ code }} {% endif %}{{ ch }}:{{ para }}{% if standing == 'author-opinion' and note %}<span class="genesis-chip__note"> opinion</span>{% endif %}</a>
