@@ -251,6 +251,25 @@
         U+12480-12543;
 }
 
+// ─── Noto Serif Devanagari (self-hosted) ──────────────────────────
+//
+// Devanāgarī with the Vedic accent signs, for the Vedic books in the
+// library interlinear (Müller's Rig Veda, Weber's Śatapatha). System
+// Devanāgarī faces lack the Vedic Extensions (ꣳ, the dot signs), which
+// render as boxes. Subset of Noto Serif Devanagari (OFL); bounded to the
+// Devanāgarī, Vedic Extensions and Devanāgarī Extended blocks.
+
+@font-face {
+    font-family: "Noto Serif Devanagari";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/vendor/noto-serif-devanagari/noto-serif-devanagari-regular.woff2")
+        format("woff2");
+    unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF, U+200C-200D,
+        U+25CC;
+}
+
 // ─── Noto Sans Ugaritic (self-hosted) ─────────────────────────────
 //
 // Ugaritic alphabetic cuneiform (𐎀, 𐎁, 𐎂, ...). 30-letter abjad in
