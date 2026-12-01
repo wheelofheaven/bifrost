@@ -376,6 +376,12 @@
                     </span>
                 </span>
                 {% else %}
+                {# Oldest-witness books (e.g. quran-woh) carry the manuscript's
+                   consonantal text in `verse.rasm` beside the vocalised reading
+                   in `text`: show the witness first, labelled, then the reading. #}
+                {% if verse.rasm %}
+                <span class="library-book__para-rasm" lang="{{ line_lang }}"{% if line_rtl %} dir="rtl"{% endif %}><span class="library-book__para-rasm-label" dir="ltr">Manuscript{% if verse.witness_label %}: {{ verse.witness_label }}{% elif verse.witness_primary %}: {{ verse.witness_primary }}{% endif %}</span>{{ verse.rasm | replace(from=" | ", to=" ") }}</span>
+                {% endif %}
                 {{ self::formatted_text(text=source_text, preserve_line_breaks=preserve_lines) }}
                 {% endif %}
             </div>

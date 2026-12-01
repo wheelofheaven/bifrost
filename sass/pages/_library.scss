@@ -1381,6 +1381,19 @@
     // followed by its source — a paragraph-level interlinear view.
     // Visually muted vs. the translation to keep the eye on the
     // primary reading surface.
+    &__para-rasm {
+        display: block;
+        margin-bottom: 0.35em;
+        opacity: 0.8;
+    }
+
+    &__para-rasm-label {
+        display: block;
+        margin-bottom: 0.15em;
+        font-size: 0.75em;
+        opacity: 0.75;
+    }
+
     &__para-original {
         display: none;
         color: var(--color-text-muted);
