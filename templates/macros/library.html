@@ -308,6 +308,12 @@
                    because there's only one layer. #}
             {% if shows_translation and (has_cuneiform or has_hebrew_pair or has_text_translit_pair or source_text) %}
             <div class="library-book__para-original{% if has_cuneiform or has_hebrew_pair or has_text_translit_pair or has_cjk_pair %} library-book__para-original--interlinear{% endif %}" lang="{{ line_lang }}"{% if line_rtl and not has_cuneiform %} dir="rtl"{% endif %}>
+                {# Oldest-witness books (e.g. quran-woh) carry the manuscript's
+                   consonantal text in `verse.rasm` beside the vocalised reading
+                   in `text`: show the witness first, labelled, then the reading. #}
+                {% if verse.rasm %}
+                <span class="library-book__para-rasm" lang="{{ line_lang }}"{% if line_rtl %} dir="rtl"{% endif %}><span class="library-book__para-rasm-label" dir="ltr">Manuscript{% if verse.witness_label %}: {{ verse.witness_label }}{% elif verse.witness_primary %}: {{ verse.witness_primary }}{% endif %}</span>{{ verse.rasm | replace(from=" | ", to=" ") }}</span>
+                {% endif %}
                 {% if has_cuneiform %}
                 {# Per-script tokenization for interlinear word-pair alignment.
                    Ugaritic uses the alphabetic-cuneiform word divider 𐎟
@@ -376,12 +382,6 @@
                     </span>
                 </span>
                 {% else %}
-                {# Oldest-witness books (e.g. quran-woh) carry the manuscript's
-                   consonantal text in `verse.rasm` beside the vocalised reading
-                   in `text`: show the witness first, labelled, then the reading. #}
-                {% if verse.rasm %}
-                <span class="library-book__para-rasm" lang="{{ line_lang }}"{% if line_rtl %} dir="rtl"{% endif %}><span class="library-book__para-rasm-label" dir="ltr">Manuscript{% if verse.witness_label %}: {{ verse.witness_label }}{% elif verse.witness_primary %}: {{ verse.witness_primary }}{% endif %}</span>{{ verse.rasm | replace(from=" | ", to=" ") }}</span>
-                {% endif %}
                 {{ self::formatted_text(text=source_text, preserve_line_breaks=preserve_lines) }}
                 {% endif %}
             </div>
