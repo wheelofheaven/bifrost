@@ -277,6 +277,10 @@
                                `tablets` (Gilgamesh XI) is the same shape without
                                segment ids or lacunae. #}
                             {% if chapter.segments or chapter.tablets %}
+                                {% set_global seg_ref_chapter = false %}
+                                {% for ref_candidate in ref_chapters %}
+                                    {% if ref_candidate %}{% if ref_candidate.n == chapter.n %}{% set_global seg_ref_chapter = ref_candidate %}{% endif %}{% endif %}
+                                {% endfor %}
                                 {% for segment in chapter.segments | default(value=chapter.tablets) %}
                                     {% if segment.preceding_lacuna %}
                                     <div class="library-book__lacuna" role="note" aria-label="Lacuna in the source text">
@@ -287,7 +291,21 @@
                                     <div class="library-book__segment-label" aria-label="Segment {{ segment.id }}">Segment {{ segment.id }}</div>
                                     {% endif %}
                                     {% for verse in segment.lines %}
-                                        {{ library_macros::render_verse(verse=verse, chapter_n=chapter.n, lang=detected_lang, original_lang=original_lang, ref_paragraph_text="", portrait_registry=portrait_registry, preserve_paragraph_breaks=book_data.preserveParagraphBreaks[detected_lang] | default(value=false), citations=canon_citations, text_is_original=text_is_original) }}
+                                        {# Segmented books (tablets) skip chapters, so their reference
+                                           chapter is found by chapter number, and the line by its number. #}
+                                        {% set seg_ref_text = "" %}
+                                        {% set seg_ref_label = ref_verse_label %}
+                                        {% if verse.reference and (verse.reference[detected_lang] or verse.reference.en) %}
+                                            {% set seg_ref_text = verse.reference[detected_lang] | default(value=verse.reference.en) %}
+                                            {% set seg_ref_label = verse.reference.source | default(value=ref_verse_label) %}
+                                        {% elif seg_ref_chapter and seg_ref_chapter.paragraphs %}
+                                            {% set seg_ref_matches = seg_ref_chapter.paragraphs | filter(attribute="n", value=verse.n) %}
+                                            {% if seg_ref_matches | length > 0 %}
+                                                {% set seg_ref_first = seg_ref_matches | first %}
+                                                {% set seg_ref_text = seg_ref_first.text | default(value="") %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {{ library_macros::render_verse(verse=verse, chapter_n=chapter.n, lang=detected_lang, original_lang=original_lang, ref_paragraph_text=seg_ref_text, ref_label=seg_ref_label, portrait_registry=portrait_registry, preserve_paragraph_breaks=book_data.preserveParagraphBreaks[detected_lang] | default(value=false), citations=canon_citations, text_is_original=text_is_original) }}
                                     {% endfor %}
                                 {% endfor %}
                             {% else %}
@@ -315,14 +333,20 @@
                                         {% set ref_source_chapter = ref_chapters | nth(n=ref_chapter_index) %}
                                         {% set ref_source_n = verse.referenceVerse.n %}
                                     {% endif %}
-                                    {% if ref_source_chapter and ref_source_chapter.paragraphs %}
+                                    {% set para_ref_label = ref_verse_label %}
+                                    {# A verse may carry its own reference line (quran-woh: Pickthall 1930),
+                                       which wins over the parallel edition's text. #}
+                                    {% if verse.reference and (verse.reference[detected_lang] or verse.reference.en) %}
+                                        {% set ref_paragraph_text = verse.reference[detected_lang] | default(value=verse.reference.en) %}
+                                        {% set para_ref_label = verse.reference.source | default(value=ref_verse_label) %}
+                                    {% elif ref_source_chapter and ref_source_chapter.paragraphs %}
                                         {% set ref_paragraph_matches = ref_source_chapter.paragraphs | filter(attribute="n", value=ref_source_n) %}
                                         {% if ref_paragraph_matches | length > 0 %}
                                             {% set first_match = ref_paragraph_matches | first %}
                                             {% set ref_paragraph_text = first_match.text | default(value="") %}
                                         {% endif %}
                                     {% endif %}
-                                    {{ library_macros::render_verse(verse=verse, chapter_n=chapter.n, lang=detected_lang, original_lang=original_lang, ref_paragraph_text=ref_paragraph_text, ref_label=ref_verse_label, portrait_registry=portrait_registry, preserve_paragraph_breaks=book_data.preserveParagraphBreaks[detected_lang] | default(value=false), citations=canon_citations, text_is_original=text_is_original) }}
+                                    {{ library_macros::render_verse(verse=verse, chapter_n=chapter.n, lang=detected_lang, original_lang=original_lang, ref_paragraph_text=ref_paragraph_text, ref_label=para_ref_label, portrait_registry=portrait_registry, preserve_paragraph_breaks=book_data.preserveParagraphBreaks[detected_lang] | default(value=false), citations=canon_citations, text_is_original=text_is_original) }}
                                     {% if continues and not loop.first and not next_continues %}
                                     </div>
                                     {% endif %}
