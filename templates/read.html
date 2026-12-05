@@ -10,6 +10,17 @@
 {% set wiki_section = get_section(path="wiki/_index.md") %}
 {% set featured_wiki = wiki_section.pages | filter(attribute="extra.featured_order") | sort(attribute="extra.featured_order") %}
 
+{# Translated pages live under content/<lang>/. The rails pick each tile's
+   page in the reader's language and fall back to English per tile; they
+   used to load only the English section, so every translated /read/ page
+   showed English titles, summaries and links. #}
+{% set _lp = "" %}
+{% if detected_lang != "en" %}{% set _lp = detected_lang ~ "/" %}{% endif %}
+{% set _loc_wiki = get_section(path=_lp ~ "wiki/_index.md") %}
+{% set _loc_timeline = get_section(path=_lp ~ "timeline/_index.md") %}
+{% set loc_wiki_pages = _loc_wiki.pages %}
+{% set loc_timeline_pages = _loc_timeline.pages %}
+
 {# Precessional ages in chronological order from oldest (Capricorn,
    c. -21810) to current (Aquarius, c. 1950+). Hardcoded because
    `start_year` is a string in the timeline frontmatter and Tera
@@ -107,8 +118,8 @@
             <div class="category-rail category-rail--glass">
                 <header class="category-rail__header">
                     <div class="category-rail__title-wrap">
-                        <h2 class="category-rail__title">The Great Year</h2>
-                        <p class="category-rail__lede">Twelve precessional ages of approximately 2,160 years each. The corpus reads human history along this ~26,000-year clock.</p>
+                        <h2 class="category-rail__title">{{ trans(key="readAgesRailTitle", lang=detected_lang) }}</h2>
+                        <p class="category-rail__lede">{{ trans(key="readAgesRailLede", lang=detected_lang) }}</p>
                     </div>
                     <div class="category-rail__nav" aria-label="Rail navigation">
                         <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="Scroll left">{% include "partials/icons/arrow-left.html" %}</button>
@@ -118,6 +129,8 @@
                 <div class="category-rail__track">
                     {% for slug in age_order %}
                     {% set age_page = get_page(path="timeline/age-of-" ~ slug ~ ".md") %}
+                    {% set _loc = loc_timeline_pages | filter(attribute="slug", value="age-of-" ~ slug) %}
+                    {% if _loc | length > 0 %}{% set age_page = _loc | first %}{% endif %}
                     {% if age_page %}
                     <a class="category-rail__tile" data-zodiac="{{ slug }}"
                        href="{{ get_url(path='timeline/age-of-' ~ slug, lang=detected_lang, trailing_slash=true) }}">
@@ -145,8 +158,8 @@
             <div class="category-rail category-rail--glass">
                 <header class="category-rail__header">
                     <div class="category-rail__title-wrap">
-                        <h2 class="category-rail__title">Featured entries</h2>
-                        <p class="category-rail__lede">Hand-picked starting points across the encyclopedia.</p>
+                        <h2 class="category-rail__title">{{ trans(key="readWikiRailTitle", lang=detected_lang) }}</h2>
+                        <p class="category-rail__lede">{{ trans(key="readWikiRailLede", lang=detected_lang) }}</p>
                     </div>
                     <div class="category-rail__nav" aria-label="Rail navigation">
                         <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="Scroll left">{% include "partials/icons/arrow-left.html" %}</button>
@@ -154,7 +167,10 @@
                     </div>
                 </header>
                 <div class="category-rail__track">
-                    {% for page in featured_wiki %}
+                    {% for en_page in featured_wiki %}
+                    {% set page = en_page %}
+                    {% set _loc = loc_wiki_pages | filter(attribute="slug", value=en_page.slug) %}
+                    {% if _loc | length > 0 %}{% set page = _loc | first %}{% endif %}
                     <a class="category-rail__tile category-rail__tile--wiki" href="{{ page.permalink | escape_xml | safe }}">
                         {% if page.extra.category %}
                         <span class="category-rail__tile-badge">{{ page.extra.category }}</span>

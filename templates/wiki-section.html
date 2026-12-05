@@ -468,6 +468,11 @@ document.addEventListener('DOMContentLoaded', function() {
         return String(s || '')
             .toLowerCase()
             .trim()
+            // Strip diacritics first, as Tera's slugify does: the wiki
+            // pages link to #category-raelism, but "raëlism" used to
+            // slug to "ralism" here, so the Raëlism series link never scrolled.
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
             .replace(/[^\w\s-]/g, '')
             .replace(/[\s_]+/g, '-')
             .replace(/^-+|-+$/g, '');
