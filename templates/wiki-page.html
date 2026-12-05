@@ -137,7 +137,14 @@
                         {% set ref_anchor = ref.id %}
                         {% endif %}
                         <li class="wiki__reference-item" id="ref-{{ ref_anchor }}">
+                            {# Link back only when the text actually cites this reference:
+                               uncited entries used to carry a dead #citeref- link (451 on 46 EN pages). #}
+                            {% set _citeref = 'id="citeref-' ~ ref_anchor ~ '"' %}
+                            {% if page.content and _citeref in page.content %}
                             <a href="#citeref-{{ ref_anchor }}" class="wiki__reference-backlink" aria-label="Jump back to citation {{ loop.index }} in the text" title="Jump back to citation">[{{ loop.index }}]</a>
+                            {% else %}
+                            <span class="wiki__reference-backlink wiki__reference-backlink--uncited">[{{ loop.index }}]</span>
+                            {% endif %}
                             {% if ref.id and not ref.title %}
                             {# Source-ID lookup in data/sources/by-id.json (title, authors, date only;
                                the full manifest is 900 KB and was cloned for every page). A missing id
