@@ -497,6 +497,13 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     opacity: 1;
 }
 
+@media (max-aspect-ratio: 3/4) {
+    html[data-theme="dark"] .landing-section--question {
+        .landing-section__media { background-position: 76% center; }
+        .landing-section__video { object-position: 76% center; }
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .landing-section__media,
     .landing-section__video {
