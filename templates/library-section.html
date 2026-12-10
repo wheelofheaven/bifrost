@@ -61,6 +61,8 @@
                 <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="library") }}</span>
                 <h1 class="wiki-header__title">{{ section.title }}</h1>
                 <span class="wiki-header__count">{{ available_count }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</span>
+                {# Source sheets are English-only for now, so every language links /sheets/. #}
+                <a class="wiki-header__sheets" href="{{ get_url(path='sheets/', trailing_slash=true) }}">{{ trans(key="librarySourceSheets", lang=detected_lang) }} <span aria-hidden="true">→</span></a>
             </div>
             <div class="wiki-header__search">
                 <svg class="wiki-header__search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
