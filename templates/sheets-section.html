@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="sheet sheet--index">
+    <header class="sheet__header">
+        <p class="sheet__kicker"><a href="{{ get_url(path='library/', trailing_slash=true) }}">{{ trans(key="navbarLibrary", lang=detected_lang) }}</a></p>
+        <h1 class="sheet__title">{{ section.title }}</h1>
+        {% if section.description %}<p class="sheet__lede" data-ai-summary="true">{{ section.description }}</p>{% endif %}
+    </header>
+    {% if section.content %}<div class="sheet__intro">{{ section.content | safe }}</div>{% endif %}
+    <ul class="sheet__index">
+        {% for p in section.pages %}
+        <li class="sheet__index-item">
+            <a class="sheet__index-title" href="{{ p.permalink | safe }}">{{ p.title }}</a>
+            {% if p.description %}<p class="sheet__index-description">{{ p.description }}</p>{% endif %}
+            {% if p.extra.passages %}<p class="sheet__index-meta">{{ p.extra.passages | length }} passages</p>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock content %}

@@ -137,7 +137,7 @@
     {% endfor %}
 {% endif %}
 
-<div class="library-book" data-book-slug="{{ book_slug }}" data-book-code="{{ book_data.code | default(value='') }}" data-book-title="{{ book_title | default(value='') | escape }}">
+<div class="library-book" data-book-slug="{{ book_slug }}" data-book-code="{{ book_data.code | default(value='') }}" data-catalog-code="{% if current_book_entry %}{{ current_book_entry.code | default(value='') }}{% endif %}" data-book-title="{{ book_title | default(value='') | escape }}">
 
     <div class="library-book__container">
         <!-- Main column comes first so mobile readers see title + body before
@@ -239,6 +239,16 @@
                     {% set ref_chapter = false %}
                     {% if ref_chapters | length > loop.index0 %}
                         {% set ref_chapter = ref_chapters | nth(n=loop.index0) %}
+                    {% endif %}
+                    {# Additional reference layers (e.g. JPS 1917 under the Hebrew Bible
+                       books): _meta.json `referenceLayers`, one file per chapter at
+                       layers/{id}/chapter-{n}.json mapping refId -> text. #}
+                    {% set_global chapter_layers = [] %}
+                    {% if book_data.referenceLayers %}
+                        {% for layer in book_data.referenceLayers %}
+                            {% set layer_doc = load_data(path="data/library/" ~ book_slug ~ "/layers/" ~ layer.id ~ "/chapter-" ~ chapter.n ~ ".json", required=false) %}
+                            {% if layer_doc %}{% set_global chapter_layers = chapter_layers | concat(with=[layer_doc]) %}{% endif %}
+                        {% endfor %}
                     {% endif %}
                     <section class="library-book__chapter" id="chapter-{{ chapter.n }}">
                         {% set chap_label = library_macros::chapter_label(book_data=book_data, chapter=chapter, lang=detected_lang) | trim %}
@@ -346,7 +356,7 @@
                                             {% set ref_paragraph_text = first_match.text | default(value="") %}
                                         {% endif %}
                                     {% endif %}
-                                    {{ library_macros::render_verse(verse=verse, chapter_n=chapter.n, lang=detected_lang, original_lang=original_lang, ref_paragraph_text=ref_paragraph_text, ref_label=para_ref_label, portrait_registry=portrait_registry, preserve_paragraph_breaks=book_data.preserveParagraphBreaks[detected_lang] | default(value=false), citations=canon_citations, text_is_original=text_is_original) }}
+                                    {{ library_macros::render_verse(verse=verse, chapter_n=chapter.n, lang=detected_lang, original_lang=original_lang, ref_paragraph_text=ref_paragraph_text, ref_label=para_ref_label, portrait_registry=portrait_registry, preserve_paragraph_breaks=book_data.preserveParagraphBreaks[detected_lang] | default(value=false), citations=canon_citations, text_is_original=text_is_original, layers=chapter_layers, layer_meta=book_data.referenceLayers | default(value=[])) }}
                                     {% if continues and not loop.first and not next_continues %}
                                     </div>
                                     {% endif %}
@@ -1541,7 +1551,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Handle deep linking
     if (window.location.hash) {
         const hashValue = window.location.hash.substring(1);
-        if (hashValue.match(/^c\d+p\d+$/)) {
+        if (hashValue.match(/^c\d+p[0-9A-Za-z-]+$/)) {
             setTimeout(() => {
                 selectParagraph(hashValue);
                 document.getElementById(hashValue)?.scrollIntoView({ behavior: 'smooth', block: 'center' });

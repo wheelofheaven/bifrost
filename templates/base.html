@@ -20,7 +20,9 @@
 {% set page_dir = "ltr" %}
 {% if detected_lang == "he" %}{% set_global page_dir = "rtl" %}{% endif %}
 <!doctype html>
-<html lang="{{ detected_lang }}" dir="{{ page_dir }}">
+{#- Hoisted: default() in output position double-escapes the URL. -#}
+{%- set woh_api = config.extra.api_base | default(value="https://api.wheelofheaven.world") %}
+<html lang="{{ detected_lang }}" dir="{{ page_dir }}" data-woh-api="{{ woh_api | safe }}">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

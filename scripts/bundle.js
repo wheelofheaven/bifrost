@@ -85,6 +85,14 @@ const bundles = {
     'library-reader.js',
     'library-search.js',
     'library-study-tools.js',
+    // Passage addresses + the connections panel (scripts/build_connections.py).
+    'passage-refs.js',
+    'library-connections.js',
+  ],
+  // The /ref/ passage page — templates/ref-page.html.
+  'passage.bundle.js': [
+    'passage-refs.js',
+    'ref-page.js',
   ],
 };
 

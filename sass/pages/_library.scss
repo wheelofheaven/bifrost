@@ -1534,6 +1534,7 @@
     // (transform-origin: right) and grows out to its final position with
     // a slight rotate, so the trio "unfolds" leftward from the corner.
     &__para-actions .library-book__share-btn,
+    &__para-actions .library-book__para-link-btn,
     &__para-actions .library-book__para-listen-btn,
     &__para-actions .library-book__para-commentary-btn,
     &__para-actions .library-book__para-close-btn,
@@ -1557,6 +1558,7 @@
         -webkit-backdrop-filter: blur(12px) saturate(180%);
 
         .library-book__share-btn,
+        .library-book__para-link-btn,
         .library-book__para-listen-btn,
         .library-book__para-commentary-btn,
         .library-book__para-close-btn,
@@ -1569,6 +1571,7 @@
         .library-book__para-commentary-btn  { transition-delay: 0.05s; }
         .study-tools__btn--note     { transition-delay: 0.1s; }
         .study-tools__btn--bookmark { transition-delay: 0.15s; }
+        .library-book__para-link-btn { transition-delay: 0.18s; }
         .library-book__share-btn    { transition-delay: 0.2s; }
         .library-book__para-listen-btn      { transition-delay: 0.25s; }
     }
@@ -1577,6 +1580,7 @@
     // borders/fills — the container provides the surface. Hover gives
     // a soft accent tint.
     &__share-btn,
+    &__para-link-btn,
     &__para-listen-btn,
     &__para-commentary-btn,
     &__para-close-btn {
@@ -1608,9 +1612,10 @@
 
     // Fixed left-to-right order in the pill regardless of DOM / injection
     // order (study-tools appends bookmark + note at runtime):
-    // play · share · bookmark · note · commentary · close.
-    &__para-listen-btn     { order: -2; }
-    &__share-btn           { order: -1; }
+    // play · share · link · bookmark · note · commentary · close.
+    &__para-listen-btn     { order: -3; }
+    &__share-btn           { order: -2; }
+    &__para-link-btn       { order: -1; }
     &__para-commentary-btn { order: 1; }
     &__para-close-btn      { order: 2; }
 

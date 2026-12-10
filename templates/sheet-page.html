@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{#- Source sheet: passages from different books set side by side, each with
+    the curator's note. Passages are listed by address in [extra] passages;
+    scripts/build_sheets.py resolves them into data/sheets/{slug}.json. -#}
+
+{% block content %}
+{% set sheet = load_data(path="data/sheets/" ~ page.slug ~ ".json", required=false) %}
+{% set rtl_langs = ["he", "hbo", "arc", "ar", "ara", "arb", "fa", "fas", "syr", "sam", "ave"] %}
+<div class="sheet">
+    <article class="sheet__article" aria-labelledby="sheet-title">
+        <header class="sheet__header">
+            <p class="sheet__kicker"><a href="{{ get_url(path='library/', trailing_slash=true) }}">{{ trans(key="navbarLibrary", lang=detected_lang) }}</a><span aria-hidden="true"> · </span><a href="{{ get_url(path='sheets/', trailing_slash=true) }}">Source sheets</a></p>
+            <h1 class="sheet__title" id="sheet-title">{{ page.title }}</h1>
+            {% if page.description %}<p class="sheet__lede" data-ai-summary="true">{{ page.description }}</p>{% endif %}
+        </header>
+
+        {% if page.content %}<div class="sheet__intro">{{ page.content | safe }}</div>{% endif %}
+
+        {% if sheet and sheet.passages %}
+        <ol class="sheet__passages">
+            {% for item in sheet.passages %}
+            {% set spec = page.extra.passages | nth(n=loop.index0) %}
+            {% set book_title = item.titles | get(key=detected_lang, default="") %}
+            {% if not book_title %}{% set book_title = item.titles | get(key="en", default=item.book) %}{% endif %}
+            {% set translation = item.translations | get(key=detected_lang, default="") %}
+            {% if not translation %}{% set translation = item.translations | get(key="en", default="") %}{% endif %}
+            <li class="sheet__passage" id="p{{ loop.index }}">
+                <header class="sheet__passage-head">
+                    <a class="sheet__passage-label" href="{{ get_url(path='library/' ~ item.book ~ '/', trailing_slash=true) }}#{{ item.anchor }}">{{ book_title }} {{ item.suffix }}</a>
+                    <a class="sheet__address" href="/ref/{{ item.ref }}" title="Passage page">{{ item.ref }}</a>
+                </header>
+                {% if translation %}<blockquote class="sheet__translation">{{ translation }}</blockquote>{% endif %}
+                {% if item.original %}<p class="sheet__original" lang="{{ item.originalLang }}"{% if item.originalLang in rtl_langs %} dir="rtl"{% endif %}>{{ item.original }}</p>{% endif %}
+                {% if spec and spec.note %}<div class="sheet__note">{{ spec.note | markdown | safe }}</div>{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+
+        {% if page.extra.differences %}
+        <section class="sheet__closing" aria-labelledby="sheet-differences">
+            <h2 class="sheet__heading" id="sheet-differences">Differences</h2>
+            {{ page.extra.differences | markdown | safe }}
+        </section>
+        {% endif %}
+
+        <footer class="sheet__footer">
+            <p>A source sheet sets passages side by side so they can be read together. It is a reading aid, not an argument that the texts share an origin. Every passage links to its book and to its <a href="{{ get_url(path='ref/', trailing_slash=true) }}">passage page</a>.</p>
+        </footer>
+    </article>
+</div>
+{% endblock content %}

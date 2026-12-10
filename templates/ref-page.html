@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{#- Passage page: /ref/{address}, e.g. /ref/GEN-WOH-1:26.
+
+    One page serves every address. Cloudflare rewrites /ref/* to /ref/
+    (www static/_redirects, status 200), and ref-page.js reads the address
+    from the path — or from ?r=, a bare query or the hash, which is what
+    `zola serve` and older links use — then loads the unit from the API
+    (/v1/refs/index.json, /v1/passages/{slug}/{chapter}.json) and its
+    connections from /data/connections/{slug}.json.
+
+    The page body (content/ref.md) is the help text shown when no address
+    is given. -#}
+
+{% block content %}
+<div class="passage">
+    <article class="passage__article" aria-labelledby="passage-title">
+        <header class="passage__header">
+            <p class="passage__kicker"><a href="{{ get_url(path='library/', trailing_slash=true) }}">{{ trans(key="navbarLibrary", lang=detected_lang) }}</a><span aria-hidden="true"> · </span><span class="passage__book" id="passage-book">{{ page.extra.kicker | default(value="Passage") }}</span></p>
+            <h1 class="passage__title" id="passage-title">{{ page.title }}</h1>
+            <p class="passage__address" id="passage-address" hidden></p>
+        </header>
+
+        <div class="passage__root" id="passage-root" aria-live="polite">
+            <div class="passage__help">{{ page.content | safe }}</div>
+        </div>
+
+        <form class="passage__go" id="passage-go" role="search" aria-label="Open a passage">
+            <label class="passage__go-label" for="passage-go-input">Open a passage</label>
+            <div class="passage__go-row">
+                <input class="passage__go-input" id="passage-go-input" name="r" type="text" autocomplete="off" spellcheck="false" placeholder="GEN-WOH-1:26 or Genesis 1:26">
+                <button class="passage__go-button" type="submit">Open</button>
+            </div>
+            <p class="passage__go-error" id="passage-go-error" hidden></p>
+        </form>
+    </article>
+</div>
+<script src="{{ get_url(path='js/dist/passage.bundle.js', cachebust=true) | safe }}" defer></script>
+{% endblock content %}

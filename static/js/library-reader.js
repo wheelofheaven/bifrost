@@ -593,7 +593,7 @@ const LibraryReader = (function() {
                     }
                 }, 300);
             }
-        } else if (hash.match(/^c\d+p\d+$/)) {
+        } else if (hash.match(/^c\d+p[0-9A-Za-z-]+$/)) {
             // Direct paragraph ID
             setTimeout(() => {
                 const element = document.getElementById(hash);
