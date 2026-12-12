@@ -1321,6 +1321,64 @@
         }
     }
 
+    // A unit printed as several paragraphs: each part a block, spaced like
+    // a paragraph break, inside the one address.
+    &__part {
+        display: block;
+
+        & + & {
+            margin-top: 0.75em;
+        }
+    }
+
+    &__part-speaker {
+        display: inline-block;
+        width: 1.15rem;
+        height: 1.15rem;
+        margin-right: 0.4em;
+        border: 1px solid var(--color-hairline);
+        border-radius: 999px;
+        object-fit: cover;
+        vertical-align: -0.2em;
+    }
+
+    // Composite speaker: the front portrait at the usual place, the one
+    // behind it peeking out above and to the left.
+    &__speaker--pair {
+        position: relative;
+        margin-top: 0.6rem;
+    }
+
+    &__speaker-layer {
+        display: block;
+        border-radius: 999px;
+
+        &--behind {
+            position: absolute;
+            top: -0.55rem;
+            left: -0.45rem;
+            opacity: 0.85;
+
+            @media (max-width: 600px) {
+                top: -0.4rem;
+                left: -0.35rem;
+            }
+        }
+
+        &--front {
+            position: relative;
+
+            .library-book__speaker-image {
+                box-shadow: 0 0 0 2px var(--color-background), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-focus);
+            outline-offset: 2px;
+        }
+    }
+
     &__speaker-image {
         display: block;
         width: 2rem;

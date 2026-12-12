@@ -250,7 +250,32 @@
            portrait tucks under the number instead of stealing the measure. #}
         <div class="library-book__para-gutter">
             <div class="library-book__para-num">{{ verse.n }}</div>
-            {% if speaker_portrait %}
+            {% if speaker_portrait and speaker_portrait.composite %}
+            {# A composite speaker (one voice speaking through another): the
+               first portrait sits in front, the second behind it, each
+               linking to its own wiki page. #}
+            <span class="library-book__speaker library-book__speaker--pair"
+                  role="group"
+                  aria-label="{{ speaker_portrait.displayName | default(value=speaker_portrait.name) }} speaking"
+                  title="{{ speaker_portrait.displayName | default(value=speaker_portrait.name) }}">
+                {% for pid in speaker_portrait.composite | reverse %}
+                {% set p = portrait_registry.portraits[pid] %}
+                <a class="library-book__speaker-layer library-book__speaker-layer--{% if loop.last %}front{% else %}behind{% endif %}"
+                   href="{{ p.wiki | safe }}"
+                   aria-label="{{ p.displayName | default(value=p.name) }}"
+                   onclick="event.stopPropagation()">
+                    <picture>
+                        {% if p.thumbAvif %}<source srcset="{{ p.thumbAvif | safe }}" type="image/avif">{% endif %}
+                        <img class="library-book__speaker-image"
+                             src="{{ p.thumb | default(value=p.image) | safe }}"
+                             alt="{{ p.alt }}"
+                             loading="lazy"
+                             decoding="async">
+                    </picture>
+                </a>
+                {% endfor %}
+            </span>
+            {% elif speaker_portrait %}
             <a class="library-book__speaker"
                href="{{ speaker_portrait.wiki | safe }}"
                aria-label="{{ speaker_portrait.displayName | default(value=speaker_portrait.name) }} speaking"
@@ -269,7 +294,27 @@
         </div>
         <div class="library-book__para-content">
             <div class="library-book__para-translation">
-                {% if has_translation %}{{ self::formatted_text(text=verse.i18n[lang], preserve_line_breaks=preserve_lines, preserve_paragraph_breaks=preserve_paragraph_breaks, links=cite_links) }}
+                {% set parts_ready = false %}
+                {% if has_translation and verse.parts %}
+                {% set parts_ready = true %}
+                {% for part in verse.parts %}{% if not part.i18n[lang] %}{% set_global parts_ready = false %}{% endif %}{% endfor %}
+                {% endif %}
+                {% if parts_ready %}
+                {# A unit the edition prints as several paragraphs: one block
+                   per part, inside the same address. A part spoken by someone
+                   other than the unit's speaker carries that speaker's small
+                   portrait. The space between parts keeps textContent (copy,
+                   cite, word highlighting) identical to the unit text. #}
+                {% for part in verse.parts %}{% if not loop.first %} {% endif %}<span class="library-book__part" data-speaker="{{ part.speaker }}">
+                    {%- if part.speaker != verse.speaker and portrait_registry and portrait_registry.speakerAliases -%}
+                    {%- set part_pid = portrait_registry.speakerAliases | get(key=part.speaker, default="") -%}
+                    {%- if part_pid and portrait_registry.portraits[part_pid] and not portrait_registry.portraits[part_pid].composite -%}
+                    {%- set pp = portrait_registry.portraits[part_pid] -%}
+                    <img class="library-book__part-speaker" src="{{ pp.thumb | default(value=pp.image) | safe }}" alt="" title="{{ pp.displayName | default(value=pp.name) }}" loading="lazy" decoding="async">
+                    {%- endif -%}
+                    {%- endif -%}
+                    {{ self::formatted_text(text=part.i18n[lang], preserve_line_breaks=preserve_lines, links=cite_links) }}</span>{% endfor %}
+                {% elif has_translation %}{{ self::formatted_text(text=verse.i18n[lang], preserve_line_breaks=preserve_lines, preserve_paragraph_breaks=preserve_paragraph_breaks, links=cite_links) }}
                 {% elif alignment.status | default(value="") == "covered-by" %}
                 {% set target = alignment.refId | split(pat="-") | last | replace(from=":", to="p") %}
                 <em class="library-book__edition-note">English counterpart included at <a href="#c{{ target }}" onclick="event.stopPropagation()">{{ alignment.refId }}</a>.</em>
