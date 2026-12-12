@@ -84,6 +84,7 @@ const LibraryStudyTools = (function() {
             const parsed = window.LibraryStorage.parseRefId(refId);
             if (parsed.chapter != null && parsed.paragraph != null) {
                 para = document.getElementById(`c${parsed.chapter}p${parsed.paragraph}`);
+                if (para) para = para.closest('.library-book__paragraph') || para;
             }
         }
         if (!para) return null;
@@ -1011,6 +1012,7 @@ const LibraryStudyTools = (function() {
             const match = refId.match(/^.+-(\d+):(\d+)$/);
             if (match) {
                 para = document.getElementById(`c${match[1]}p${match[2]}`);
+                if (para) para = para.closest('.library-book__paragraph') || para;
             }
         }
 

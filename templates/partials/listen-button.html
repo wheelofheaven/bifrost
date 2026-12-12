@@ -54,6 +54,16 @@
             </span>
         </button>
 
+        <!-- Citations setting — only for books whose audio has a version
+             with the citation marks read (manifest `cites`, TBWTT and
+             ETTMTTP). The marks are references, not prose: off by default,
+             the listener's choice is kept (localStorage woh-audio-cites). -->
+        <label class="audio-player__option" id="audioCitesOption" title="{{ trans(key='audioCitationsHint', lang=detected_lang) }}" hidden>
+            <input class="audio-player__option-input" type="checkbox" id="audioCitesToggle" role="switch">
+            <span class="audio-player__option-switch" aria-hidden="true"></span>
+            <span class="audio-player__option-label">{{ trans(key="audioCitations", lang=detected_lang) }}</span>
+        </label>
+
         <!-- Chapter list — now part of the panel itself (no separate
              button/popover). Populated from the manifest; the current
              chapter is highlighted and the list scrolls if it's long. -->

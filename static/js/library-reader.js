@@ -342,12 +342,20 @@ const LibraryReader = (function() {
     /**
      * Select a paragraph
      */
+    // An address a merged quotation absorbed (#c5p6 inside the unit shown
+    // 5–6) is a zero-size anchor inside that unit: resolve it to the unit.
+    function paragraphFor(id) {
+        const el = id && document.getElementById(id);
+        return el ? (el.closest('.library-book__paragraph') || el) : null;
+    }
+
     function selectParagraph(paragraphId) {
         // Remove previous selection
         elements.paragraphs.forEach(p => p.classList.remove('library-book__paragraph--selected'));
 
         // Select new paragraph
-        const para = document.getElementById(paragraphId);
+        const para = paragraphFor(paragraphId);
+        if (para) paragraphId = para.id;
         if (para) {
             para.classList.add('library-book__paragraph--selected');
 
@@ -512,9 +520,9 @@ const LibraryReader = (function() {
      * to-top caret (flashSearchFabToTop) before fading back to search.
      */
     function resumeReadingPosition(progress) {
-        const paraId = `c${progress.chapter}p${progress.paragraph}`;
-        const para = document.getElementById(paraId);
+        const para = paragraphFor(`c${progress.chapter}p${progress.paragraph}`);
         if (!para) return;
+        const paraId = para.id;
 
         // Instant jump — not a long smooth-scroll from the top on load.
         para.scrollIntoView({ block: 'center' });
@@ -586,20 +594,20 @@ const LibraryReader = (function() {
                 const [, code, chapter, para] = match;
                 const paraId = `c${chapter}p${para}`;
                 setTimeout(() => {
-                    const element = document.getElementById(paraId);
+                    const element = paragraphFor(paraId);
                     if (element) {
                         element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        selectParagraph(paraId);
+                        selectParagraph(element.id);
                     }
                 }, 300);
             }
         } else if (hash.match(/^c\d+p[0-9A-Za-z-]+$/)) {
             // Direct paragraph ID
             setTimeout(() => {
-                const element = document.getElementById(hash);
+                const element = paragraphFor(hash);
                 if (element) {
                     element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    selectParagraph(hash);
+                    selectParagraph(element.id);
                 }
             }, 300);
         } else if (hash.startsWith('chapter-')) {

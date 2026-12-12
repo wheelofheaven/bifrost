@@ -1299,6 +1299,31 @@
             // Compact line so the numeral hugs the portrait beneath it.
             line-height: 1.3;
         }
+
+        // A merged quotation's range ("10–11"): grows into the margin, so
+        // its right edge (and the prose after it) stays where every other
+        // number's is. On phones the range stacks (10 / –11) to keep the
+        // slim gutter column. The numbers keep their order in Hebrew too
+        // ("5–6", like the verse ranges in the citation marks).
+        &--range {
+            min-width: 3.5rem;
+            margin-inline-start: -1.25rem;
+            white-space: nowrap;
+
+            // `:lang(he)` sets `direction: rtl` on every element, which
+            // overrides the bdi's dir attribute; restate it here.
+            bdi {
+                direction: ltr;
+                unicode-bidi: isolate;
+            }
+
+            @media (max-width: 600px) {
+                min-width: 0;
+                margin-inline-start: 0;
+                white-space: normal;
+                width: min-content;
+            }
+        }
     }
 
     &__speaker {
@@ -1526,6 +1551,51 @@
             text-decoration-style: solid;
             text-decoration-color: currentColor;
         }
+    }
+
+    // A citation mark kept as metadata (TBWTT, ETTMTTP; founder ruling
+    // 2026-12-12): the reference stands where the edition prints it, but
+    // set apart from the prose — smaller, muted, never wrapped — so it
+    // reads as an apparatus. Linked to the cited verse when translated.
+    // Word highlighting and the spoken text skip it.
+    &__cite {
+        display: inline-block;
+        margin-inline: 0.35em 0;
+        padding: 0 0.4em;
+        border-radius: vars.$border-radius-xs;
+        background: color-mix(in srgb, currentColor 6%, transparent);
+        color: var(--color-text-muted);
+        font-size: 0.78em;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.01em;
+        line-height: 1.5;
+        white-space: nowrap;
+        text-decoration: none;
+        vertical-align: 0.05em;
+        transition: color vars.$transition-base ease, background-color vars.$transition-base ease;
+
+        @at-root a#{&} {
+            &:hover,
+            &:focus-visible {
+                color: var(--color-accent-primary);
+                background: color-mix(in srgb, var(--color-accent-primary) 12%, transparent);
+            }
+        }
+
+        // the citation being read aloud (citation version of the audio)
+        &--reading {
+            color: var(--color-accent-primary);
+            background: color-mix(in srgb, var(--color-accent-primary) 14%, transparent);
+        }
+    }
+
+    // Anchors for the addresses a merged quotation absorbed (#c5p6 in
+    // the unit 5–6): zero-size, so links and the reader land on the unit.
+    &__alias {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
     }
 
     // Edition notices stay visible independently of reference-translation mode.

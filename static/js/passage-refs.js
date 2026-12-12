@@ -97,7 +97,8 @@
         if (!r || r.chapter == null) return null;
         const shard = await getJSON(`${API}/v1/passages/${r.slug}/${r.chapter}.json`);
         if (!shard) return null;
-        const i = shard.units.findIndex(u => u.refId === ref);
+        // a merged quotation answers for the addresses it absorbed too
+        const i = shard.units.findIndex(u => u.refId === ref || (u.aliases || []).includes(ref));
         if (i < 0) return null;
         return { ...r, shard, unit: shard.units[i], prev: shard.units[i - 1] || null, next: shard.units[i + 1] || null };
     }

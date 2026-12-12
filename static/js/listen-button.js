@@ -44,6 +44,8 @@
     const titleButton = document.getElementById('audioChaptersBtn');
     const expandToggle = document.getElementById('audioExpandToggle');
     const chapterMenu = document.getElementById('audioChapterMenu');
+    const citesOption = document.getElementById('audioCitesOption');
+    const citesToggle = document.getElementById('audioCitesToggle');
     const titleBookRow = document.querySelector('.audio-player__title-row--book');
     const titleChapterRow = document.querySelector('.audio-player__title-row--chapter');
     const loadingEl = document.getElementById('audioLoading');
@@ -296,7 +298,7 @@
                 if (translation) {
                     const clone = translation.cloneNode(true);
                     clone
-                        .querySelectorAll('.library-book__commentary-link, button, sup')
+                        .querySelectorAll('.library-book__commentary-link, .library-book__cite, button, sup')
                         .forEach((n) => n.remove());
                     text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
                 }
@@ -773,7 +775,7 @@
         const textNodes = [];
         let n;
         while ((n = walker.nextNode())) {
-            if (n.parentElement && n.parentElement.closest('.library-book__commentary-link')) continue;
+            if (n.parentElement && n.parentElement.closest('.library-book__commentary-link, .library-book__cite')) continue;
             textNodes.push(n);
         }
         textNodes.forEach((tn) => {
@@ -817,6 +819,28 @@
         catch (e) {}
     }
 
+    // Citation marks (TBWTT, ETTMTTP) are references kept outside the
+    // prose; whether the audio reads them is the listener's setting, off
+    // by default. Books that offer it carry a `cites` version per chapter
+    // in the manifest (c{N}.cites.*): same words, citations added.
+    const CITES_STORAGE_KEY = 'woh:listen:citations';
+    function isCitesEnabled() {
+        try { return localStorage.getItem(CITES_STORAGE_KEY) === '1'; }
+        catch (e) { return false; }
+    }
+    function setCitesEnabled(v) {
+        try { localStorage.setItem(CITES_STORAGE_KEY, v ? '1' : '0'); }
+        catch (e) {}
+    }
+
+    // An address a merged quotation absorbed (#c5p6 inside unit 5–6) is a
+    // zero-size anchor; resolve it to the unit that holds it.
+    function unitIdFor(id) {
+        const el = id && document.getElementById(id);
+        const para = el && el.closest && el.closest('.library-book__paragraph');
+        return para && para.id ? para.id : id;
+    }
+
     function createPrerecordedEngine() {
         let audioEl = null;
         let ambientEl = null;               // v4: second <audio> for ambient bed
@@ -832,6 +856,7 @@
         let currentWordSpan = null;         // span currently carrying --reading
         let prevWordSpan = null;            // v4.3: span carrying --reading-prev (trail)
         let wordMismatchLogged = false;     // throttle the warn to once per session
+        let currentCiteEl = null;           // citation mark being read (cites version)
         // v4.2: chapter sequencing — manifest + book context persist across
         // chapter swaps so onended can auto-advance to the next chapter.
         let manifestRef = null;
@@ -887,13 +912,15 @@
             const request = ++chapterRequest;
             const chapEntry = manifestRef.chapters.find((c) => c.n === chapterN);
             if (!chapEntry) return false;
+            // the version the listener chose: with citations read, or plain
+            const version = isCitesEnabled() && chapEntry.cites ? chapEntry.cites : chapEntry;
             let chapterTiming;
             try {
                 // Revalidate: timing sidecars keep stable, unhashed names and
                 // are regenerated on every render. force-cache would pin a
                 // stale sidecar against re-rendered audio (the ¶-seek drift
                 // bug). no-cache => conditional GET, cheap 304 when unchanged.
-                const r = await fetch(`${ASSETS_BASE}/${chapEntry.timing_url}`, { cache: 'no-cache' });
+                const r = await fetch(`${ASSETS_BASE}/${version.timing_url}`, { cache: 'no-cache' });
                 if (!r.ok) return false;
                 chapterTiming = await r.json();
             } catch (e) { return false; }
@@ -916,6 +943,7 @@
                 prevWordSpan.classList.remove('library-book__word--reading-prev');
                 prevWordSpan = null;
             }
+            setReadingCite(null);
             unitIdxByParaN = {};
             unitListRef.forEach((u, i) => {
                 if (!u.id) return;
@@ -926,9 +954,9 @@
             });
             teardownAudio();
             wireAudio({
-                audioUrl: `${ASSETS_BASE}/${chapEntry.audio_url}`,
-                formats: chapEntry.formats || null,
-                ambientUrl: chapEntry.ambient_url ? `${ASSETS_BASE}/${chapEntry.ambient_url}` : null,
+                audioUrl: `${ASSETS_BASE}/${version.audio_url}`,
+                formats: version.formats || null,
+                ambientUrl: version.ambient_url ? `${ASSETS_BASE}/${version.ambient_url}` : null,
             });
             if (targetParagraph) {
                 // Seek as soon as metadata permits it, before playback can
@@ -951,6 +979,13 @@
                 console.error('prerecorded play failed:', err);
                 return false;
             }
+        }
+
+        function setReadingCite(el) {
+            if (el === currentCiteEl) return;
+            if (currentCiteEl) currentCiteEl.classList.remove('library-book__cite--reading');
+            if (el) el.classList.add('library-book__cite--reading');
+            currentCiteEl = el;
         }
 
         // v4.2: Construct audioEl + ambientEl and wire all event handlers.
@@ -1016,6 +1051,14 @@
                     if (t >= p.start && t < p.end) { current = p; break; }
                 }
                 if (!current) return;
+                // cites version: mark the citation being read
+                let citeEl = null;
+                if (current.cites) {
+                    const ci = current.cites.findIndex((c) => t >= c.start && t < c.end);
+                    const para = ci >= 0 && document.getElementById(`c${currentChapter}p${current.n}`);
+                    if (para) citeEl = para.querySelectorAll('.library-book__cite')[ci] || null;
+                }
+                setReadingCite(citeEl);
                 const idx = unitIdxByParaN[current.n];
                 if (idx !== undefined && idx !== lastUnitIdx) {
                     cbs.onUnitStart && cbs.onUnitStart(idx);
@@ -1172,7 +1215,7 @@
             // paragraph handler wired below.
             async seekToParagraph(id) {
                 if (!manifestRef || !id) return false;
-                const m = id.match(/^c(\d+)p(\d+)$/);
+                const m = unitIdFor(id).match(/^c(\d+)p(\d+)$/);
                 if (!m) return false;
                 const request = ++chapterRequest;
                 const targetChap = parseInt(m[1], 10);
@@ -1192,6 +1235,17 @@
             // v4.3 — expose the manifest + current chapter so the controller
             // can populate the chapter-jump menu and mark the active row.
             getManifest() { return manifestRef; },
+            // The listener switched the citations setting: reload the
+            // current chapter in the chosen version, at the unit playing.
+            switchVersion() {
+                if (!manifestRef || currentChapter == null || !timing || !audioEl) return;
+                const t = audioEl.currentTime;
+                const p = timing.paragraphs.find((q) => t >= q.start && t < q.end);
+                const wasPaused = audioEl.paused;
+                playChapter(currentChapter, p && p.n > 0 ? p.n : null).then((ok) => {
+                    if (ok && wasPaused && audioEl) audioEl.pause();
+                });
+            },
             getCurrentChapter() { return currentChapter; },
             resume() {
                 if (audioEl) audioEl.play();
@@ -1677,7 +1731,26 @@
     // v4.3 — chapter jump overlay. Reads the active engine's manifest +
     // current chapter to render one button per chapter. Click → engine
     // jumps + closes the menu.
+    // The citations switch shows only for a book with a citation version.
+    function renderCitesOption() {
+        if (!citesOption) return;
+        const manifest = currentEngine && typeof currentEngine.getManifest === 'function'
+            ? currentEngine.getManifest() : null;
+        const offered = !!(manifest && manifest.chapters && manifest.chapters.some((c) => c.cites));
+        citesOption.hidden = !offered;
+        if (citesToggle) citesToggle.checked = isCitesEnabled();
+    }
+    if (citesToggle) {
+        citesToggle.addEventListener('change', () => {
+            setCitesEnabled(citesToggle.checked);
+            if (currentEngine && typeof currentEngine.switchVersion === 'function') {
+                currentEngine.switchVersion();
+            }
+        });
+    }
+
     function renderChapterMenu() {
+        renderCitesOption();
         if (!chapterMenu || !currentEngine) return;
         if (typeof currentEngine.getManifest !== 'function') {
             chapterMenu.hidden = true;

@@ -1256,8 +1256,12 @@ function selectParagraph(paragraphId) {
         p.classList.remove('library-book__paragraph--selected');
     });
 
-    const paragraph = document.getElementById(paragraphId);
+    // An address a merged quotation absorbed (#c5p6 in the unit 5–6) is a
+    // zero-size anchor inside the unit: select the unit.
+    const anchor = document.getElementById(paragraphId);
+    const paragraph = anchor && (anchor.closest('.library-book__paragraph') || anchor);
     if (paragraph) {
+        paragraphId = paragraph.id;
         paragraph.classList.add('library-book__paragraph--selected');
         selectedParagraph = paragraphId;
         const newUrl = window.location.pathname + window.location.search + '#' + paragraphId;

@@ -124,13 +124,42 @@
 
 {# Explicit print layout only: ordinary prose still collapses whitespace.
    Escape each text part normally; never interpret source text as HTML. #}
-{% macro formatted_text(text, preserve_line_breaks=false, preserve_paragraph_breaks=false, links=false) -%}
+{% macro formatted_text(text, preserve_line_breaks=false, preserve_paragraph_breaks=false, links=false, marks=false) -%}
     {#- `links`: optional [[raw, href, title], ...] — exact substrings of
         `text` (the canon books' scripture citations, from
         data/canon_citations/) to wrap in a quiet link to the cited verse.
         The text is escaped first and each escaped citation replaced, so
-        the output is as safe as the plain autoescaped branch. -#}
-    {%- if links -%}
+        the output is as safe as the plain autoescaped branch.
+        `marks`: citation marks kept as metadata (TBWTT, ETTMTTP; founder
+        ruling 2026-12-12), [{label, href, title, after}, ...]: each
+        is inserted after `after`, a piece of `text` that occurs once, or
+        at the end when `after` is null. They are references, not prose:
+        word highlighting and the spoken text skip them. -#}
+    {%- if marks -%}
+        {%- set_global marked_text = text | escape -%}
+        {%- set_global marks_tail = "" -%}
+        {%- for m in marks -%}
+            {%- set cite_label = m.label | escape -%}
+            {%- if m.href -%}
+                {%- set cite_title = m.title | escape -%}
+                {%- set cite_html = '<a class="library-book__cite" href="' ~ m.href ~ '" title="' ~ cite_title ~ '" onclick="event.stopPropagation()">' ~ cite_label ~ '</a>' -%}
+            {%- else -%}
+                {%- set cite_html = '<span class="library-book__cite">' ~ cite_label ~ '</span>' -%}
+            {%- endif -%}
+            {%- if m.after -%}
+                {%- set cite_after = m.after | escape -%}
+                {%- set_global marked_text = marked_text | replace(from=cite_after, to=cite_after ~ cite_html) -%}
+            {%- else -%}
+                {%- set_global marks_tail = marks_tail ~ cite_html -%}
+            {%- endif -%}
+        {%- endfor -%}
+        {%- set_global marked_text = marked_text ~ marks_tail -%}
+        {%- if preserve_line_breaks -%}
+            {%- for part in marked_text | split(pat="\n") -%}{% if not loop.first %}<br>{% endif %}{{ part | safe }}{%- endfor -%}
+        {%- elif preserve_paragraph_breaks -%}
+            {%- for part in marked_text | split(pat="\n\n") -%}{% if not loop.first %}<br><br>{% endif %}{{ part | safe }}{%- endfor -%}
+        {%- else -%}{{ marked_text | safe }}{%- endif -%}
+    {%- elif links -%}
         {%- set_global linked_text = text | escape -%}
         {%- for link in links -%}
             {%- set raw = link.0 | escape -%}
@@ -194,9 +223,22 @@
     {# Scripture citations in the canon books, linked to the cited verse
        of the Wheel of Heaven translation (data/canon_citations/). #}
     {% set cite_links = false %}
+    {% set cite_marks = false %}
+    {% set cite_part_marks = false %}
+    {% set cite_marks_fr = false %}
     {% if citations and verse.refId %}
         {% set verse_cites = citations | get(key=verse.refId, default="") %}
-        {% if verse_cites %}{% set cite_links = verse_cites | get(key=lang, default=false) %}{% endif %}
+        {% if verse_cites %}
+            {% set lang_cites = verse_cites | get(key=lang, default=false) %}
+            {% set fr_cites = verse_cites | get(key="fr", default=false) %}
+            {# Marks kept as metadata come as {marks: [...]}; older books
+               still link the printed parenthetical ([[raw, href, title]]). #}
+            {% if lang_cites is object %}
+                {% set cite_marks = lang_cites.marks %}
+                {% set cite_part_marks = lang_cites.part_marks | default(value=false) %}
+            {% else %}{% set cite_links = lang_cites %}{% endif %}
+            {% if fr_cites is object %}{% set cite_marks_fr = fr_cites.marks %}{% endif %}
+        {% endif %}
     {% endif %}
     {% set preserve_lines = verse.preserveLineBreaks | default(value=false) %}
     {% set alignment = verse.alignment[lang] | default(value=false) %}
@@ -249,7 +291,11 @@
            unchanged); on mobile the gutter becomes a slim flex column so the
            portrait tucks under the number instead of stealing the measure. #}
         <div class="library-book__para-gutter">
-            <div class="library-book__para-num">{{ verse.n }}</div>
+            {# A merged quotation (`through`) holds a range of addresses:
+               show it, and keep an anchor for each address it absorbed so
+               old links (#c5p6, TBWTT-5:6) land on it. #}
+            <div class="library-book__para-num{% if verse.through %} library-book__para-num--range{% endif %}">{% if verse.through %}<bdi dir="ltr">{{ verse.n }}<wbr>–{{ verse.through }}</bdi>{% else %}{{ verse.n }}{% endif %}</div>
+            {%- if verse.through %}{% for k in range(start=verse.n + 1, end=verse.through + 1) %}<span class="library-book__alias" id="c{{ chapter_n }}p{{ k }}" aria-hidden="true"></span>{% endfor %}{% endif %}
             {% if speaker_portrait and speaker_portrait.composite %}
             {# A composite speaker (one voice speaking through another): the
                first portrait sits in front, the second behind it, each
@@ -313,14 +359,15 @@
                     <img class="library-book__part-speaker" src="{{ pp.thumb | default(value=pp.image) | safe }}" alt="" title="{{ pp.displayName | default(value=pp.name) }}" loading="lazy" decoding="async">
                     {%- endif -%}
                     {%- endif -%}
-                    {{ self::formatted_text(text=part.i18n[lang], preserve_line_breaks=preserve_lines, links=cite_links) }}</span>{% endfor %}
-                {% elif has_translation %}{{ self::formatted_text(text=verse.i18n[lang], preserve_line_breaks=preserve_lines, preserve_paragraph_breaks=preserve_paragraph_breaks, links=cite_links) }}
+                    {%- if cite_part_marks %}{% set part_marks = cite_part_marks | filter(attribute="part", value=loop.index0) %}{% else %}{% set part_marks = false %}{% endif -%}
+                    {{ self::formatted_text(text=part.i18n[lang], preserve_line_breaks=preserve_lines, links=cite_links, marks=part_marks) }}</span>{% endfor %}
+                {% elif has_translation %}{{ self::formatted_text(text=verse.i18n[lang], preserve_line_breaks=preserve_lines, preserve_paragraph_breaks=preserve_paragraph_breaks, links=cite_links, marks=cite_marks) }}
                 {% elif alignment.status | default(value="") == "covered-by" %}
                 {% set target = alignment.refId | split(pat="-") | last | replace(from=":", to="p") %}
                 <em class="library-book__edition-note">English counterpart included at <a href="#c{{ target }}" onclick="event.stopPropagation()">{{ alignment.refId }}</a>.</em>
                 {% elif alignment.status | default(value="") == "not-in-witness" %}
                 <em class="library-book__edition-note">No counterpart in this English edition.</em>
-                {% else %}{{ self::formatted_text(text=display_text, preserve_line_breaks=preserve_lines, links=cite_links) }}{% endif %}
+                {% else %}{{ self::formatted_text(text=display_text, preserve_line_breaks=preserve_lines, links=cite_links, marks=cite_marks_fr) }}{% endif %}
                 {# Bracketed note marker: always visible and clickable at rest,
                    so a reader can open the commentary in one click/tap without
                    selecting the paragraph first. The brackets are CSS
