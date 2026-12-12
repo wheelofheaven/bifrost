@@ -3445,6 +3445,22 @@
     }
 }
 
+.library-book__paragraph--note {
+    // An editorial note kept at its own address: a caption or a footnote
+    // (kind "note", speaker "Editor"). Smaller and muted, no portrait;
+    // the audio skips it. With `attachTo` it sits under the unit it explains.
+    .library-book__para-translation,
+    .library-book__para-original {
+        font-size: vars.$font-size-sm;
+        line-height: 1.5;
+        color: var(--color-text-muted);
+    }
+
+    .library-book__para-num {
+        font-size: vars.$font-size-xs;
+    }
+}
+
 .library-book__paragraph--continuation {
     // Completes the preceding reference unit. The reading-paragraph
     // wrapper joins the text; interlinear rows retain normal spacing.

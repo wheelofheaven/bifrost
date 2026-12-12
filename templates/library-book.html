@@ -320,7 +320,12 @@
                                 {% endfor %}
                             {% else %}
                                 {% set verses = chapter.paragraphs | default(value=chapter.lines | default(value=[])) %}
+                                {# Editorial notes (kind "note") with `attachTo` are shown right
+                                   after the unit they explain (TBWTT 5:44, the Mamon footnote,
+                                   under 5:40), not at their own position; their address is kept. #}
+                                {% set attached_notes = verses | filter(attribute="kind", value="note") %}
                                 {% for verse in verses %}
+                                {% if not verse.attachTo %}
                                     {# Reading paragraphs can contain several stable reference units.
                                        Keep every unit's anchor, actions and audio target intact. #}
                                     {% set continues = verse.kindByLang[detected_lang] | default(value=verse.kind | default(value="body")) == "continuation" %}
@@ -360,6 +365,10 @@
                                     {% if continues and not loop.first and not next_continues %}
                                     </div>
                                     {% endif %}
+                                    {% if attached_notes | length > 0 %}{% for note in attached_notes %}{% if note.attachTo and note.attachTo == verse.n %}
+                                    {{ library_macros::render_verse(verse=note, chapter_n=chapter.n, lang=detected_lang, original_lang=original_lang, ref_paragraph_text="", ref_label="", portrait_registry=portrait_registry, preserve_paragraph_breaks=book_data.preserveParagraphBreaks[detected_lang] | default(value=false), citations=canon_citations, text_is_original=text_is_original) }}
+                                    {% endif %}{% endfor %}{% endif %}
+                                {% endif %}
                                 {% endfor %}
                             {% endif %}
                         </div>
