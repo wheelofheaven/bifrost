@@ -169,7 +169,7 @@
         sheet: 'In source sheets',
     };
     const SECTION_LABELS = { wiki: 'Wiki', article: 'Article', timeline: 'Timeline', dispatch: 'Dispatch', sheet: 'Source sheet', page: 'Page' };
-    const PARALLEL_TYPES = { parallel: 'Parallel', 'shared-motif': 'Shared motif', quotation: 'Quotation', allusion: 'Allusion', contrast: 'Contrast' };
+    const PARALLEL_TYPES = { parallel: 'Parallel', 'shared-motif': 'Shared motif', quotation: 'Quotation', retelling: 'Retelling', allusion: 'Allusion', contrast: 'Contrast' };
 
     /**
      * Render the connections of one unit as HTML. `doc` is the book's
@@ -198,7 +198,7 @@
             const items = groups[k].map(e => {
                 if (k === 'parallel') {
                     const status = e.status === 'reviewed'
-                        ? ''
+                        ? (e.reviewed ? `<span class="passage-connections__status">Reviewed ${esc(e.reviewed)}</span>` : '')
                         : '<span class="passage-connections__status">Proposed, not yet reviewed</span>';
                     return `<li class="passage-connections__parallel">
                         <div class="passage-connections__parallel-head"><span class="passage-connections__kind">${esc(PARALLEL_TYPES[e.type] || e.type)}</span>${status}</div>
