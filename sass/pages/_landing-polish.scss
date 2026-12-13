@@ -283,6 +283,14 @@
     pointer-events: none;
 }
 
+// The chip's top edge sits 7.25rem above the viewport foot, but phone
+// sections only kept 7rem free, so long or translated copy (de/ru §5, the
+// §3 arc labels) ran underneath it. Every section after the rail keeps the
+// chip's height plus a gap clear.
+.landing__start-rail ~ .landing-section {
+    padding-bottom: 8.25rem;
+}
+
 .landing__start-chip {
     position: relative;
     display: inline-flex;

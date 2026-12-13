@@ -88,7 +88,12 @@
                         <ol class="wiki__reference-list" itemscope itemtype="https://schema.org/ItemList">
                             {% for ref in page.extra.references %}
                             <li class="wiki__reference-item" id="ref-{{ loop.index }}">
+                                {% set _citeref = 'id="citeref-' ~ loop.index ~ '"' %}
+                                {% if page.content and _citeref in page.content %}
                                 <a href="#citeref-{{ loop.index }}" class="wiki__reference-backlink" aria-label="Jump back to citation {{ loop.index }} in the text" title="Jump back to citation">[{{ loop.index }}]</a>
+                                {% else %}
+                                <span class="wiki__reference-backlink wiki__reference-backlink--uncited">[{{ loop.index }}]</span>
+                                {% endif %}
                                 {% if ref.id and not ref.title %}
                                 {# Source-ID lookup in data/sources/by-id.json (title, authors, date only). A
                                    missing id falls through to the {% else %} branch and renders the bare ref.id. #}
