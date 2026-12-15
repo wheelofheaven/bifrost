@@ -387,7 +387,14 @@
 {%- elif code == "LWTE" -%}{%- set slug = "lets-welcome-the-extraterrestrials" -%}{%- set book = "Let's Welcome the Extraterrestrials" -%}{%- set standing = "author-opinion" -%}
 {%- endif -%}
 {%- set_global genesis_chip_quote = "" -%}
+{#- A chapter the site does not publish (LWTE 1 and 4, founder 2026-12-15)
+    is cited as a plain reference: no link, no quotation. -#}
+{%- set_global genesis_chip_published = true -%}
 {%- if slug -%}
+{%- set chip_meta = load_data(path="data/library/" ~ slug ~ "/_meta.json", required=false) -%}
+{%- if chip_meta and chip_meta.unpublishedChapterFiles -%}{%- for cf in chip_meta.unpublishedChapterFiles -%}{%- if cf.n ~ "" == ch -%}{%- set_global genesis_chip_published = false -%}{%- endif -%}{%- endfor -%}{%- endif -%}
+{%- endif -%}
+{%- if slug and genesis_chip_published -%}
 {%- set chapter_data = load_data(path="data/library/" ~ slug ~ "/chapter-" ~ ch ~ ".json", required=false) -%}
 {%- if chapter_data -%}{%- for p in chapter_data.paragraphs -%}{%- if p.refId == r -%}{%- set_global genesis_chip_quote = p.i18n.en | default(value="") -%}{%- endif -%}{%- endfor -%}{%- endif -%}
 {#- The hover preview shows the paragraph's first sentence only. A lens
@@ -397,8 +404,10 @@
 {%- set sentences = genesis_chip_quote | split(pat=". ") -%}
 {%- if sentences | length > 1 -%}{%- set first_sentence = sentences | first -%}{%- set_global genesis_chip_quote = first_sentence ~ ". …" -%}{%- endif -%}
 {%- endif -%}
-{%- if slug -%}
+{%- if slug and genesis_chip_published -%}
 <a class="genesis-chip{% if standing == 'author-opinion' %} genesis-chip--opinion{% endif %}" href="{{ get_url(path='library/' ~ slug ~ '/', trailing_slash=true) }}#c{{ ch }}p{{ para }}" aria-label="{{ book }}, {{ ch }}:{{ para }}{% if standing == 'author-opinion' %}, Raël's opinion{% endif %}"{% if genesis_chip_quote %} title="{{ genesis_chip_quote | truncate(length=180) }}"{% endif %}>{% if not short %}{{ code }} {% endif %}{{ ch }}:{{ para }}{% if standing == 'author-opinion' and note %}<span class="genesis-chip__note"> opinion</span>{% endif %}</a>
+{%- elif slug -%}
+<span class="genesis-chip genesis-chip--plain{% if standing == 'author-opinion' %} genesis-chip--opinion{% endif %}" aria-label="{{ book }}, {{ ch }}:{{ para }}{% if standing == 'author-opinion' %}, Raël's opinion{% endif %}">{% if not short %}{{ code }} {% endif %}{{ ch }}:{{ para }}{% if standing == 'author-opinion' and note %}<span class="genesis-chip__note"> opinion</span>{% endif %}</span>
 {%- else -%}
 <span class="genesis-chip">{{ r }}</span>
 {%- endif -%}

@@ -59,7 +59,12 @@
         const i = loc.lastIndexOf(':');
         const anchor = (index.anchors[code] || {})[ref] || (i > 0 ? `c${loc.slice(0, i)}p${loc.slice(i + 1)}` : null);
         const m = anchor && /^c(\d+)p/.exec(anchor);
-        return m ? { code, loc, anchor, slug: index.codes[code].slug, chapter: m[1] } : null;
+        if (!m) return null;
+        // A chapter the site does not publish (LWTE 1 and 4) stays a plain
+        // reference: no link, no preview.
+        const published = index.codes[code].chapters;
+        if (published && !published.map(String).includes(m[1])) return null;
+        return { code, loc, anchor, slug: index.codes[code].slug, chapter: m[1] };
     }
 
     function citationRef(name, chapter, verse) {
