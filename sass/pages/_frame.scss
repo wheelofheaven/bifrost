@@ -315,3 +315,48 @@ $frame-headers: ".about__header, .info-page__header, .faq__header, .author__head
 .source-page__kind-row svg {
     display: none;
 }
+
+// ---- Reading measure on pages with a side panel ---------------------------------
+// Audit 2026-12-05: the frame's 44rem measure held on articles, but wiki and
+// timeline text ran to the side panel (978 px at 1440, ~108 characters a
+// line), dispatches to 816 px and tradition hubs to 895 px. The column now
+// stops at the measure; the side panel keeps its place on the right edge.
+@media (min-width: 901px) {
+    .wiki__main,
+    .timeline-page__main,
+    .library-book__article {
+        max-width: calc(44rem + 2 * var(--doc-gutter));
+    }
+}
+
+.dispatch .dispatch__article {
+    max-width: 44rem;
+}
+
+@media (min-width: 1024px) {
+    .tradition-hub__layout {
+        grid-template-columns: minmax(0, 44rem) minmax(2rem, 1fr) 13.5rem;
+        column-gap: 0;
+
+        > .tradition-hub__article {
+            grid-column: 1;
+        }
+
+        > :not(.tradition-hub__article) {
+            grid-column: 3;
+        }
+    }
+}
+
+// Timeline contents sat 1.5rem further in than the facts above it and the
+// wiki contents list.
+@media (min-width: 901px) {
+    .timeline-page .timeline-page__sidebar .timeline-page__toc:not(.timeline-page__toc--inline) {
+        padding-inline: 0;
+    }
+}
+
+// Section headings at 600 on every page (six page types still set 700).
+:is(.section-page, .read, .listen, .contact-container, .topics) h2 {
+    font-weight: 600;
+}

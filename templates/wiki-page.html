@@ -286,7 +286,7 @@
                 <!-- Alternative Names/Spellings — stacked-paper chips that fan out on hover/click -->
                 {% if page.extra.alternative_names %}
                 <div class="wiki__alternative-names">
-                    <div class="wiki__alternative-label">{{ trans(key="wikiAlsoKnownAs", lang=detected_lang) }}</div>
+                    <div class="wiki__alternative-label">{{ trans(key="wikiAlsoKnownAs", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     <div class="wiki__alternative-list" role="button" tabindex="0" aria-label="Show all alternative names">
                         {% for name in page.extra.alternative_names %}
                         <span class="wiki__alternative-name">{{ name }}</span>
@@ -300,7 +300,7 @@
                     <div class="wiki__meta-row wiki__meta-row--split">
                         {% if page.reading_time %}
                         <div class="wiki__meta-pair wiki__meta-pair--start">
-                            <span class="wiki__meta-label">{{ trans(key="pageReadingTime", lang=detected_lang) }}</span>
+                            <span class="wiki__meta-label">{{ trans(key="pageReadingTime", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                             <span class="wiki__meta-value wiki__reading-time">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="12" cy="12" r="10"></circle>
@@ -315,14 +315,14 @@
 
                     {% if page.date %}
                     <div class="wiki__meta-row">
-                        <span class="wiki__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) }}</span>
+                        <span class="wiki__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="wiki__meta-value"><time>{{ page.date | date(format="%B %d, %Y") }}</time></span>
                     </div>
                     {% endif %}
 
                     {% if page.extra.category %}
                     <div class="wiki__meta-row">
-                        <span class="wiki__meta-label">{{ trans(key="pagePartOfSeries", lang=detected_lang) }}</span>
+                        <span class="wiki__meta-label">{{ trans(key="pagePartOfSeries", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="wiki__meta-value">
                             <a href="{{ get_url(path='wiki', lang=detected_lang, trailing_slash=true) }}#category-{{ page.extra.category | slugify | escape_xml | safe }}"
                                class="wiki__category"
@@ -378,14 +378,14 @@
             {% endif %}
 
                 <div class="wiki__share-section">
-                    <div class="wiki__meta-label">{{ trans(key="shareThisPage", lang=detected_lang) }}</div>
+                    <div class="wiki__meta-label">{{ trans(key="shareThisPage", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     {% include "partials/social-share.html" %}
                 </div>
 
                 <!-- Read as Agent — copy/view raw markdown for LLM use -->
                 {% set md_url = "https://raw.githubusercontent.com/wheelofheaven/data-content/main/" ~ page.relative_path %}
                 <div class="wiki__agent-section">
-                    <div class="wiki__meta-label">{{ trans(key="agentReadAs", lang=detected_lang) }}</div>
+                    <div class="wiki__meta-label">{{ trans(key="agentReadAs", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     <div class="wiki__agent-buttons">
                         <button type="button"
                                 class="wiki__agent-btn"

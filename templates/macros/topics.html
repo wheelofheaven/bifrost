@@ -12,7 +12,7 @@
 {%- set _t = load_data(path=_dp, required=false) -%}
 {%- if _t and _t.by_page[_key] -%}
 <div class="{{ block }}__meta-row">
-    <span class="{{ block }}__meta-label">{{ trans(key="topicsChipsLabel", lang=lang) }}</span>
+    <span class="{{ block }}__meta-label">{{ trans(key="topicsChipsLabel", lang=lang) | trim_end_matches(pat=":") | trim }}</span>
     <span class="{{ block }}__meta-value topic-chips">
         {%- for slug in _t.by_page[_key] | slice(end=6) %}
         <a class="topic-chip" href="{{ get_url(path='topics/' ~ slug, lang=lang, trailing_slash=true) }}">{{ _t.topics[slug].name }}</a>

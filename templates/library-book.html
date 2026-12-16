@@ -463,7 +463,7 @@
             <header class="library-book__sidebar-header">
                 {% if original_title_differs %}
                 <div class="library-book__original-title">
-                    <span class="library-book__meta-label">{{ trans(key="libraryOriginalTitle", lang=detected_lang) }}</span>
+                    <span class="library-book__meta-label">{{ trans(key="libraryOriginalTitle", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                     {# Prefer the catalog `originalTitle` when present — for
                        Sumerian/Akkadian books this carries the cuneiform-
                        plus-transliteration display string (e.g. "𒀭𒂗𒆠 𒅇
@@ -504,7 +504,7 @@
                 <div class="library-book__meta">
                     {% if tradition_name %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="libraryTradition", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryTradition", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value">
                             <span class="section-mark section-mark--chip" aria-hidden="true">{{ section_icons::tradition(slug=current_book_entry.tradition) }}</span>
                             {{ tradition_name }}
@@ -514,7 +514,7 @@
 
                     {% if current_book_entry and current_book_entry.code %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="libraryReferenceCode", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryReferenceCode", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value"><code>{{ current_book_entry.code }}</code></span>
                     </div>
                     {% endif %}
@@ -563,42 +563,42 @@
 
                     {% if book_chapters %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="libraryChapters", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryChapters", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value">{{ book_chapters | length }}</span>
                     </div>
                     {% endif %}
 
                     {% if current_book_entry and current_book_entry.paragraphs %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="libraryParagraphs", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryParagraphs", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value">{{ current_book_entry.paragraphs }}</span>
                     </div>
                     {% endif %}
 
                     {% if book_data.titles %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="libraryLanguages", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryLanguages", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value">{{ book_data.titles | length }}</span>
                     </div>
                     {% endif %}
 
                     {% if current_book_entry and current_book_entry.publicationYear %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="libraryPublished", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryPublished", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value">{{ current_book_entry.publicationYear }}</span>
                     </div>
                     {% endif %}
 
                     {% if not reader_status and current_book_entry and current_book_entry.status == "partial" %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="libraryStatus", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryStatus", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value">{{ trans(key="libraryStatusInProgress", lang=detected_lang) }}</span>
                     </div>
                     {% endif %}
 
                     {% if book_data.updated %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <span class="library-book__meta-value"><time>{{ book_data.updated | date(format="%B %d, %Y") }}</time></span>
                     </div>
                     {% endif %}
@@ -617,7 +617,7 @@
                         {% set_global src_title = src_record.title %}
                     {% endif %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">Source:</span>
+                        <span class="library-book__meta-label">Source</span>
                         <span class="library-book__meta-value">
                             <a href="{{ get_url(path='sources/' ~ current_book_entry.source_id, lang=detected_lang, trailing_slash=true) }}">{{ src_title }}</a>
                         </span>
@@ -858,7 +858,7 @@
                      column into the sidebar so the article body reads
                      clean; values update on scroll via library-reader.js. -->
                 <div class="library-book__reading-section">
-                    <div class="library-book__meta-label">{{ trans(key="libraryReading", lang=detected_lang) }}</div>
+                    <div class="library-book__meta-label">{{ trans(key="libraryReading", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     <div class="library-book__progress" aria-live="polite">
                         <span id="chapter-progress">{{ trans(key="libraryChapter", lang=detected_lang) }} 1</span>
                         <span class="library-book__progress-sep">·</span>
@@ -955,14 +955,14 @@
                 <p class="library-book__edition-note">{{ audio_hold }}</p>
                 {% elif page.extra.audioplay %}
                 <div class="library-book__listen-section">
-                    <div class="library-book__meta-label">{{ trans(key="pageListen", lang=detected_lang) }}</div>
+                    <div class="library-book__meta-label">{{ trans(key="pageListen", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     {% include "partials/listen-button.html" %}
                 </div>
                 {% endif %}
 
                 <!-- Share -->
                 <div class="library-book__share-section">
-                    <div class="library-book__meta-label">{{ trans(key="shareThisPage", lang=detected_lang) }}</div>
+                    <div class="library-book__meta-label">{{ trans(key="shareThisPage", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     {% include "partials/social-share.html" %}
                 </div>
 
@@ -971,7 +971,7 @@
                      toolbar. -->
                 <details class="library-book__settings">
                     <summary class="library-book__settings-summary">
-                        <span class="library-book__meta-label">{{ trans(key="libraryReaderSettings", lang=detected_lang) }}</span>
+                        <span class="library-book__meta-label">{{ trans(key="libraryReaderSettings", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
                         <svg class="library-book__settings-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polyline points="6 9 12 15 18 9"></polyline>
                         </svg>
@@ -1006,7 +1006,7 @@
                 {% set api_base = config.extra.api_url | default(value="https://api.wheelofheaven.world") %}
                 {% set raw_url = api_base ~ "/v1/books/" ~ book_slug %}
                 <div class="library-book__agent-section">
-                    <div class="library-book__meta-label">{{ trans(key="agentReadAs", lang=detected_lang) }}</div>
+                    <div class="library-book__meta-label">{{ trans(key="agentReadAs", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     <div class="library-book__agent-buttons">
                         <button type="button"
                                 class="library-book__agent-btn"
@@ -1579,6 +1579,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- Library Reader Scripts (bundled): keyboard shortcuts, settings persistence,
      bookmark / study tools etc. -->
+<script>
+(function () {
+    // Phones: the chapter list moves under the book's lede, where wiki and
+    // timeline pages keep their contents (toc-compact.js folds it to one
+    // "Contents · N" row); desktop keeps it in the side panel.
+    var MQ = window.matchMedia('(max-width: 900px)');
+    var toc = document.querySelector('.library-book__toc');
+    var sidebar = document.querySelector('.library-book__sidebar');
+    if (!toc || !sidebar) return;
+    function place() {
+        if (MQ.matches) {
+            var anchor = document.querySelector('.library-book__lede') || document.querySelector('.library-book__status') || document.querySelector('.library-book__page-header');
+            if (anchor) anchor.after(toc);
+            toc.classList.add('library-book__toc--inline');
+        } else {
+            sidebar.appendChild(toc);
+            toc.classList.remove('library-book__toc--inline');
+        }
+    }
+    place();
+    if (MQ.addEventListener) MQ.addEventListener('change', place);
+})();
+</script>
 <script src="{{ get_url(path='js/dist/library.bundle.js', cachebust=true) | safe }}"></script>
 
 {% endblock content %}

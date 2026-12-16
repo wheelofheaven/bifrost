@@ -17,6 +17,7 @@
         { root: '.article__toc', title: '.article__toc-title', nav: '.article__toc-nav' },
         { root: '.wiki__toc', title: '.wiki__toc-title', nav: '.wiki__toc-nav' },
         { root: '.timeline-page__toc', title: '.timeline-page__toc-title', nav: '.timeline-page__toc-nav' },
+        { root: '.library-book__toc', title: '.library-book__toc-title', nav: '.library-book__toc-nav' },
     ];
     const mq = window.matchMedia('(max-width: 999px)');
 
@@ -79,7 +80,7 @@
     // while that row is still on screen or ahead of the reader; show it
     // only once the inline contents have scrolled away above.
     function watchInline() {
-        const el = document.querySelector('.article__toc, .wiki__toc, .timeline-page__toc');
+        const el = document.querySelector('.article__toc, .wiki__toc, .timeline-page__toc, .library-book__toc');
         if (!el || !('IntersectionObserver' in window)) return;
         const root = document.documentElement;
         new IntersectionObserver((entries) => {
