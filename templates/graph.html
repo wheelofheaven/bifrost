@@ -1,17 +1,21 @@
 {% extends "base.html" %}
 {#- /graph/ — the knowledge graph: every page, topic, core claim and cited source,
-    and the links between them (static/graph/graph.json, built by
-    scripts/build_graph.py; drawn by static/js/knowledge-graph.js). Below the
-    graph: how to read it, the data, and the topic index as plain lists for
-    readers without JavaScript. Front matter: template = "graph.html". -#}
+    and the links between them. www scripts/build_graph.py builds
+    static/graph/graph.json and lays it out (scripts/layout_graph.mjs → view.json,
+    detail.json); static/js/knowledge-graph.js only draws. Below the graph: how to
+    read it, the data, and the topic index as plain lists for readers without
+    JavaScript. Front matter: template = "graph.html". -#}
 
 {% block content %}
 {%- set topics = load_data(path="data/graph/topics.toml") -%}
 {%- set onto = load_data(path="data/graph/ontology.toml") -%}
+{%- set counts = load_data(path="static/graph/graph.json") | get(key="counts") -%}
+{%- set view_url = get_url(path="graph/view.json", cachebust=true) -%}
+<link rel="preload" href="{{ view_url | safe }}" as="fetch" crossorigin>
 
 <div class="graph-page">
     <header class="graph-page__header">
-        <p class="graph-page__eyebrow"><span data-kg-total>—</span></p>
+        <p class="graph-page__eyebrow">{{ counts.nodes | num_format }} nodes · {{ counts.links | num_format }} links</p>
         <h1 class="graph-page__title">{{ page.title }}</h1>
         {% if page.description %}<p class="graph-page__lede" data-ai-summary="true">{{ page.description }}</p>{% endif %}
         <p class="graph-page__links">
@@ -20,55 +24,71 @@
         </p>
     </header>
 
-    <figure class="kg" data-knowledge-graph data-src="{{ get_url(path='graph/graph.json') }}">
+    <figure class="kg" data-knowledge-graph data-view="{{ view_url | safe }}" data-detail="{{ get_url(path='graph/detail.json', cachebust=true) | safe }}">
         <canvas class="kg__canvas" aria-hidden="true"></canvas>
-        <p class="kg__status" role="status" data-error="The graph could not be loaded. The index below lists everything on it.">Laying out the graph…</p>
-
-        <div class="kg__legend" role="group" aria-label="Show on the graph">
-            {% for k in onto.kinds %}
-            <button type="button" class="kg__chip" data-kind="{{ k.key }}" data-kind-name="{{ k.name }}" aria-pressed="true" style="--dot: var(--kg-{{ k.key }})">
-                <span class="kg__chip-dot" aria-hidden="true"></span>{{ k.name }}<span class="kg__chip-count" data-kind-count="{{ k.key }}"></span>
-            </button>
-            {% endfor %}
-        </div>
+        <p class="kg__status" role="status" data-error="The graph could not be loaded. The index below lists its topics." hidden></p>
+        <noscript><p class="kg__status">The graph needs JavaScript. The index below lists its topics.</p></noscript>
 
         <div class="kg__search">
             <label class="visually-hidden" for="kg-search">Find on the graph</label>
-            <input class="kg__search-input" id="kg-search" type="search" placeholder="Find a page, topic or source…" autocomplete="off">
-            <ul class="kg__results" hidden></ul>
+            <svg class="kg__search-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+            <input class="kg__search-input" id="kg-search" type="search" placeholder="Find on the graph" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="kg-results" aria-autocomplete="list">
+            <ul class="kg__results" id="kg-results" role="listbox" aria-label="Matches" hidden></ul>
+        </div>
+
+        <div class="kg__legend" role="group" aria-label="Show on the graph">
+            {% for k in onto.kinds %}
+            <button type="button" class="kg__chip" data-kind="{{ k.key }}" data-kind-name="{{ k.name }}" aria-pressed="true" title="{{ counts.kinds[k.key] }} on the graph" style="--dot: var(--kg-{{ k.key }})">
+                <span class="kg__chip-dot" aria-hidden="true"></span>{{ k.name }}
+            </button>
+            {% endfor %}
+            <button type="button" class="kg__chip kg__chip--switch" data-every-source aria-pressed="false" title="Also show the sources only one page cites" style="--dot: var(--kg-source)">
+                <span class="kg__chip-dot" aria-hidden="true"></span>Every source
+            </button>
         </div>
 
         <div class="kg__zoom">
-            <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
-            <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
-            <button type="button" data-zoom="fit" aria-label="Fit the whole graph" title="Fit the whole graph"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg></button>
-            <a class="kg__download" href="{{ get_url(path='graph/graph.json') }}" download="wheel-of-heaven-graph.json" aria-label="Download the graph as JSON" title="Download the graph as JSON"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11"/></svg></a>
-            <button type="button" data-fullscreen aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/></svg></button>
+            <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+            <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+            <button type="button" data-zoom="fit" aria-label="Show the whole graph" title="Show the whole graph"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg></button>
+            <button type="button" data-fullscreen aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="kg__full-enter" d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/><path class="kg__full-leave" d="M2 6h4V2M14 6h-4V2M2 10h4v4M14 10h-4v4"/></svg></button>
         </div>
 
-        <aside class="kg__card" hidden aria-live="polite">
+        <div class="kg__starts" hidden><span class="kg__starts-label">Start with</span></div>
+
+        <aside class="kg__card" aria-label="Selected on the graph" aria-live="polite" hidden>
             <button type="button" class="kg__card-close" aria-label="Close">×</button>
             <p class="kg__card-kind"></p>
             <p class="kg__card-title"></p>
             <p class="kg__card-desc"></p>
             <a class="kg__card-open" href="#">Open →</a>
-            <p class="kg__card-label">Connected to <span class="kg__card-count"></span></p>
-            <ul class="kg__card-links"></ul>
+            <div class="kg__card-groups"></div>
         </aside>
 
-        <figcaption class="kg__hint">Tap a dot to see what it is and what it connects to. Drag to move; pinch or ⌘ / Ctrl + scroll to zoom.</figcaption>
         <p class="kg__wheel-hint" aria-hidden="true">Hold ⌘ / Ctrl to zoom, or open full screen</p>
     </figure>
 
+    <div class="kg-tools">
+        <p class="kg-tools__hint"><span class="kg-tools__mouse">Click a dot to see what it connects to, double-click to open it. Drag to move; ⌘ / Ctrl + scroll or pinch to zoom.</span><span class="kg-tools__touch">Tap a dot to see what it connects to. Drag to move, pinch to zoom.</span></p>
+        <details class="kg-tools__export">
+            <summary>Export</summary>
+            <div class="kg-tools__menu">
+                <button type="button" data-kg-export="png">Image <small>PNG</small></button>
+                <button type="button" data-kg-export="svg">Vector <small>SVG</small></button>
+                <a href="{{ get_url(path='graph/graph.json') }}" download="wheel-of-heaven-graph.json">Data <small>JSON</small></a>
+            </div>
+        </details>
+    </div>
+
     <section class="graph-key" id="graph-key" aria-labelledby="graph-key-title">
         <h2 class="graph-key__title" id="graph-key-title">How to read the graph</h2>
-        <p class="graph-key__deck">Every dot is something on the site; its colour says what kind, its size how connected it is. Every line is one of the relations below. Topics come from one vocabulary, <code>data/graph/topics.toml</code>; everything else is distilled from the pages themselves.</p>
+        <p class="graph-key__deck">Every dot is something on the site; its colour says what kind, its size how connected it is, its icon which tradition, category or topic it belongs to. Every line is one of the relations below. Sources only one page cites appear when you select that page, or all at once with <em>Every source</em>. Topics come from one vocabulary, <code>data/graph/topics.toml</code>; everything else is distilled from the pages themselves.</p>
         <div class="graph-key__grid">
             <div>
                 <h3 class="graph-key__sub">Kinds</h3>
                 <ul class="graph-key__list">
                     {% for k in onto.kinds %}
-                    <li><span class="graph-key__dot" style="--dot: var(--kg-{{ k.key }})" aria-hidden="true"></span><strong>{{ k.name }}</strong> {{ k.desc }}</li>
+                    <li><span class="graph-key__dot" style="--dot: var(--kg-{{ k.key }})" aria-hidden="true"></span><strong>{{ k.name }}</strong> {{ k.desc }} <span class="graph-key__shape">{{ counts.kinds[k.key] }}</span></li>
                     {% endfor %}
                 </ul>
             </div>
@@ -85,9 +105,9 @@
 
     <section class="graph-data" aria-labelledby="graph-data-title">
         <h2 class="graph-key__title" id="graph-data-title">The graph as data</h2>
-        <p class="graph-key__deck">Every node and link as one JSON file, released CC0 like the rest of the site. Hand it to an agent with its URL, or load it into Gephi or NetworkX.</p>
+        <p class="graph-key__deck">Every node and link as one JSON file, released CC0 like the rest of the site. Hand its URL to an agent, connect the agent to the site's MCP server, or load the file into Gephi or NetworkX.</p>
         {%- set gjson = get_url(path='graph/graph.json') %}
-        <p><a class="graph-page__pill" href="{{ gjson }}" download="wheel-of-heaven-graph.json">Download graph.json <span class="graph-data__size" data-kg-size></span></a> <a class="graph-page__pill" href="https://huggingface.co/datasets/wheelofheaven/knowledge-graph" rel="noopener">Hugging Face ↗</a> <a class="graph-page__pill" href="https://www.kaggle.com/datasets/zarazinsfuss/wheel-of-heaven-knowledge-graph" rel="noopener">Kaggle ↗</a></p>
+        <p><a class="graph-page__pill" href="{{ gjson }}" download="wheel-of-heaven-graph.json">Download graph.json</a> <button type="button" class="graph-page__pill" data-copy-url="{{ gjson }}">Copy its URL</button> <button type="button" class="graph-page__pill" data-copy-url="https://mcp.wheelofheaven.world/mcp">Copy the MCP address</button> <a class="graph-page__pill" href="https://huggingface.co/datasets/wheelofheaven/knowledge-graph" rel="noopener">Hugging Face ↗</a> <a class="graph-page__pill" href="https://www.kaggle.com/datasets/zarazinsfuss/wheel-of-heaven-knowledge-graph" rel="noopener">Kaggle ↗</a></p>
     </section>
 
     <section class="graph-index" aria-labelledby="graph-index-title">

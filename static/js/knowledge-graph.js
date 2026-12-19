@@ -1,606 +1,764 @@
 /**
  * Knowledge graph — /graph/ (templates/graph.html).
  *
- * Draws static/graph/graph.json (scripts/build_graph.py) on a canvas, no
- * libraries: pages, topics, core claims and cited sources, laid out in the
- * browser by a small force simulation (repulsion through a uniform grid, so a
- * thousand nodes settle in about a second), then panned, zoomed and filtered.
+ * Draws static/graph/view.json on a canvas, no libraries. Positions are worked
+ * out at build time (www scripts/layout_graph.mjs), so the graph opens settled
+ * and nothing is laid out here; static/graph/detail.json (descriptions, other
+ * names, icon outlines) follows once the first frame is up.
  *
  *   drag            move the view            wheel / pinch   zoom
- *   tap a node      select: card + its neighbourhood lit
- *   legend chip     show or hide a kind      search          find and select
- *   #node=<id>      deep link to a node (kept in the URL while selected)
+ *   tap a dot       card + its neighbourhood lit; back and forward step through
+ *   drag a dot      pull it (mouse); its neighbours lean after it, then all spring back
+ *   double click    open the page; on empty ground, zoom in
+ *   legend chip     show or hide a kind; resting on one lights that kind
+ *   search          by title or another name, with the arrow keys
+ *   #node=<id>      deep link to a dot
  *
- * Colours come from CSS custom properties on the figure (--kg-<kind>), so the
- * light and dark themes and the poster-like print stay in the stylesheet.
+ * Sources only one page cites start hidden: they appear around a page when it is
+ * selected, or all at once with the "Every source" switch. Colours come from the
+ * CSS custom properties on the figure (--kg-<kind>), so themes stay in the sheet.
  */
 (function () {
     'use strict';
 
     const fig = document.querySelector('[data-knowledge-graph]');
     if (!fig) return;
-    const canvas = fig.querySelector('canvas');
-    const ctx = canvas.getContext('2d');
-    const card = fig.querySelector('.kg__card');
-    const status = fig.querySelector('.kg__status');
-    const search = fig.querySelector('.kg__search-input');
-    const results = fig.querySelector('.kg__results');
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = (sel, root = fig) => root.querySelector(sel);
+    const $$ = (sel, root = fig) => [...root.querySelectorAll(sel)];
+    const canvas = $('canvas'), screen = canvas.getContext('2d');
+    const card = $('.kg__card'), status = $('.kg__status'), starts = $('.kg__starts');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const make = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
 
-    // Per kind: base radius, growth with degree, spring length to it, label priority.
-    const KIND = {
-        topic: { r: 7, grow: 1.2, rest: 70, prio: 5 },
-        wiki: { r: 4, grow: 0.55, rest: 46, prio: 3 },
-        article: { r: 5, grow: 0.55, rest: 52, prio: 4 },
-        timeline: { r: 5.5, grow: 0.5, rest: 52, prio: 4 },
-        news: { r: 4, grow: 0.5, rest: 46, prio: 2 },
-        book: { r: 3.6, grow: 0.45, rest: 40, prio: 2 },
-        dataset: { r: 4.4, grow: 0.5, rest: 46, prio: 2 },
-        claim: { r: 3.6, grow: 0.45, rest: 40, prio: 1 },
-        source: { r: 1.9, grow: 0.25, rest: 26, prio: 0 },
+    const PAGES = new Set(['wiki', 'article', 'timeline', 'news', 'book', 'dataset']);
+    // Which labels win when there is not room for all.
+    const RANK = { topic: 6, article: 4, timeline: 4, wiki: 3, news: 2, dataset: 2, book: 2, claim: 1, source: 0 };
+    const KIND_NAME = {};
+    $$('[data-kind]').forEach((b) => { KIND_NAME[b.dataset.kind] = b.dataset.kindName; });
+    // A relation read from either end: [from its source, from its target].
+    // null: the neighbours are grouped under their own kind instead.
+    const RELATION = {
+        broader: ['Part of', 'Includes'], defines: ['Defines', 'Defined in'], about: ['Topics', null],
+        links: ['Links to', 'Linked from'], see_also: ['See also', 'See also'], quotes: ['Quotes', 'Quoted by'],
+        binds: ['Claims it rests on', 'Pages resting on it'], depends_on: ['Builds on', 'Built on by'],
+        cites: ['Sources', 'Cited by'], precedes: ['Next age', 'Previous age'],
     };
-    const TYPE_REST = { broader: 140, defines: 24, about: 60, precedes: 60, depends_on: 40, quotes: 80, cites: 22, links: 50, see_also: 50, binds: 50 };
+    const GROUP_ORDER = ['Defined in', 'Defines', 'Part of', 'Includes', 'Previous age', 'Next age', 'Topics', 'Articles', 'Timeline', 'Encyclopedia',
+        'Library', 'Newsroom', 'Datasets', 'See also', 'Links to', 'Linked from', 'Quotes', 'Quoted by', 'Claims it rests on', 'Builds on', 'Built on by', 'Pages resting on it', 'Cited by', 'Sources'];
 
-    let nodes = [], links = [], byId = new Map();
+    let nodes = [], links = [], icons = [], detail = null, upright = false;
+    const byId = new Map();
     const hidden = new Set();
-    let selected = null, hovered = null;
-    let view = { x: 0, y: 0, k: 1 };
-    let W = 0, H = 0, dpr = 1;
-    let colors = {};
-    let alpha = 1, running = false, rafId = 0, needsDraw = true;
+    let everySource = false, selected = null, hovered = null, spotlight = null;
+    const cam = { x: 0, y: 0, k: 1 };
+    let W = 0, H = 0, dpr = 1, userMoved = false, colors = {};
 
-    // ---- data --------------------------------------------------------------------
-    fetch(fig.dataset.src)
-        .then((r) => {
-            if (!r.ok) throw new Error(r.status);
-            const len = +r.headers.get('content-length');
-            const size = document.querySelector('[data-kg-size]');
-            if (size && len) size.textContent = `· ${Math.round(len / 1024)} KB`;
-            return r.json();
-        })
-        .then(init)
-        .catch(() => { status.textContent = status.dataset.error || 'The graph could not be loaded.'; });
+    // ---- data ---------------------------------------------------------------------
+    const getJson = (url, opts) => fetch(url, opts).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const ready = getJson(fig.dataset.view).then(init);
+    ready.catch(() => { status.textContent = status.dataset.error; status.hidden = false; });
+
+    function urlOf(id) {
+        const [head, tail] = id.split(':');
+        if (head === 'topic') return `/topics/${tail}/`;
+        if (head === 'source') return `/sources/${tail}/`;
+        if (head === 'claim') return `https://github.com/wheelofheaven/core/blob/main/model/claims/${tail}.json`;
+        return id;
+    }
 
     function init(data) {
-        data.nodes.forEach((n) => {
-            const k = KIND[n.kind] || KIND.wiki;
-            Object.assign(n, { deg: 0, nb: [], vx: 0, vy: 0, x: 0, y: 0, k });
-            byId.set(n.id, n);
+        nodes = data.nodes.map(([id, kind, label, meta, claim, px, py, r, satellite, icon], i) => {
+            const n = { i, id, kind: data.kinds[kind], label, meta, claim, px, py, r, satellite: !!satellite, icon, x: 0, y: 0, dx: 0, dy: 0, near: new Set(), links: [] };
+            byId.set(id, n);
+            return n;
         });
-        nodes = data.nodes;
-        data.links.forEach(([a, b, type]) => {
-            const s = byId.get(a), t = byId.get(b);
-            if (!s || !t) return;
-            s.deg++; t.deg++;
-            s.nb.push(t); t.nb.push(s);
-            links.push({ s, t, type, rest: TYPE_REST[type] || 50 });
-        });
-        nodes.forEach((n) => { n.r = n.k.r + Math.sqrt(n.deg) * n.k.grow; });
-        // Deterministic start: a sunflower spiral ordered by importance, so the
-        // layout comes out the same on every visit and hubs start central.
-        const order = nodes.slice().sort((a, b) => (b.k.prio - a.k.prio) || (b.deg - a.deg) || (a.id < b.id ? -1 : 1));
-        const golden = Math.PI * (3 - Math.sqrt(5));
-        order.forEach((n, i) => {
-            const rad = 14 * Math.sqrt(i + 1);
-            n.x = Math.cos(i * golden) * rad;
-            n.y = Math.sin(i * golden) * rad;
-        });
-        fillCounts();
-        status.hidden = true;
+        for (let i = 0; i < data.links.length; i += 3) {
+            const l = { s: nodes[data.links[i]], t: nodes[data.links[i + 1]], type: data.types[data.links[i + 2]] };
+            links.push(l);
+            l.s.links.push(l); l.t.links.push(l);
+            l.s.near.add(l.t); l.t.near.add(l.s);
+        }
         readColors();
+        fillStarts();
+        status.hidden = true;
+        new ResizeObserver(resize).observe(canvas);
         resize();
-        if (reduce) { for (let i = 0; i < 330; i++) tick(); alpha = 0; fit(false); draw(); }
-        else { fit(false); start(); }
-        const fromHash = decodeURIComponent((location.hash.match(/node=([^&]+)/) || [])[1] || '');
-        if (fromHash && byId.has(fromHash)) {
-            const go = () => select(byId.get(fromHash), true);
-            if (reduce) go(); else setTimeout(go, 900);
+        const first = fromHash();
+        if (first) {
+            fig.scrollIntoView({ block: 'center' });
+            focusOn(first, { history: false, animate: false });
         }
+        fig.classList.add('is-ready');
+        (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => loadDetail(data.build));
     }
 
-    function fillCounts() {
-        const c = {};
-        nodes.forEach((n) => { c[n.kind] = (c[n.kind] || 0) + 1; });
-        fig.querySelectorAll('[data-kind-count]').forEach((el) => {
-            el.textContent = c[el.dataset.kindCount] || 0;
-            if (!c[el.dataset.kindCount]) el.closest('[data-kind]').hidden = true;
-        });
-        const total = document.querySelector('[data-kg-total]');
-        if (total) total.textContent = `${nodes.length.toLocaleString('en')} nodes · ${links.length.toLocaleString('en')} links`;
+    // The two files are cached apart; a pair from different builds would put the wrong
+    // description on a dot, so the second one is fetched afresh when the stamps differ.
+    function loadDetail(build) {
+        getJson(fig.dataset.detail)
+            .then((d) => (d.build === build ? d : getJson(fig.dataset.detail, { cache: 'reload' })))
+            .then((d) => {
+                if (d.build !== build) return;
+                detail = d;
+                icons = d.icons.map((o) => o && { ...o, path: new Path2D(o.d) });
+                if (selected) fillCard(selected);
+                redraw();
+            })
+            .catch(() => {});
     }
 
-    // ---- simulation -------------------------------------------------------------
-    // The d3-force model, hand-rolled: many-body repulsion through a Barnes–Hut
-    // quadtree (theta 0.9), springs whose strength falls with the busier end's
-    // degree, a weak pull to the centre, velocity decay 0.4, alpha cooling from
-    // 1 to 0.002 over ~300 ticks. Hubs (topics) carry the most charge, so they
-    // spread across the plane and pages settle around the topics they are about.
-    const CHARGE = { topic: -520, wiki: -70, article: -90, timeline: -110, news: -60, book: -55, dataset: -70, claim: -45, source: -12 };
-    let linkStrength = null;
-
-    function quadtree() {
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const n of nodes) {
-            if (n.x < x0) x0 = n.x; if (n.x > x1) x1 = n.x;
-            if (n.y < y0) y0 = n.y; if (n.y > y1) y1 = n.y;
-        }
-        const size = Math.max(x1 - x0, y1 - y0) + 1;
-        const root = { x0, y0, s: size, q: null, n: null, c: 0, cx: 0, cy: 0 };
-        const insert = (cell, n, depth) => {
-            if (!cell.q && !cell.n) { cell.n = n; return; }
-            if (!cell.q) {
-                if (depth > 40) { cell.extra = (cell.extra || []).concat(n); return; }
-                const old = cell.n; cell.n = null;
-                cell.q = [null, null, null, null];
-                place(cell, old, depth);
-            }
-            place(cell, n, depth);
-        };
-        const place = (cell, n, depth) => {
-            const h = cell.s / 2;
-            const i = (n.x >= cell.x0 + h ? 1 : 0) + (n.y >= cell.y0 + h ? 2 : 0);
-            if (!cell.q[i]) cell.q[i] = { x0: cell.x0 + (i & 1 ? h : 0), y0: cell.y0 + (i & 2 ? h : 0), s: h, q: null, n: null, c: 0, cx: 0, cy: 0 };
-            insert(cell.q[i], n, depth + 1);
-        };
-        for (const n of nodes) insert(root, n, 0);
-        const accumulate = (cell) => {
-            let c = 0, cx = 0, cy = 0;
-            if (cell.q) {
-                for (const sub of cell.q) if (sub) { accumulate(sub); c += sub.c; cx += sub.cx * sub.c; cy += sub.cy * sub.c; }
-            }
-            for (const n of cell.n ? [cell.n].concat(cell.extra || []) : (cell.extra || [])) { c += n.charge; cx += n.x * n.charge; cy += n.y * n.charge; }
-            cell.c = c;
-            cell.cx = c ? cx / c : cell.x0 + cell.s / 2;
-            cell.cy = c ? cy / c : cell.y0 + cell.s / 2;
-        };
-        accumulate(root);
-        return root;
+    // ---- what is shown --------------------------------------------------------------
+    function visible(n) {
+        if (n === selected) return true;
+        if (hidden.has(n.kind)) return false;
+        return !n.satellite || everySource || (selected !== null && selected.near.has(n));
     }
 
-    function repel(cell, n, a) {
-        if (!cell || !cell.c) return;
-        const dx = cell.cx - n.x, dy = cell.cy - n.y;
-        let d2 = dx * dx + dy * dy;
-        if (cell.q && (cell.s * cell.s) / 0.81 > d2) {
-            for (const sub of cell.q) repel(sub, n, a);
-            for (const m of cell.n ? [cell.n].concat(cell.extra || []) : (cell.extra || [])) pointRepel(m, n, a);
-            return;
-        }
-        if (!cell.q) { for (const m of cell.n ? [cell.n].concat(cell.extra || []) : (cell.extra || [])) pointRepel(m, n, a); return; }
-        if (d2 < 1) d2 = 1;
-        const w = cell.c * a / d2;
-        n.vx += dx * w; n.vy += dy * w;
-    }
-
-    function pointRepel(m, n, a) {
-        if (m === n) return;
-        let dx = m.x - n.x, dy = m.y - n.y;
-        let d2 = dx * dx + dy * dy;
-        if (d2 < 1) { dx = (n.index % 7) - 3 || 1; dy = (n.index % 5) - 2 || 1; d2 = dx * dx + dy * dy; }
-        const w = m.charge * a / d2;
-        n.vx += dx * w; n.vy += dy * w;
-    }
-
-    function tick() {
-        if (!linkStrength) {
-            nodes.forEach((n, i) => { n.index = i; n.charge = CHARGE[n.kind] || -40; });
-            linkStrength = links.map((l) => 1 / Math.min(l.s.deg, l.t.deg));
-        }
-        const root = quadtree();
-        for (const n of nodes) repel(root, n, alpha);
-        links.forEach((l, i) => {
-            let dx = l.t.x + l.t.vx - l.s.x - l.s.vx, dy = l.t.y + l.t.vy - l.s.y - l.s.vy;
-            const d = Math.sqrt(dx * dx + dy * dy) || 1;
-            const f = (d - l.rest) / d * alpha * linkStrength[i];
-            dx *= f; dy *= f;
-            const b = l.s.deg / (l.s.deg + l.t.deg);
-            l.t.vx -= dx * b; l.t.vy -= dy * b;
-            l.s.vx += dx * (1 - b); l.s.vy += dy * (1 - b);
-        });
-        for (const n of nodes) {
-            n.vx -= n.x * 0.012 * alpha;
-            n.vy -= n.y * 0.012 * alpha;
-            n.x += (n.vx *= 0.6);
-            n.y += (n.vy *= 0.6);
-        }
-        alpha += (0 - alpha) * 0.0205;
-        if (alpha < 0.002) alpha = 0;
-    }
-
-    function start() {
-        if (running) return;
-        running = true;
-        let frames = 0;
-        const step = () => {
-            for (let i = 0; i < 3; i++) tick();
-            if (frames++ % 20 === 0 && !userMoved) fit(false);
-            draw();
-            if (alpha > 0) rafId = requestAnimationFrame(step);
-            else { running = false; if (!userMoved) fit(true); }
-        };
-        rafId = requestAnimationFrame(step);
-    }
-
-    // ---- view -------------------------------------------------------------------
-    let userMoved = false;
-    function resize() {
-        const r = canvas.getBoundingClientRect();
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = r.width; H = r.height;
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(H * dpr);
-        needsDraw = true;
-        draw();
-    }
-
-    function visible(n) { return !hidden.has(n.kind); }
-
-    function bounds(list) {
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const n of list) {
-            if (n.x < x0) x0 = n.x; if (n.x > x1) x1 = n.x;
-            if (n.y < y0) y0 = n.y; if (n.y > y1) y1 = n.y;
-        }
-        return { x0, y0, x1, y1 };
-    }
-
-    function fit(animate) {
-        const vis = nodes.filter(visible);
-        if (!vis.length) return;
-        const b = bounds(vis);
-        const pad = 40;
-        const k = Math.min((W - pad * 2) / Math.max(b.x1 - b.x0, 1), (H - pad * 2) / Math.max(b.y1 - b.y0, 1));
-        to({ k: Math.min(Math.max(k, 0.05), 3), x: -(b.x0 + b.x1) / 2, y: -(b.y0 + b.y1) / 2 }, animate);
-    }
-
-    function to(target, animate) {
-        if (!animate || reduce) { view = target; draw(); return; }
-        const from = Object.assign({}, view), t0 = performance.now(), dur = 420;
-        const ease = (t) => 1 - Math.pow(1 - t, 3);
-        const anim = (now) => {
-            const t = Math.min(1, (now - t0) / dur), e = ease(t);
-            view = { k: from.k + (target.k - from.k) * e, x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e };
-            draw();
-            if (t < 1) requestAnimationFrame(anim);
-        };
-        requestAnimationFrame(anim);
-    }
-
-    const sx = (x) => (x + view.x) * view.k + W / 2;
-    const sy = (y) => (y + view.y) * view.k + H / 2;
-    const wx = (px) => (px - W / 2) / view.k - view.x;
-    const wy = (py) => (py - H / 2) / view.k - view.y;
-
-    // ---- drawing ----------------------------------------------------------------
-    function readColors() {
-        const cs = getComputedStyle(fig);
-        colors = {};
-        Object.keys(KIND).forEach((k) => { colors[k] = cs.getPropertyValue('--kg-' + k).trim() || '#888'; });
-        ['link', 'link-strong', 'label', 'label-halo', 'ring'].forEach((k) => { colors[k] = cs.getPropertyValue('--kg-' + k).trim(); });
-        colors.font = cs.getPropertyValue('--kg-font').trim() || 'sans-serif';
-        colors.claim = {};
-        ['direct', 'framework', 'inferred', 'speculative'].forEach((k) => { colors.claim[k] = cs.getPropertyValue('--kg-claim-' + k).trim(); });
-    }
-
-    function draw() {
-        if (!W) return;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, W, H);
+    // The dots to keep bright, and how far the rest have dimmed (eased, so a hover breathes).
+    let bright = new Set(), dim = 0, dimTo = 0;
+    function relight() {
         const focus = selected || hovered;
-        const lit = focus ? new Set([focus, ...focus.nb]) : null;
+        if (focus) bright = new Set([focus, ...focus.near]);
+        else if (spotlight) bright = new Set(nodes.filter((n) => n.kind === spotlight));
+        dimTo = focus || spotlight ? 1 : 0;
+        redraw();
+    }
 
-        // links: one faint batch, then the focused neighbourhood on top
-        ctx.lineWidth = Math.max(0.35, Math.min(1, view.k * 0.9));
-        ctx.strokeStyle = colors.link;
-        ctx.globalAlpha = focus ? 0.25 : 1;
-        ctx.beginPath();
+    // ---- frames ----------------------------------------------------------------------
+    let queued = false, flight = null, glide = null, pulled = null;
+    function redraw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+    function frame(now) {
+        queued = false;
+        let more = false;
+        if (dim !== dimTo) {
+            dim = still || Math.abs(dimTo - dim) < 0.03 ? dimTo : dim + (dimTo - dim) * 0.22;
+            more = true;
+        }
+        if (flight) {
+            const t = Math.min(1, (now - flight.t0) / flight.ms), e = 1 - Math.pow(1 - t, 3);
+            // Zoom by ratio, so far and near feel the same speed.
+            cam.k = flight.from.k * Math.pow(flight.to.k / flight.from.k, e);
+            cam.x = flight.from.x + (flight.to.x - flight.from.x) * e;
+            cam.y = flight.from.y + (flight.to.y - flight.from.y) * e;
+            if (t === 1) flight = null;
+            more = true;
+        }
+        if (glide) {
+            cam.x -= glide.vx / cam.k; cam.y -= glide.vy / cam.k;
+            glide.vx *= 0.93; glide.vy *= 0.93;
+            if (Math.hypot(glide.vx, glide.vy) < 0.2) glide = null;
+            more = true;
+        }
+        if (pulled) more = spring() || more;
+        paint(screen, cam, { W, H, dpr });
+        if (more) redraw();
+    }
+
+    // A pulled dot goes with the pointer and its neighbours lean after it; let go, and
+    // everything returns to its stored place.
+    function spring() {
+        const { node, tx, ty, held } = pulled;
+        let moving = held;
+        for (const n of [node, ...node.near]) {
+            const lean = n === node ? 1 : n.near.size === 1 ? 0.85 : 0.28;
+            const gx = held ? tx * lean : 0, gy = held ? ty * lean : 0;
+            const ease = n === node && held ? 1 : 0.18;
+            n.dx += (gx - n.dx) * ease; n.dy += (gy - n.dy) * ease;
+            if (!held && Math.hypot(n.dx, n.dy) < 0.3) n.dx = n.dy = 0; else moving = true;
+            place(n);
+        }
+        if (!moving) pulled = null;
+        return moving;
+    }
+    function settle() {
+        if (!pulled) return;
+        for (const n of [pulled.node, ...pulled.node.near]) { n.dx = n.dy = 0; place(n); }
+        pulled = null;
+    }
+    // On an upright canvas (a phone) the wide plane is turned on its side to fill it.
+    function place(n) { n.x = (upright ? n.py : n.px) + n.dx; n.y = (upright ? n.px : n.py) + n.dy; }
+
+    // ---- view -------------------------------------------------------------------------
+    const ZOOM = [0.12, 6];
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const toWorld = (px, py) => [(px - W / 2) / cam.k + cam.x, (py - H / 2) / cam.k + cam.y];
+    const narrow = () => W < 700;
+
+    function resize() {
+        const box = canvas.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+        W = box.width; H = box.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+        survey();
+        const turn = W < H * 0.9;
+        if (turn !== upright || !nodes[0].x) { upright = turn; nodes.forEach(place); }
+        if (selected && !userMoved) frameNode(selected, false);
+        else if (!userMoved) fit(false, opening);
+        paint(screen, cam, { W, H, dpr });      // at once: a resized canvas is blank until drawn
+    }
+
+    // Where the controls lie, so that no name is written under one.
+    let controls = [];
+    function survey() {
+        const o = canvas.getBoundingClientRect();
+        controls = $$('.kg__chip, .kg__search, .kg__zoom, .kg__starts .kg__link, .kg__starts-label, .kg__card').map((el) => el.getBoundingClientRect())
+            .filter((b) => b.width).map((b) => [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]);
+    }
+
+    function extent(list) {
+        const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        for (const n of list) { b.x0 = Math.min(b.x0, n.x - n.r); b.y0 = Math.min(b.y0, n.y - n.r); b.x1 = Math.max(b.x1, n.x + n.r); b.y1 = Math.max(b.y1, n.y + n.r); }
+        return b;
+    }
+
+    /** Centre a box in the part of the canvas the controls leave free. */
+    function aim(b, pad, kMin, kMax, size = { W, H }) {
+        const k = clamp(Math.min((size.W - pad.left - pad.right) / (b.x1 - b.x0 || 1), (size.H - pad.top - pad.bottom) / (b.y1 - b.y0 || 1)), kMin, kMax);
+        return { k, x: (b.x0 + b.x1) / 2 - (pad.left - pad.right) / 2 / k, y: (b.y0 + b.y1) / 2 - (pad.top - pad.bottom) / 2 / k };
+    }
+
+    // It opens a step closer than the whole, where more names fit; the fit button shows it all.
+    let opening = 1.22;
+    function fit(animate, closer = 1) {
+        const shown = nodes.filter(visible);
+        if (!shown.length) return;
+        const to = aim(extent(shown), narrow() ? { top: 96, right: 12, bottom: 56, left: 12 } : { top: 56, right: 40, bottom: 44, left: 40 }, ZOOM[0], 2.5);
+        fly({ ...to, k: to.k * closer }, animate);
+    }
+
+    /** Bring a dot and what it touches into view, clear of the card. */
+    function frameNode(n, animate) {
+        const b = extent([n, ...[...n.near].filter(visible)]);
+        // Keep the dot itself in the middle: the box grows evenly around it.
+        const hw = Math.max(n.x - b.x0, b.x1 - n.x, 60), hh = Math.max(n.y - b.y0, b.y1 - n.y, 60);
+        const pad = narrow() ? { top: 100, right: 20, bottom: H * 0.48, left: 20 } : { top: 64, right: 64, bottom: 36, left: Math.min(400, W * 0.4) };
+        fly(aim({ x0: n.x - hw, x1: n.x + hw, y0: n.y - hh, y1: n.y + hh }, pad, narrow() ? 0.75 : 0.95, 2), animate);
+    }
+
+    function fly(to, animate) {
+        glide = null;
+        if (!animate || still) { flight = null; Object.assign(cam, to); redraw(); return; }
+        flight = { from: { ...cam }, to, t0: performance.now(), ms: 480 };
+        redraw();
+    }
+
+    function zoomAt(px, py, factor, animate) {
+        const base = flight ? flight.to : cam;
+        const k = clamp(base.k * factor, ...ZOOM);
+        const wx = (px - W / 2) / base.k + base.x, wy = (py - H / 2) / base.k + base.y;
+        userMoved = true;
+        fly({ k, x: wx - (px - W / 2) / k, y: wy - (py - H / 2) / k }, animate);
+    }
+
+    // ---- painting ----------------------------------------------------------------------
+    function readColors() {
+        const css = getComputedStyle(fig), get = (name) => css.getPropertyValue('--kg-' + name).trim();
+        colors = { font: get('font'), ground: css.backgroundColor, kind: {}, claim: {} };
+        for (const k of Object.keys(RANK)) colors.kind[k] = get(k);
+        for (const k of ['direct', 'framework', 'inferred', 'speculative']) colors.claim[k] = get('claim-' + k);
+        for (const k of ['link', 'link-mid', 'label', 'halo']) colors[k] = get(k);
+    }
+    const screenR = (n, k) => Math.max(n.r * Math.min(k, 2.6), n.kind === 'source' ? 1.1 : 1.8);
+
+    // `c` is a 2D context, or the recorder below that writes the same calls as SVG.
+    function paint(c, view, { W, H, dpr, ground }) {
+        const { k } = view, X = (n) => (n.x - view.x) * k + W / 2, Y = (n) => (n.y - view.y) * k + H / 2;
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.clearRect(0, 0, W, H);
+        if (ground) { c.fillStyle = ground; c.fillRect(0, 0, W, H); }
+        const focus = selected || hovered, faded = 1 - 0.86 * dim;
+
+        // Links at rest, one path per strength. Filing and citing stay faint; what one
+        // page says about another, and the order of the topics, carries the picture.
+        const tiers = { faint: [], mid: [], spine: [] };
         for (const l of links) {
-            if (!visible(l.s) || !visible(l.t)) continue;
-            ctx.moveTo(sx(l.s.x), sy(l.s.y));
-            ctx.lineTo(sx(l.t.x), sy(l.t.y));
+            if (!visible(l.s) || !visible(l.t) || (focus && (l.s === focus || l.t === focus))) continue;
+            const ax = X(l.s), ay = Y(l.s), bx = X(l.t), by = Y(l.t);
+            if ((ax < 0 && bx < 0) || (ay < 0 && by < 0) || (ax > W && bx > W) || (ay > H && by > H)) continue;
+            tiers[l.type === 'broader' ? 'spine' : l.type === 'see_also' || l.type === 'precedes' || l.type === 'quotes' || l.type === 'defines' ? 'mid' : 'faint'].push(ax, ay, bx, by);
         }
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+        for (const [tier, style, width] of [['faint', colors.link, 0.7], ['mid', colors['link-mid'], 0.8], ['spine', colors.kind.topic, 1.1]]) {
+            c.globalAlpha = (tier === 'spine' ? 0.38 : 1) * (1 - 0.75 * dim);
+            c.strokeStyle = style; c.lineWidth = width * clamp(Math.sqrt(k), 0.75, 1.5);
+            c.beginPath();
+            const t = tiers[tier];
+            for (let i = 0; i < t.length; i += 4) { c.moveTo(t[i], t[i + 1]); c.lineTo(t[i + 2], t[i + 3]); }
+            c.stroke();
+        }
+        // The focused dot's own links, each in the colour of what it leads to.
         if (focus) {
-            ctx.strokeStyle = colors['link-strong'];
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            for (const m of focus.nb) {
+            c.lineWidth = 1.3;
+            for (const l of focus.links) {
+                const m = l.s === focus ? l.t : l.s;
                 if (!visible(m)) continue;
-                ctx.moveTo(sx(focus.x), sy(focus.y));
-                ctx.lineTo(sx(m.x), sy(m.y));
+                c.globalAlpha = (focus.near.size > 60 ? 0.4 : 0.62) * Math.max(dim, 0.2);
+                c.strokeStyle = colors.kind[m.kind];
+                c.beginPath(); c.moveTo(X(focus), Y(focus)); c.lineTo(X(m), Y(m)); c.stroke();
             }
-            ctx.stroke();
         }
 
-        // nodes
-        const rScale = Math.max(0.55, Math.min(1.6, Math.sqrt(view.k)));
+        // Dots: the kind's colour, with the icon cut out of it once there is room.
         for (const n of nodes) {
             if (!visible(n)) continue;
-            const x = sx(n.x), y = sy(n.y);
-            const r = n.r * rScale;
+            const x = X(n), y = Y(n), r = screenR(n, k);
             if (x < -r || y < -r || x > W + r || y > H + r) continue;
-            ctx.globalAlpha = lit && !lit.has(n) ? 0.18 : 1;
-            ctx.beginPath();
-            ctx.arc(x, y, r, 0, Math.PI * 2);
-            ctx.fillStyle = colors[n.kind];
-            ctx.fill();
-            if (n.kind === 'topic') {
-                ctx.lineWidth = 1.5;
-                ctx.strokeStyle = colors.ring;
-                ctx.stroke();
-            }
-            if (n.claim && colors.claim[n.claim] && n.kind === 'claim') {
-                ctx.lineWidth = 1.4;
-                ctx.strokeStyle = colors.claim[n.claim];
-                ctx.stroke();
-            }
-            if (n === selected) {
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = colors.label;
-                ctx.beginPath();
-                ctx.arc(x, y, r + 3.5, 0, Math.PI * 2);
-                ctx.stroke();
-            }
+            const alpha = bright.has(n) ? 1 : faded;
+            // A ring of ground keeps each dot clear of the lines that pass behind it.
+            c.globalAlpha = 1; c.fillStyle = colors.ground;
+            c.beginPath(); c.arc(x, y, r + (r > 4 ? 1.75 : 0.6), 0, Math.PI * 2); c.fill();
+            c.globalAlpha = alpha; c.fillStyle = colors.kind[n.kind];
+            c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+            const icon = r >= 6.5 && icons[n.icon];
+            if (icon) glyph(c, icon, x, y, r * 1.3, colors.ground);
+            if (n.kind === 'claim' && r > 5 && colors.claim[n.claim]) ring(c, x, y, r + 1.6, 1.3, colors.claim[n.claim]);
+            if (n === selected || n === hovered) { c.globalAlpha = 1; ring(c, x, y, r + 3.5, 1.75, colors.label); }
         }
-        ctx.globalAlpha = 1;
-        drawLabels(lit);
+        c.globalAlpha = 1;
+        labels(c, X, Y, k, W, H);
     }
 
-    // Labels by priority: the focus and its neighbours, then topics, then pages by
-    // degree, as long as there is room — a screen-space grid stops overlaps.
-    function drawLabels(lit) {
-        const occupied = new Set();
-        const cell = 14;
-        const fits = (x, y, w, h) => {
-            const x0 = Math.floor(x / cell), x1 = Math.floor((x + w) / cell);
-            const y0 = Math.floor(y / cell), y1 = Math.floor((y + h) / cell);
-            for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) if (occupied.has(i + ',' + j)) return false;
-            for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) occupied.add(i + ',' + j);
-            return true;
-        };
-        let cands;
-        if (lit) cands = [...lit].filter(visible).sort((a, b) => (b === (selected || hovered)) - (a === (selected || hovered)) || b.deg - a.deg);
-        else {
-            const minPrio = view.k > 2.2 ? 0 : view.k > 1.2 ? 1 : view.k > 0.7 ? 2 : view.k > 0.4 ? 4 : 5;
-            cands = nodes.filter((n) => visible(n) && n.k.prio >= minPrio).sort((a, b) => b.k.prio - a.k.prio || b.deg - a.deg);
+    function ring(c, x, y, r, width, style) {
+        c.lineWidth = width; c.strokeStyle = style;
+        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+    }
+
+    function glyph(c, icon, x, y, size, style) {
+        if (c.outline) { c.outline(icon, x, y, size, style); return; }
+        const s = size / icon.size;
+        c.save();
+        c.translate(x - size / 2, y - size / 2); c.scale(s, s);
+        if (icon.stroke) { c.strokeStyle = style; c.lineWidth = icon.stroke * 1.15; c.lineCap = c.lineJoin = 'round'; c.stroke(icon.path); } else { c.fillStyle = style; c.fill(icon.path); }
+        c.restore();
+    }
+
+    // Names under their dots, the most telling first; one that would cover another name,
+    // or a topic's dot, waits until the view is closer.
+    const widths = new Map();
+    function labels(c, X, Y, k, W, H) {
+        const focus = selected || hovered;
+        const floor = k > 2 ? 0 : k > 1.45 ? 1 : k > 1.05 ? 2 : k > 0.8 ? 4 : 6;
+        const list = nodes.filter((n) => visible(n) && (focus ? bright.has(n) : spotlight ? n.kind === spotlight : RANK[n.kind] >= floor))
+            .sort((a, b) => (b === focus) - (a === focus) || RANK[b.kind] - RANK[a.kind] || b.near.size - a.near.size);
+        const boxes = c === screen ? controls.slice() : [], discs = [];
+        const over = (b, others) => others.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+        for (const n of list) {
+            if (n.kind !== 'topic' && n !== focus) continue;
+            const x = X(n), y = Y(n), r = screenR(n, k) * 0.7;
+            discs.push([x - r, y - r, x + r, y + r]);
         }
-        const rScale = Math.max(0.55, Math.min(1.6, Math.sqrt(view.k)));
+        c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
         let shown = 0;
-        for (const n of cands) {
-            if (shown > 160) break;
-            const x = sx(n.x), y = sy(n.y);
-            if (x < 0 || y < 0 || x > W || y > H) continue;
-            const size = n.kind === 'topic' ? 13 : 11.5;
-            const weight = n.kind === 'topic' || n === selected ? 600 : 500;
-            ctx.font = `${weight} ${size}px ${colors.font}`;
-            const text = n.label.length > 42 ? n.label.slice(0, 40) + '…' : n.label;
-            const w = ctx.measureText(text).width;
-            const lx = x + n.r * rScale + 4, ly = y + size * 0.35;
-            if (!fits(lx, ly - size, w, size + 2)) continue;
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = colors['label-halo'];
-            ctx.lineJoin = 'round';
-            ctx.strokeText(text, lx, ly);
-            ctx.fillStyle = colors.label;
-            ctx.fillText(text, lx, ly);
+        for (const n of list) {
+            if (shown > 140) break;
+            const x = X(n), y = Y(n);
+            if (x < 0 || y < -20 || x > W || y > H) continue;
+            const big = n.kind === 'topic' || n === focus, size = big ? 13 : 12;
+            const font = `${big ? 600 : 450} ${size}px ${colors.font}`;
+            const text = n !== focus && n.label.length > 34 ? n.label.slice(0, 32).trimEnd() + '…' : n.label;
+            c.font = font;
+            const key = font + text;
+            if (!widths.has(key)) widths.set(key, c.measureText(text).width);
+            const w = widths.get(key), r = screenR(n, k), half = w / 2;
+            // Under the dot by choice; above or beside it when that is where there is room.
+            const spots = [[x, y + r + 4], [x, y - r - size - 6], [x + r + 5 + half, y - size / 2 - 1], [x - r - 5 - half, y - size / 2 - 1]];
+            const seat = (cx, top) => { const lx = clamp(cx, half + 6, Math.max(half + 6, W - half - 6)); return [lx, top, [lx - half - 3, top - 1, lx + half + 3, top + size + 2]]; };
+            const seats = (big ? spots : spots.slice(0, 1)).map(([cx, top]) => seat(cx, top));
+            let spot = seats.find(([, , box]) => !over(box, boxes) && !over(box, discs));
+            // The busiest topics are named even where a neighbouring dot is in the way.
+            if (!spot && (n === focus || (n.kind === 'topic' && shown < 10))) spot = seats.find(([, , box]) => !over(box, boxes)) || (n === focus && seats[0]);
+            if (!spot) continue;
+            boxes.push(spot[2]);
+            const [lx, top] = spot;
+            c.lineWidth = 3.5; c.strokeStyle = colors.halo; c.strokeText(text, lx, top + size * 0.82);
+            c.fillStyle = colors.label;
+            c.globalAlpha = big ? 1 : 0.86;
+            c.fillText(text, lx, top + size * 0.82);
+            c.globalAlpha = 1;
             shown++;
         }
     }
 
-    // ---- picking & selection -----------------------------------------------------
-    function nodeAt(px, py) {
-        const x = wx(px), y = wy(py);
-        let best = null, bd = Infinity;
-        const rScale = Math.max(0.55, Math.min(1.6, Math.sqrt(view.k)));
+    // ---- selection ------------------------------------------------------------------------
+    function fromHash() {
+        const m = location.hash.match(/node=([^&]+)/);
+        return m ? byId.get(decodeURIComponent(m[1])) : null;
+    }
+
+    function select(n, { history: keep = true } = {}) {
+        if (n === selected) return;
+        selected = n;
+        hovered = null;
+        card.hidden = !n;
+        fig.classList.toggle('has-card', !!n);
+        if (n) { fillCard(n); card.scrollTop = 0; }
+        survey();
+        // Each selection is a step in the history, so Back returns to the one before.
+        if (keep) history.pushState(null, '', n ? '#node=' + encodeURIComponent(n.id).replace(/%2F/g, '/').replace(/%3A/g, ':') : location.pathname + location.search);
+        relight();
+    }
+    function focusOn(n, opts = {}) {
+        settle();
+        select(n, opts);
+        userMoved = false;
+        frameNode(n, opts.animate !== false);
+    }
+
+    function nodeButton(n) {
+        const b = make('button', { type: 'button', className: 'kg__link', textContent: n.label, title: n.label });
+        b.style.setProperty('--dot', colors.kind[n.kind]);
+        b.addEventListener('click', () => focusOn(n));
+        return b;
+    }
+
+    function fillCard(n) {
+        const kind = $('.kg__card-kind');
+        kind.textContent = [n.kind === 'topic' ? 'Topic' : KIND_NAME[n.kind], n.meta].filter(Boolean).join(' · ');
+        kind.style.setProperty('--dot', `var(--kg-${n.kind})`);
+        $('.kg__card-title').textContent = n.label;
+        const desc = $('.kg__card-desc');
+        desc.textContent = detail ? detail.desc[n.i] : '';
+        desc.hidden = !desc.textContent;
+        const open = $('.kg__card-open'), url = urlOf(n.id);
+        open.href = url;
+        open.textContent = n.kind === 'topic' ? 'Open the topic →' : n.kind === 'claim' ? 'Open the record ↗' : n.kind === 'source' ? 'Open the source →' : 'Open the page →';
+
+        const groups = new Map();
+        for (const l of n.links) {
+            const out = l.s === n, m = out ? l.t : l.s;
+            const name = RELATION[l.type][out ? 0 : 1] || KIND_NAME[m.kind];
+            if (!groups.has(name)) groups.set(name, []);
+            groups.get(name).push(m);
+        }
+        const rank = (g) => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? 99 : i; };
+        $('.kg__card-groups').replaceChildren(...[...groups].sort((a, b) => rank(a[0]) - rank(b[0])).flatMap(([name, list]) => {
+            list.sort((a, b) => b.near.size - a.near.size || a.label.localeCompare(b.label));
+            const FEW = 6, ul = make('ul', { className: 'kg__links' });
+            const add = (part) => part.forEach((m) => ul.append(make('li', {}, nodeButton(m))));
+            add(list.slice(0, list.length > FEW + 1 ? FEW : list.length));
+            if (list.length > FEW + 1) {
+                const more = make('button', { type: 'button', className: 'kg__link kg__link--more', textContent: `${list.length - FEW} more` });
+                const li = make('li', {}, more);
+                more.addEventListener('click', () => { li.remove(); add(list.slice(FEW)); ul.children[FEW].firstChild.focus({ preventScroll: true }); });
+                ul.append(li);
+            }
+            return [make('p', { className: 'kg__card-label' }, name, ' ', make('span', { textContent: list.length })), ul];
+        }));
+    }
+    $('.kg__card-close').addEventListener('click', () => select(null));
+    addEventListener('popstate', () => {
+        const n = fromHash();
+        if (n) focusOn(n, { history: false }); else select(null, { history: false });
+    });
+
+    // Somewhere to begin: the themes with the most filed under them.
+    function fillStarts() {
+        nodes.filter((n) => n.kind === 'topic' && n.meta === 'Theme').sort((a, b) => b.near.size - a.near.size).slice(0, 5)
+            .forEach((n) => starts.append(nodeButton(n)));
+        starts.hidden = false;
+    }
+
+    // ---- pointer -----------------------------------------------------------------------------
+    function nodeAt(px, py, reach) {
+        let best = null, near = Infinity;
         for (const n of nodes) {
             if (!visible(n)) continue;
-            const d = Math.hypot(n.x - x, n.y - y) * view.k;
-            const hit = Math.max(n.r * rScale + 4, 10);
-            if (d < hit && d < bd) { bd = d; best = n; }
+            const d = Math.hypot((n.x - cam.x) * cam.k + W / 2 - px, (n.y - cam.y) * cam.k + H / 2 - py) - screenR(n, cam.k);
+            if (d < reach && d < near) { near = d; best = n; }
         }
         return best;
     }
-
-    const KIND_LABEL = {};
-    fig.querySelectorAll('[data-kind]').forEach((b) => { KIND_LABEL[b.dataset.kind] = b.dataset.kindName || b.dataset.kind; });
-
-    function select(n, center) {
-        selected = n;
-        if (!n) {
-            card.hidden = true;
-            history.replaceState(null, '', location.pathname + location.search);
-            draw();
-            return;
-        }
-        if (hidden.has(n.kind)) toggleKind(n.kind, true);
-        card.hidden = false;
-        card.querySelector('.kg__card-kind').textContent = n.kind === 'topic' ? `${KIND_LABEL.topic || 'Topic'} · ${n.meta}` : (KIND_LABEL[n.kind] || n.kind) + (n.meta ? ' · ' + n.meta : '');
-        card.querySelector('.kg__card-kind').style.setProperty('--dot', colors[n.kind]);
-        card.querySelector('.kg__card-title').textContent = n.label;
-        card.querySelector('.kg__card-desc').textContent = n.desc || '';
-        card.querySelector('.kg__card-desc').hidden = !n.desc;
-        const open = card.querySelector('.kg__card-open');
-        open.href = n.url;
-        open.hidden = !n.url || n.url.startsWith('/graph/');
-        const list = card.querySelector('.kg__card-links');
-        list.innerHTML = '';
-        const nb = n.nb.slice().sort((a, b) => b.k.prio - a.k.prio || b.deg - a.deg);
-        card.querySelector('.kg__card-count').textContent = nb.length;
-        nb.slice(0, 12).forEach((m) => {
-            const li = document.createElement('li');
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.style.setProperty('--dot', colors[m.kind]);
-            btn.textContent = m.label;
-            btn.addEventListener('click', () => select(m, true));
-            li.appendChild(btn);
-            list.appendChild(li);
-        });
-        if (nb.length > 12) {
-            const li = document.createElement('li');
-            li.className = 'kg__card-more';
-            li.textContent = `+ ${nb.length - 12}`;
-            list.appendChild(li);
-        }
-        history.replaceState(null, '', '#node=' + encodeURIComponent(n.id));
-        if (center) {
-            userMoved = true;
-            // On phones the card covers the lower half: centre the node above it.
-            const k = Math.max(view.k, 1.1);
-            const lift = W < 700 ? (H * 0.22) / k : 0;
-            to({ k, x: -n.x, y: -n.y - lift }, true);
-        }
-        else draw();
-    }
-
-    // ---- input ------------------------------------------------------------------
     const pointers = new Map();
-    let dragStart = null, pinch = null, moved = false;
+    const at = (e) => { const b = canvas.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    let press = null, pinch = null;
+
     canvas.addEventListener('pointerdown', (e) => {
+        if (!nodes.length || e.button > 0) return;
+        const p = at(e);
         canvas.setPointerCapture(e.pointerId);
-        pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
-        moved = false;
-        if (pointers.size === 1) dragStart = { x: e.offsetX, y: e.offsetY, vx: view.x, vy: view.y };
+        pointers.set(e.pointerId, p);
+        flight = glide = null;
         if (pointers.size === 2) {
             const [a, b] = [...pointers.values()];
-            pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k };
+            pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: cam.k, mid: toWorld((a.x + b.x) / 2, (a.y + b.y) / 2) };
+            press = null;
+            return;
         }
+        const mouse = e.pointerType === 'mouse', node = nodeAt(p.x, p.y, mouse ? 5 : 14);
+        press = { ...p, cx: cam.x, cy: cam.y, node, pull: mouse && node, moved: false, trail: [] };
     });
     canvas.addEventListener('pointermove', (e) => {
-        if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+        if (!nodes.length) return;
+        const p = at(e);
+        if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
         if (pinch && pointers.size === 2) {
+            // Both fingers stay on the ground they touched: zoom and move at once.
             const [a, b] = [...pointers.values()];
-            const d = Math.hypot(a.x - b.x, a.y - b.y);
-            zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, (pinch.k * d / pinch.d) / view.k);
-            moved = true;
+            cam.k = clamp(pinch.k * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, ...ZOOM);
+            cam.x = pinch.mid[0] - ((a.x + b.x) / 2 - W / 2) / cam.k;
+            cam.y = pinch.mid[1] - ((a.y + b.y) / 2 - H / 2) / cam.k;
+            userMoved = true;
+            redraw();
             return;
         }
-        if (dragStart && pointers.size === 1) {
-            const dx = e.offsetX - dragStart.x, dy = e.offsetY - dragStart.y;
-            if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
-            if (moved) {
+        if (press) {
+            const dx = p.x - press.x, dy = p.y - press.y;
+            if (!press.moved && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 4 : 8)) return;
+            press.moved = true;
+            canvas.classList.add('is-dragging');
+            if (press.pull) {
+                if (!pulled || pulled.node !== press.node) { settle(); pulled = { node: press.node }; }
+                Object.assign(pulled, { tx: dx / cam.k, ty: dy / cam.k, held: true });
+            } else {
+                cam.x = press.cx - dx / cam.k; cam.y = press.cy - dy / cam.k;
                 userMoved = true;
-                view.x = dragStart.vx + dx / view.k;
-                view.y = dragStart.vy + dy / view.k;
-                draw();
+                press.trail.push({ ...p, t: e.timeStamp });
+                if (press.trail.length > 5) press.trail.shift();
             }
+            redraw();
             return;
         }
-        if (e.pointerType === 'mouse') {
-            const n = nodeAt(e.offsetX, e.offsetY);
-            if (n !== hovered) { hovered = n; canvas.style.cursor = n ? 'pointer' : 'grab'; draw(); }
-        }
+        if (e.pointerType === 'mouse') hover(nodeAt(p.x, p.y, 5));
     });
-    const end = (e) => {
-        pointers.delete(e.pointerId);
-        if (pointers.size < 2) pinch = null;
-        if (pointers.size === 0) {
-            if (!moved) select(nodeAt(e.offsetX, e.offsetY), false);
-            dragStart = null;
-        }
-    };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); pinch = null; dragStart = null; });
-    canvas.addEventListener('pointerleave', () => { if (hovered) { hovered = null; draw(); } });
-    canvas.addEventListener('dblclick', (e) => {
-        const n = nodeAt(e.offsetX, e.offsetY);
-        if (n && n.url && !n.url.startsWith('/graph/')) location.href = n.url;
-    });
-
-    function zoomAt(px, py, factor) {
-        const k = Math.min(Math.max(view.k * factor, 0.05), 6);
-        const x0 = wx(px), y0 = wy(py);
-        view.k = k;
-        view.x = (px - W / 2) / k - x0;
-        view.y = (py - H / 2) / k - y0;
-        userMoved = true;
-        draw();
+    function hover(n) {
+        if (n === hovered) return;
+        hovered = n;
+        canvas.classList.toggle('is-on-node', !!n);
+        relight();
     }
-    // The page scrolls under a plain wheel; zoom takes ⌘/Ctrl + wheel (and a
-    // trackpad pinch, which arrives as ctrlKey) — or any wheel in full screen.
+    function release(e, cancelled) {
+        pointers.delete(e.pointerId);
+        canvas.classList.remove('is-dragging');
+        if (pinch) { if (pointers.size < 2) pinch = null; return; }
+        if (!press) return;
+        const was = press;
+        press = null;
+        if (pulled) { pulled.held = false; redraw(); return; }
+        if (cancelled) return;
+        if (!was.moved) { if (was.node) { if (was.node !== selected) focusOn(was.node); } else select(null); return; }
+        // A flick keeps going and slows down.
+        const a = was.trail[0], b = was.trail[was.trail.length - 1];
+        if (!still && a && b && e.timeStamp - b.t < 60 && b.t > a.t) {
+            const f = 16 / (b.t - a.t);
+            glide = { vx: (b.x - a.x) * f, vy: (b.y - a.y) * f };
+            redraw();
+        }
+    }
+    canvas.addEventListener('pointerup', (e) => release(e));
+    canvas.addEventListener('pointercancel', (e) => release(e, true));
+    canvas.addEventListener('pointerleave', () => hover(null));
+    canvas.addEventListener('dblclick', (e) => {
+        const p = at(e), n = nodeAt(p.x, p.y, 5);
+        if (!n) zoomAt(p.x, p.y, 1.8, true);
+        else if (n === selected) location.href = urlOf(n.id);
+    });
+    // A plain wheel scrolls the page; ⌘/Ctrl + wheel and a trackpad pinch (which arrives
+    // as ctrlKey) zoom, as does any wheel in full screen.
+    let hintTimer = 0;
     canvas.addEventListener('wheel', (e) => {
-        if (!(e.ctrlKey || e.metaKey || fig.classList.contains('kg--full'))) {
+        if (!(e.ctrlKey || e.metaKey || isFull())) {
             fig.classList.add('kg--hint');
-            clearTimeout(canvas._hint);
-            canvas._hint = setTimeout(() => fig.classList.remove('kg--hint'), 1400);
+            clearTimeout(hintTimer);
+            hintTimer = setTimeout(() => fig.classList.remove('kg--hint'), 1400);
             return;
         }
         e.preventDefault();
-        zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0022));
+        if (!nodes.length) return;
+        flight = null;
+        const p = at(e), delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+        zoomAt(p.x, p.y, Math.exp(-clamp(delta, -120, 120) * (e.ctrlKey && Math.abs(delta) < 40 ? 0.01 : 0.0025)), false);
     }, { passive: false });
 
-    fig.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
-        const z = b.dataset.zoom;
-        if (z === 'fit') { userMoved = false; fit(true); return; }
-        const f = z === 'in' ? 1.5 : 1 / 1.5;
-        to({ k: Math.min(Math.max(view.k * f, 0.05), 6), x: view.x, y: view.y }, true);
-        userMoved = true;
+    // ---- controls --------------------------------------------------------------------------------
+    const step = (dir) => zoomAt(W / 2, H / 2, dir === 'in' ? 1.5 : 1 / 1.5, true);
+    const whole = () => { userMoved = false; opening = 1; fit(true); };
+    $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
+        if (!nodes.length) return;
+        if (b.dataset.zoom === 'fit') whole(); else step(b.dataset.zoom);
     }));
-    const fullBtn = fig.querySelector('[data-fullscreen]');
-    if (fullBtn) fullBtn.addEventListener('click', () => {
-        const on = fig.classList.toggle('kg--full');
+
+    // Full screen: the browser's own where there is one; elsewhere (iPhone) the figure covers the page.
+    const fullBtn = $('[data-fullscreen]');
+    const isFull = () => document.fullscreenElement === fig || fig.classList.contains('kg--cover');
+    function syncFull() {
+        const on = isFull(), label = on ? 'Leave full screen' : 'Full screen';
         fullBtn.setAttribute('aria-pressed', String(on));
-        document.documentElement.classList.toggle('kg-full-open', on);
-        requestAnimationFrame(() => { resize(); fit(false); });
+        fullBtn.setAttribute('aria-label', label);
+        fullBtn.title = label;
+        fig.classList.toggle('kg--full', on);
+        document.documentElement.classList.toggle('kg-full-open', fig.classList.contains('kg--cover'));
+        userMoved = false;                       // the resize that follows frames the view again
+    }
+    const cover = (on) => { fig.classList.toggle('kg--cover', on); syncFull(); };
+    fullBtn.addEventListener('click', () => {
+        if (document.fullscreenElement === fig) document.exitFullscreen();
+        else if (fig.classList.contains('kg--cover')) cover(false);
+        else if (fig.requestFullscreen) fig.requestFullscreen().catch(() => cover(true));
+        else cover(true);
     });
+    document.addEventListener('fullscreenchange', syncFull);
+
     document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented) return;
         if (e.key === 'Escape') {
-            if (fig.classList.contains('kg--full')) fullBtn.click();
-            else if (selected) select(null);
+            if (selected) select(null);
+            else if (fig.classList.contains('kg--cover')) cover(false);
+            return;
+        }
+        if (e.metaKey || e.ctrlKey || e.altKey || !nodes.length || e.target.closest('input, textarea, select')) return;
+        if (!isFull() && !fig.contains(document.activeElement)) return;
+        if (e.key === '+' || e.key === '=') step('in');
+        else if (e.key === '-') step('out');
+        else if (e.key === '0') whole();
+    });
+
+    // Legend
+    $$('[data-kind]').forEach((b) => {
+        const kind = b.dataset.kind;
+        b.addEventListener('click', () => {
+            const show = hidden.has(kind);
+            if (show) hidden.delete(kind); else hidden.add(kind);
+            b.setAttribute('aria-pressed', String(show));
+            spotlight = null;
+            relight();
+        });
+        b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !selected && !hidden.has(kind)) { spotlight = kind; relight(); } });
+        b.addEventListener('pointerleave', () => { if (spotlight) { spotlight = null; relight(); } });
+    });
+    const everyBtn = $('[data-every-source]');
+    everyBtn.addEventListener('click', () => {
+        everySource = !everySource;
+        everyBtn.setAttribute('aria-pressed', String(everySource));
+        redraw();
+    });
+
+    // ---- search ------------------------------------------------------------------------------------
+    const search = $('.kg__search-input'), results = $('.kg__results');
+    const fold = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’ʼʿʾ]/g, "'");
+    let hits = [], cursor = -1;
+    function score(n, q) {
+        const rate = (text) => {
+            const at = fold(text).indexOf(q);
+            if (at < 0) return 0;
+            return at === 0 ? 4 : /[\s\-('":,.]/.test(fold(text)[at - 1]) ? 3 : q.length > 2 ? 1 : 0;
+        };
+        const also = detail?.aliases[n.i] || [];
+        return Math.max(rate(n.label), ...also.map((a) => rate(a) - 0.5), n.kind === 'source' || n.kind === 'book' ? rate(n.meta) - 2 : 0);
+    }
+    function showHits() {
+        results.replaceChildren(...hits.map((n, i) => {
+            const li = make('li', { id: `kg-hit-${i}`, role: 'option' }, make('span', { textContent: n.label }), make('small', { textContent: n.kind === 'topic' ? 'Topic' : KIND_NAME[n.kind] }));
+            li.setAttribute('aria-selected', String(i === cursor));
+            li.style.setProperty('--dot', colors.kind[n.kind]);
+            li.addEventListener('pointerdown', (e) => e.preventDefault());      // keep the field's focus until the click
+            li.addEventListener('click', () => pick(i));
+            return li;
+        }));
+        const empty = !hits.length && fold(search.value.trim()).length > 1;
+        if (empty) results.append(make('li', { className: 'kg__results-none', textContent: 'Nothing by that name' }));
+        results.hidden = !hits.length && !empty;
+        search.setAttribute('aria-expanded', String(!!hits.length));
+        if (cursor >= 0) search.setAttribute('aria-activedescendant', `kg-hit-${cursor}`); else search.removeAttribute('aria-activedescendant');
+    }
+    function find() {
+        const q = fold(search.value.trim());
+        cursor = -1;
+        hits = q.length < 2 ? [] : nodes.map((n) => [n, score(n, q)]).filter(([, s]) => s > 0)
+            .sort((a, b) => b[1] - a[1] || RANK[b[0].kind] - RANK[a[0].kind] || b[0].near.size - a[0].near.size).slice(0, 8).map(([n]) => n);
+        showHits();
+    }
+    function closeHits() { hits = []; cursor = -1; results.hidden = true; search.setAttribute('aria-expanded', 'false'); search.removeAttribute('aria-activedescendant'); }
+    function pick(i) {
+        const n = hits[i];
+        if (!n) return;
+        closeHits();
+        search.value = '';
+        search.blur();
+        focusOn(n);
+    }
+    search.addEventListener('input', find);
+    search.addEventListener('focus', () => { if (search.value) find(); });
+    search.addEventListener('blur', closeHits);
+    search.addEventListener('keydown', (e) => {
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) {
+            e.preventDefault();
+            cursor = (cursor + (e.key === 'ArrowDown' ? 1 : hits.length + (cursor < 0 ? 0 : -1))) % hits.length;
+            showHits();
+        } else if (e.key === 'Enter') { e.preventDefault(); pick(Math.max(cursor, 0)); } else if (e.key === 'Escape') {
+            e.preventDefault();
+            if (hits.length) closeHits(); else { search.value = ''; search.blur(); }
         }
     });
 
-    // legend: show / hide a kind
-    function toggleKind(kind, show) {
-        const btn = fig.querySelector(`[data-kind="${kind}"]`);
-        const on = show === undefined ? hidden.has(kind) : show;
-        if (on) hidden.delete(kind); else hidden.add(kind);
-        if (btn) btn.setAttribute('aria-pressed', String(on));
-        if (selected && hidden.has(selected.kind)) select(null);
-        draw();
+    // ---- export -------------------------------------------------------------------------------------
+    // The graph as filtered and selected now, whole, at 1600 × 1000.
+    const SHEET = { W: 1600, H: 1000 };
+    function sheet(c, scale) {
+        const turned = upright;
+        settle();
+        if (turned) { upright = false; nodes.forEach(place); }
+        const view = aim(extent(nodes.filter(visible)), { top: 36, right: 36, bottom: 64, left: 36 }, 0.05, 2.5, SHEET);
+        paint(c, view, { ...SHEET, dpr: scale, ground: colors.ground });
+        c.textAlign = 'left'; c.font = `500 13px ${colors.font}`; c.fillStyle = colors.label;
+        c.globalAlpha = 0.6;
+        c.fillText(`Wheel of Heaven · ${location.host}${location.pathname} · ${new Date().toISOString().slice(0, 10)} · CC0`, 28, SHEET.H - 24);
+        c.globalAlpha = 1;
+        if (turned) { upright = true; nodes.forEach(place); }
     }
-    fig.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => toggleKind(b.dataset.kind)));
-
-    // search
-    let matches = [];
-    function renderResults() {
-        const q = search.value.trim().toLowerCase();
-        results.innerHTML = '';
-        if (q.length < 2) { results.hidden = true; return; }
-        matches = nodes
-            .filter((n) => n.label.toLowerCase().includes(q))
-            .sort((a, b) => (a.label.toLowerCase().startsWith(q) ? 0 : 1) - (b.label.toLowerCase().startsWith(q) ? 0 : 1) || b.k.prio - a.k.prio || b.deg - a.deg)
-            .slice(0, 8);
-        matches.forEach((n, i) => {
-            const li = document.createElement('li');
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.style.setProperty('--dot', colors[n.kind]);
-            btn.innerHTML = '<span></span><small></small>';
-            btn.firstChild.textContent = n.label;
-            btn.lastChild.textContent = KIND_LABEL[n.kind] || n.kind;
-            btn.addEventListener('click', () => { pick(i); });
-            li.appendChild(btn);
-            results.appendChild(li);
-        });
-        results.hidden = !matches.length;
+    function save(blob, ext) {
+        const a = make('a', { href: URL.createObjectURL(blob), download: `wheel-of-heaven-graph.${ext}` });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
-    function pick(i) {
-        const n = matches[i];
-        if (!n) return;
-        results.hidden = true;
-        search.value = n.label;
-        select(n, true);
+    /** Just enough of a 2D context to write the same drawing as SVG. */
+    function recorder() {
+        const out = [], esc = (s) => String(s).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`), f = (v) => Math.round(v * 100) / 100;
+        let d = '';
+        const put = (body) => out.push(body);
+        const rec = {
+            globalAlpha: 1, out,
+            setTransform() {}, clearRect() {}, beginPath() { d = ''; },
+            moveTo(x, y) { d += `M${f(x)} ${f(y)}`; }, lineTo(x, y) { d += `L${f(x)} ${f(y)}`; },
+            arc(x, y, r) { d += `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0z`; },
+            fillRect(x, y, w, h) { put(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${rec.fillStyle}"/>`); },
+            fill() { put(`<path d="${d}" fill="${rec.fillStyle}" opacity="${f(rec.globalAlpha)}"/>`); },
+            stroke() { if (d) put(`<path d="${d}" fill="none" stroke="${rec.strokeStyle}" stroke-width="${f(rec.lineWidth)}" opacity="${f(rec.globalAlpha)}"/>`); },
+            measureText(t) { screen.save(); screen.font = rec.font; const m = screen.measureText(t); screen.restore(); return m; },
+            text(t, x, y, paintAs) {
+                const [, weight, size, family] = rec.font.match(/^(\d+) ([\d.]+)px (.*)$/);
+                put(`<text x="${f(x)}" y="${f(y)}" font-family="${esc(family)}" font-size="${size}" font-weight="${weight}" text-anchor="${rec.textAlign === 'center' ? 'middle' : 'start'}" ${paintAs} opacity="${rec.globalAlpha}">${esc(t)}</text>`);
+            },
+            fillText(t, x, y) { rec.text(t, x, y, `fill="${rec.fillStyle}"`); },
+            strokeText(t, x, y) { rec.text(t, x, y, `fill="none" stroke="${rec.strokeStyle}" stroke-width="${rec.lineWidth}" stroke-linejoin="round"`); },
+            outline(icon, x, y, size, style) {
+                const how = icon.stroke ? `fill="none" stroke="${style}" stroke-width="${icon.stroke * 1.15}" stroke-linecap="round" stroke-linejoin="round"` : `fill="${style}"`;
+                put(`<path transform="translate(${f(x - size / 2)} ${f(y - size / 2)}) scale(${(size / icon.size).toFixed(4)})" d="${icon.d}" ${how}/>`);
+            },
+        };
+        return rec;
     }
-    search.addEventListener('input', renderResults);
-    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pick(0); } if (e.key === 'Escape') { results.hidden = true; } });
-    document.addEventListener('click', (e) => { if (!e.target.closest('.kg__search')) results.hidden = true; });
+    document.querySelectorAll('[data-kg-export]').forEach((b) => b.addEventListener('click', () => {
+        if (!nodes.length) return;
+        if (b.dataset.kgExport === 'png') {
+            const off = make('canvas', { width: SHEET.W * 2, height: SHEET.H * 2 });
+            sheet(off.getContext('2d'), 2);
+            off.toBlob((blob) => blob && save(blob, 'png'), 'image/png');
+        } else {
+            const rec = recorder();
+            sheet(rec, 1);
+            save(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET.W} ${SHEET.H}" width="${SHEET.W}" height="${SHEET.H}">${rec.out.join('\n')}</svg>\n`], { type: 'image/svg+xml' }), 'svg');
+        }
+        b.closest('details').open = false;
+    }));
+    document.addEventListener('pointerdown', (e) => document.querySelectorAll('.kg-tools details[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+    document.querySelectorAll('[data-copy-url]').forEach((b) => b.addEventListener('click', () => {
+        if (!navigator.clipboard) return;
+        const label = b.textContent;
+        navigator.clipboard.writeText(b.dataset.copyUrl).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = label; }, 1600); });
+    }));
 
-    card.querySelector('.kg__card-close').addEventListener('click', () => select(null));
-
-    // theme switches recolour
-    new MutationObserver(() => { readColors(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    let resizeTimer = 0;
-    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resize(); if (!userMoved) fit(false); }, 120); });
+    // A theme switch recolours everything drawn.
+    new MutationObserver(() => { readColors(); if (selected) fillCard(selected); redraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // Names measured before the web font arrived are measured again.
+    document.fonts?.addEventListener('loadingdone', () => { widths.clear(); if (nodes.length) { survey(); redraw(); } });
 })();
