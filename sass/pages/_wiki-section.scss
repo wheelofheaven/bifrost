@@ -30,7 +30,9 @@
         gap: 1rem;
 
         @media (max-width: 768px) {
+            flex-wrap: wrap;
             justify-content: center;
+            row-gap: 0.375rem;
         }
     }
 
@@ -104,11 +106,24 @@
     padding: 1rem 0;
     margin-bottom: 0.5rem;
 
-    // Keep all four controls (tradition select, curation toggle, random,
-    // view toggle) on a single row on mobile. The narrower padding +
-    // hidden labels (handled per-control) make the row fit on iPhone widths.
-    @media (max-width: 768px) {
-        flex-wrap: nowrap;
+    // Phones: what to show on the first row, how to show it on the second.
+    // One row for all of it made the controls lie on top of each other.
+    @media (max-width: 600px) {
+        flex-wrap: wrap;
+
+        .wiki-filters__left,
+        .wiki-filters__right {
+            flex: 1 1 100%;
+        }
+
+        .wiki-filters__right {
+            justify-content: flex-end;
+        }
+
+        .wiki-filters__select {
+            flex: 1 1 0;
+            min-width: 0;
+        }
     }
 
     &__left,

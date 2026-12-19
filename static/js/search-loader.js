@@ -12,7 +12,7 @@
         if (loadPromise) return loadPromise;
         loadPromise = new Promise(function (resolve, reject) {
             const s = document.createElement("script");
-            s.src = "/js/dist/search.bundle.js?v=8";
+            s.src = "/js/dist/search.bundle.js?v=9";
             s.async = true;
             // When the bundle finishes loading, re-fire focus on the input
             // if the user is already there, so the modal opens without a
@@ -34,6 +34,18 @@
     }
 
     window.wohLoadSearchBundle = loadSearchBundle;
+
+    // Opens the site search with these words already in it.
+    window.wohSearchFor = function (words) {
+        const field = document.querySelector(".navbar__search-input");
+        const toggle = document.querySelector("[data-search-toggle]");
+        if (!field || !toggle) return;
+        toggle.click();
+        loadSearchBundle().then(function () {
+            field.value = words;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+    };
 
     const input = document.querySelector(".navbar__search-input");
     if (input) {

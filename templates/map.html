@@ -393,6 +393,7 @@
             </div>
 
             <div class="map-zoom-controls" aria-label="{{ map_copy.zoomControlsAria }}">
+                <div class="map-zoom-controls__group">
                 {#- The graph has its own page now (/graph/); the old in-map mode and its
                     ?view=graph links redirect there. -#}
                 <a class="map-zoom-controls__button map-zoom-controls__button--graph" href="{{ get_url(path='graph', trailing_slash=true) }}" aria-label="{{ map_copy.graphToggle }}" title="{{ map_copy.graphToggle }}">
@@ -401,12 +402,15 @@
                 <button class="map-zoom-controls__button map-zoom-controls__button--poster" id="map-poster-toggle" type="button" aria-pressed="false" aria-label="{{ map_copy.posterToggle }}" title="{{ map_copy.posterToggle }}">
                     {% include "partials/icons/feather-image.html" %}
                 </button>
+                </div>
+                <div class="map-zoom-controls__group">
                 <button class="map-zoom-controls__button" id="map-zoom-out" type="button" aria-label="{{ trans(key='mapZoomOut', lang=detected_lang) }}" title="{{ trans(key='mapZoomOut', lang=detected_lang) }}">
                     {% include "partials/icons/lucide-zoom-out.html" %}
                 </button>
                 <button class="map-zoom-controls__button" id="map-zoom-in" type="button" aria-label="{{ trans(key='mapZoomIn', lang=detected_lang) }}" title="{{ trans(key='mapZoomIn', lang=detected_lang) }}">
                     {% include "partials/icons/lucide-zoom-in.html" %}
                 </button>
+                </div>
             </div>
 
         </div>

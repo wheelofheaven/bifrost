@@ -1,0 +1,19 @@
+{# A span of years as people write it: 8,850–6,690 BCE, 210 BCE – 1950 CE,
+   1950–4110 CE.
+   Values are signed years as strings ("-8850"). The era names are English;
+   other languages keep the sign, with a real minus and grouped digits. #}
+{% macro span(from, to, lang="en") %}
+{%- set a = from | replace(from="−", to="-") | int -%}
+{%- set b = to | replace(from="−", to="-") | int -%}
+{%- if lang == "en" -%}
+{%- set a_s = a | abs -%}{%- set b_s = b | abs -%}
+{%- if a < 0 %}{% set a_s = a_s | num_format %}{% endif -%}
+{%- if b < 0 %}{% set b_s = b_s | num_format %}{% endif -%}
+{%- if a < 0 and b < 0 %}{{ a_s }}–{{ b_s }} BCE
+{%- elif a < 0 %}{{ a_s }} BCE – {{ b_s }} CE
+{%- else %}{{ a_s }}–{{ b_s }} CE
+{%- endif -%}
+{%- else -%}
+{{ from | replace(from="-", to="−") }} – {{ to | replace(from="-", to="−") }}
+{%- endif -%}
+{% endmacro span %}

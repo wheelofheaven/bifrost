@@ -21,8 +21,9 @@
                        class="wiki-header__search-input"
                        placeholder="{{ trans(key='wikiSearchPlaceholder', lang=detected_lang) }}"
                        id="wiki-search"
-                       aria-label="Search wiki articles"
-                       autocomplete="off">
+                       aria-label="{{ trans(key='wikiSearchPlaceholder', lang=detected_lang) }}"
+                       autocomplete="off" spellcheck="false">
+                <button type="button" class="search-clear" data-filter-clear aria-label="{{ trans(key='filterClear', lang=detected_lang) }}" hidden><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
             </div>
         </header>
 
@@ -260,6 +261,7 @@
                         <article class="wiki-card"
                                  data-title="{{ page.title | lower }}"
                                  data-title-display="{{ page.title }}"
+                                 {% if page.extra.alternative_names %}data-names="{{ page.extra.alternative_names | join(sep=' | ') }}"{% endif %}
                                  data-category="{{ page.extra.category | default(value="") | lower }}"
                                  data-category-display="{{ page.extra.category | default(value="") }}"
                                  data-pass="{{ page.extra.editorial_pass | default(value="") }}"
@@ -328,6 +330,10 @@
                     </svg>
                     <h3 class="wiki-no-results__title">{{ trans(key="wikiNoResultsTitle", lang=detected_lang) }}</h3>
                     <p class="wiki-no-results__message">{{ trans(key="wikiNoResultsMessage", lang=detected_lang) }}</p>
+                    <p class="filter-actions">
+                        <button type="button" class="filter-actions__btn" data-filter-clear>{{ trans(key="filterClear", lang=detected_lang) }}</button>
+                        <button type="button" class="filter-actions__btn" data-filter-site>{{ trans(key="navbarSearchSite", lang=detected_lang) }}</button>
+                    </p>
                 </div>
             </div>
         </div>
@@ -434,6 +440,7 @@ window.WIKI_CATEGORY_ICONS = {
 };
 </script>
 
+<script src="{{ get_url(path='js/section-filter.js', cachebust=true) | safe }}"></script>
 <script>
 // Wiki Discovery JavaScript — cards are grouped by topic/A-Z/date.
 // Switching modes rebuilds the DOM groupings from the flat card list.
@@ -575,14 +582,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function filterArticles() {
-        const searchTerm = searchInput?.value.toLowerCase() || '';
+        const searchTerm = field ? field.term() : '';
         const selectedCategory = categoryFilter?.value.toLowerCase() || '';
         let visibleCount = 0;
 
         allArticles.forEach(article => {
             const title = article.dataset.title || '';
             const category = article.dataset.category || '';
-            const matchesSearch = !searchTerm || title.includes(searchTerm);
+            const matchesSearch = !searchTerm || field.matches(title, article.dataset.names);
             const matchesCategory = !selectedCategory || category === selectedCategory;
             if (matchesSearch && matchesCategory) {
                 article.style.display = '';
@@ -610,6 +617,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (noResults) {
             noResults.classList.toggle('hidden', visibleCount > 0);
         }
+        if (field) field.report(visibleCount, allArticles.length);
     }
 
     function toggleView(view) {
@@ -633,7 +641,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    if (searchInput) searchInput.addEventListener('input', filterArticles);
+    const field = searchInput && window.wohFilter(searchInput, {
+        root: document.querySelector('.wiki-section'),
+        count: document.querySelector('.wiki-header__count'),
+        onChange: filterArticles,
+    });
     if (categoryFilter) categoryFilter.addEventListener('change', filterArticles);
     if (groupBy) groupBy.addEventListener('change', () => regroup(groupBy.value));
     viewToggle.forEach(btn => btn.addEventListener('click', () => toggleView(btn.dataset.view)));
@@ -669,7 +681,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Initial render is in alpha mode from server; just wire filter state.
-    filterArticles();
+    if (field) field.start(); else filterArticles();
     consumeHash();
     window.addEventListener('hashchange', consumeHash);
 });

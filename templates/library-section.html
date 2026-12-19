@@ -73,8 +73,9 @@
                        class="wiki-header__search-input"
                        placeholder="{{ trans(key='librarySearchPlaceholder', lang=detected_lang) }}"
                        id="library-search"
-                       aria-label="Search library"
-                       autocomplete="off">
+                       aria-label="{{ trans(key='librarySearchPlaceholder', lang=detected_lang) }}"
+                       autocomplete="off" spellcheck="false">
+                <button type="button" class="search-clear" data-filter-clear aria-label="{{ trans(key='filterClear', lang=detected_lang) }}" hidden><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
             </div>
         </header>
 
@@ -544,6 +545,10 @@
                     </svg>
                     <h3 class="wiki-no-results__title">{{ trans(key="libraryNoResultsTitle", lang=detected_lang) }}</h3>
                     <p class="wiki-no-results__message">{{ trans(key="libraryNoResultsMessage", lang=detected_lang) }}</p>
+                    <p class="filter-actions">
+                        <button type="button" class="filter-actions__btn" data-filter-clear>{{ trans(key="filterClear", lang=detected_lang) }}</button>
+                        <button type="button" class="filter-actions__btn" data-filter-site>{{ trans(key="navbarSearchSite", lang=detected_lang) }}</button>
+                    </p>
                 </div>
             </div>
         </div>
@@ -650,6 +655,7 @@
     </div>
 </div>
 
+<script src="{{ get_url(path='js/section-filter.js', cachebust=true) | safe }}"></script>
 <script>
 // Library Discovery JavaScript — mirrors wiki-section.html behavior
 document.addEventListener('DOMContentLoaded', function() {
@@ -668,6 +674,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const randomBtn = document.getElementById('random-book-btn');
 
     const STORAGE_KEY_PREFIX = 'woh.library.group.';
+    // Groups a filter opened: the state it gave them, and how the reader had
+    // them, so clearing the filter puts them back and nothing is saved.
+    const forced = new Map(), before = new Map();
 
     // Restore collapsed/expanded state from localStorage.
     // Exception: the "Coming Soon" group is always collapsed by default
@@ -690,6 +699,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         // Save on user-toggle.
         d.addEventListener('toggle', () => {
+            if (forced.has(d)) {
+                const ours = forced.get(d) === d.open;
+                forced.delete(d);
+                if (ours) return;
+            }
             try {
                 localStorage.setItem(STORAGE_KEY_PREFIX + id, d.open ? 'open' : 'closed');
             } catch (e) {}
@@ -708,7 +722,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function filterBooks() {
-        const searchTerm = searchInput?.value.toLowerCase() || '';
+        const searchTerm = field ? field.term() : '';
         const selectedTradition = traditionFilter?.value || '';
         const curationOnly = curationToggle?.getAttribute('aria-pressed') === 'true';
         const audioplayOnly = audioplayToggle?.getAttribute('aria-pressed') === 'true';
@@ -723,11 +737,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const isPreferred = book.dataset.preferred === 'true';
             const hasAudioplay = book.dataset.audioplay === 'true';
 
-            const matchesSearch = !searchTerm ||
-                title.includes(searchTerm) ||
-                traditionName.includes(searchTerm) ||
-                code.includes(searchTerm) ||
-                tags.includes(searchTerm);
+            const matchesSearch = !searchTerm || field.matches(title, traditionName, code, tags);
 
             const matchesTradition = !selectedTradition || tradition === selectedTradition;
             const matchesCuration = !curationOnly || isPreferred;
@@ -753,9 +763,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (filtersActive && hasVisible) {
                 const details = group.querySelector('.category-group__details');
-                if (details && !details.open) details.setAttribute('open', '');
+                if (details && !details.open) {
+                    if (!before.has(details)) before.set(details, false);
+                    forced.set(details, true);
+                    details.open = true;
+                }
             }
         });
+        if (!filtersActive && before.size) {
+            before.forEach((open, details) => { forced.set(details, open); details.open = open; });
+            before.clear();
+        }
 
         // Hide the Featured block when filters / search / curation
         // toggle are active — it's a curated overview, not a search
@@ -772,6 +790,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (noResults) {
             noResults.classList.toggle('hidden', visibleCount > 0);
         }
+        if (field) field.report(visibleCount, books.length);
     }
 
     function toggleView(view) {
@@ -781,7 +800,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    if (searchInput) searchInput.addEventListener('input', filterBooks);
+    const field = searchInput && window.wohFilter(searchInput, {
+        root: document.querySelector('.wiki-section'),
+        count: document.querySelector('.wiki-header__count'),
+        onChange: filterBooks,
+    });
     if (traditionFilter) traditionFilter.addEventListener('change', filterBooks);
     if (curationToggle) {
         curationToggle.addEventListener('click', () => {
@@ -798,6 +821,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     viewToggle.forEach(btn => btn.addEventListener('click', () => toggleView(btn.dataset.view)));
+    if (field) field.start();
 
     // Expand-all / collapse-all toggle. Pairs with the tradition rail
     // accordion: the rail click leaves only one group open; this button

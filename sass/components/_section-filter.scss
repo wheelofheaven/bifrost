@@ -1,0 +1,105 @@
+// The search field of the index pages (static/js/section-filter.js).
+
+// Clear button inside the field; the field's wrapper is position: relative.
+.search-clear {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin-top: -1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:hover {
+        background: var(--color-hover);
+        color: var(--color-text);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-text);
+        outline-offset: -2px;
+    }
+}
+
+// Icon at the start, clear button at the end, in either writing direction.
+.wiki-header__search,
+.sources__search {
+    input[type="text"],
+    input[type="search"] {
+        padding-inline: 2.75rem;
+    }
+
+    > svg {
+        right: auto;
+        left: auto;
+        inset-inline-start: 1rem;
+    }
+}
+
+// While a term is typed the showcases above the list would push the results
+// out of sight: show the results only.
+.is-searching {
+    .category-rail,
+    .library-datasets,
+    .wiki-alphabet,
+    .sources__description {
+        display: none;
+    }
+}
+
+.filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+
+    &__btn {
+        min-height: 2.5rem;
+        padding: 0 1.1rem;
+        border: 1px solid var(--color-hairline);
+        border-radius: 999px;
+        background: none;
+        color: var(--color-text);
+        font: inherit;
+        font-size: 0.9375rem;
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--color-text);
+        }
+    }
+}
+
+.wiki-no-results__icon {
+    display: block;
+    margin-inline: auto;
+}
+
+// 800 cards: skip the work for those off screen.
+.source-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 5.5rem;
+}
+
+// The browser draws its own clear cross in blue; use ours.
+.navbar__search-input::-webkit-search-cancel-button {
+    appearance: none;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-right: 0.35rem;
+    background: currentColor;
+    cursor: pointer;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 3 10 10M13 3 3 13' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}

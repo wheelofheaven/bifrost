@@ -15,6 +15,7 @@
     <p class="not-found__body" data-i18n="body">{{ trans(key="notFoundBody", lang="en") }}</p>
     <div class="not-found__actions">
         <a class="not-found__link not-found__link--primary" href="/" data-i18n-link="home"><span data-i18n="goHome">{{ trans(key="notFoundGoHome", lang="en") }}</span></a>
+        <button type="button" class="not-found__link" id="not-found-search" data-i18n="search">{{ trans(key="navbarSearchSite", lang="en") }}</button>
         <a class="not-found__link" href="/wiki/" data-i18n-link="wiki"><span data-i18n="browseWiki">{{ trans(key="notFoundBrowseWiki", lang="en") }}</span></a>
         <a class="not-found__link" href="/read/" data-i18n-link="read"><span data-i18n="startReading">{{ trans(key="notFoundStartReading", lang="en") }}</span></a>
     </div>
@@ -37,6 +38,7 @@
                     goHome: {{ trans(key="notFoundGoHome", lang=l) | json_encode() | safe }},
                     browseWiki: {{ trans(key="notFoundBrowseWiki", lang=l) | json_encode() | safe }},
                     startReading: {{ trans(key="notFoundStartReading", lang=l) | json_encode() | safe }},
+                    search: {{ trans(key="navbarSearchSite", lang=l) | json_encode() | safe }},
                     reorganized: {{ trans(key="notFoundReorganized", lang=l) | json_encode() | safe }},
                     tryLinks: {{ trans(key="notFoundTryLinks", lang=l) | json_encode() | safe }}
                 }{% if not loop.last %},{% endif %}
@@ -44,7 +46,7 @@
             };
 
             // Detect lang from URL path. zh-Hant has a hyphen so check it first.
-            const SUPPORTED = ["zh-Hant", "de", "es", "fr", "ja", "ko", "ru", "zh"];
+            const SUPPORTED = ["zh-Hant", "de", "es", "fr", "he", "ja", "ko", "ru", "zh"];
             const path = window.location.pathname || "/";
             let lang = "en";
             for (const candidate of SUPPORTED) {
@@ -71,6 +73,13 @@
                 if (target === "home") el.href = linkPath + "/";
                 else if (target === "wiki") el.href = linkPath + "/wiki/";
                 else if (target === "read") el.href = linkPath + "/read/";
+            });
+
+            // The last part of the address is usually what the reader was after.
+            document.getElementById("not-found-search").addEventListener("click", () => {
+                let slug = path.split("/").filter(Boolean).pop() || "";
+                try { slug = decodeURIComponent(slug); } catch (e) { /* keep it as it came */ }
+                window.wohSearchFor?.(slug.replace(/\.\w+$/, "").replace(/[-_+]+/g, " ").trim());
             });
 
             // Update <main> aria-label to match the heading.

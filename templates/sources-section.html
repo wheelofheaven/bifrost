@@ -42,7 +42,8 @@
                        placeholder="{{ trans(key='resourcesSearchPlaceholder', lang=detected_lang) }}"
                        id="sources-search"
                        aria-label="{{ trans(key='resourcesSearchPlaceholder', lang=detected_lang) }}"
-                       autocomplete="off">
+                       autocomplete="off" spellcheck="false">
+                <button type="button" class="search-clear" data-filter-clear aria-label="{{ trans(key='filterClear', lang=detected_lang) }}" hidden><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
             </div>
         </header>
 
@@ -164,22 +165,24 @@
         <div class="sources__no-results hidden" id="sources-no-results">
             <h3>{{ trans(key="resourcesNoResultsTitle", lang=detected_lang) }}</h3>
             <p>{{ trans(key="resourcesNoResultsMessage", lang=detected_lang) }}</p>
+                    <p class="filter-actions">
+                        <button type="button" class="filter-actions__btn" data-filter-clear>{{ trans(key="filterClear", lang=detected_lang) }}</button>
+                        <button type="button" class="filter-actions__btn" data-filter-site>{{ trans(key="navbarSearchSite", lang=detected_lang) }}</button>
+                    </p>
         </div>
         {% endif %}
 
         <footer class="sources__footer">
             <p class="sources__footer-meta">
-                Generated {{ data.generated_at | date(format="%Y-%m-%d") }} by
-                <code>scripts/build_sources.py</code>.
-                Re-run with <code>mise run sources</code> after content edits.
+                {{ trans(key="pageLastEdited", lang=detected_lang) }} <time datetime="{{ data.generated_at | date(format="%Y-%m-%d") }}">{{ data.generated_at | date(format="%Y-%m-%d") }}</time>
             </p>
         </footer>
     </div>
 </div>
 
+<script src="{{ get_url(path='js/section-filter.js', cachebust=true) | safe }}"></script>
 <script>
-// Small client-side search + filter. Dataset is ~70 items, so a plain
-// linear scan beats wiring Fuse.js for this page.
+// Client-side search + filter: a plain linear scan over the cards.
 document.addEventListener("DOMContentLoaded", function () {
     const searchInput = document.getElementById("sources-search");
     const mediumFilter = document.getElementById("sources-medium-filter");
@@ -192,7 +195,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const cards = Array.from(list.querySelectorAll(".source-card"));
 
     function applyFilters() {
-        const term = (searchInput?.value || "").trim().toLowerCase();
         const medium = mediumFilter?.value || "";
         const citedOnly = citedToggle?.getAttribute("aria-pressed") === "true";
         let visible = 0;
@@ -203,7 +205,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const cardMedium = card.dataset.medium || "";
             const cited = card.dataset.cited === "true";
 
-            const matchesTerm = !term || title.includes(term) || author.includes(term);
+            const matchesTerm = !field || field.matches(title, author);
             const matchesMedium = !medium || cardMedium === medium;
             const matchesCited = !citedOnly || cited;
 
@@ -219,13 +221,17 @@ document.addEventListener("DOMContentLoaded", function () {
         if (noResults) noResults.classList.toggle("hidden", visible > 0);
     }
 
-    searchInput?.addEventListener("input", applyFilters);
+    const field = searchInput && window.wohFilter(searchInput, {
+        root: document.querySelector(".sources"),
+        onChange: applyFilters,
+    });
     mediumFilter?.addEventListener("change", applyFilters);
     citedToggle?.addEventListener("click", function () {
         const pressed = citedToggle.getAttribute("aria-pressed") === "true";
         citedToggle.setAttribute("aria-pressed", pressed ? "false" : "true");
         applyFilters();
     });
+    if (field) field.start();
 });
 </script>
 {% endblock content %}

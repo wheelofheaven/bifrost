@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "macros/years.html" as years %}
 {% import "macros/section-icons.html" as section_icons %}
 {% import "macros/zodiac.html" as zodiac %}
 
@@ -124,7 +125,7 @@
                         <span class="category-rail__tile-icon" aria-hidden="true">{{ zodiac::icon(name=slug, size=72) }}</span>
                         <h3 class="category-rail__tile-title">{{ age_page.title }}</h3>
                         {% if age_page.extra.start_year and age_page.extra.end_year %}
-                        <span class="category-rail__tile-count">{{ age_page.extra.start_year }} — {{ age_page.extra.end_year }}</span>
+                        <span class="category-rail__tile-count">{{ years::span(from=age_page.extra.start_year, to=age_page.extra.end_year, lang=detected_lang) }}</span>
                         {% endif %}
                         {% if age_page.description %}
                         <p class="category-rail__tile-desc">{{ age_page.description | striptags | truncate(length=120, end="…") }}</p>

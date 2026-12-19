@@ -114,7 +114,7 @@
             <!-- Knowledge Dropdown Trigger -->
             <div class="navbar__dropdown" data-dropdown="knowledge" role="navigation" aria-label="{{ trans(key='navbarKnowledgeSection', lang=detected_lang) }}">
                 <button
-                    class="navbar__dropdown-trigger{% if nav_path is starting_with('/map') or nav_path is starting_with('/wiki') or nav_path is starting_with('/timeline') or nav_path is starting_with('/resources') or nav_path is starting_with('/library') or nav_path is starting_with('/sources') %} navbar__dropdown-trigger--active{% endif %}"
+                    class="navbar__dropdown-trigger{% if nav_path is starting_with('/map') or nav_path is starting_with('/wiki') or nav_path is starting_with('/timeline') or nav_path is starting_with('/resources') or nav_path is starting_with('/library') or nav_path is starting_with('/sources') or nav_path is starting_with('/graph') or nav_path is starting_with('/topics') or nav_path is starting_with('/datasets') or nav_path is starting_with('/gallery') or nav_path is starting_with('/listen') or nav_path is starting_with('/sheets') %} navbar__dropdown-trigger--active{% endif %}"
                     aria-expanded="false"
                     aria-haspopup="true"
                     aria-controls="knowledge-dropdown"

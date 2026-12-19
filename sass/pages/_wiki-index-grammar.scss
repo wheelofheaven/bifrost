@@ -39,6 +39,7 @@
 
         &__count {
             @include grammar.grammar-eyebrow;
+            white-space: nowrap;
         }
 
         &__search-input {

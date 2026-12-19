@@ -60,7 +60,7 @@
         </script>
         {% endif %}
         <title>
-            {% if page.title %}{{ page.title }} | {% endif %}{{ config.title }}
+            {% if page.title %}{{ page.title }} | {% elif section.title and section.title != config.title %}{{ section.title }} | {% endif %}{{ config.title }}
         </title>
         <meta
             name="description"

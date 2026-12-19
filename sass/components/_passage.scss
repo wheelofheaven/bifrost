@@ -485,9 +485,14 @@
 // Source sheets (/sheets/): templates/sheet-page.html, sheets-section.html.
 // ---------------------------------------------------------------------------
 .sheet {
-    max-width: 44rem;
-    margin: 0 auto;
-    padding: vars.$spacing-2xl var(--doc-gutter, vars.$spacing-lg) vars.$spacing-3xl;
+    padding-block: vars.$spacing-2xl vars.$spacing-3xl;
+
+    // The index stands on the shared page frame (pages/_frame.scss).
+    &:not(.sheet--index) {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding-inline: var(--doc-gutter, vars.$spacing-lg);
+    }
 
     &__kicker {
         margin: 0 0 vars.$spacing-xs;

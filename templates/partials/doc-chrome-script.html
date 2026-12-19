@@ -52,40 +52,5 @@
             }
         });
     });
-
-    // ---- Last-edit info ----
-    // Fetch the most recent commit for this file from the GitHub API and
-    // render date + author next to "View history". Fails silently (the
-    // meta block stays hidden) on rate-limit / network errors.
-    document.querySelectorAll('[data-history-path]').forEach((historyEl) => {
-        const path = historyEl.getAttribute('data-history-path');
-        if (!path) return;
-        const apiUrl = `https://api.github.com/repos/wheelofheaven/data-content/commits?path=${encodeURIComponent(path)}&per_page=1`;
-        fetch(apiUrl, { headers: { 'Accept': 'application/vnd.github+json' } })
-            .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-            .then((commits) => {
-                if (!Array.isArray(commits) || commits.length === 0) return;
-                const latest = commits[0];
-                const iso = latest && latest.commit && latest.commit.author && latest.commit.author.date;
-                const author = (latest && latest.author && latest.author.login)
-                    || (latest && latest.commit && latest.commit.author && latest.commit.author.name)
-                    || '';
-                if (!iso) return;
-
-                const meta = historyEl.querySelector('[data-history-meta]');
-                const dateEl = historyEl.querySelector('[data-history-date]');
-                const authorEl = historyEl.querySelector('[data-history-author]');
-                if (!dateEl || !meta) return;
-
-                const d = new Date(iso);
-                const formatted = d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-                dateEl.setAttribute('datetime', iso);
-                dateEl.setAttribute('title', d.toLocaleString());
-                dateEl.textContent = formatted;
-                if (author && authorEl) authorEl.textContent = `by ${author}`;
-                meta.hidden = false;
-            })
-            .catch(() => { /* swallow — stays hidden */ });
-    });
 })();
 </script>
