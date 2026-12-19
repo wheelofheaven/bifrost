@@ -10,7 +10,7 @@
  *   tap a dot       card + its neighbourhood lit; back and forward step through
  *   drag a dot      pull it (mouse); its neighbours lean after it, then all spring back
  *   double click    open the page; on empty ground, zoom in
- *   legend chip     show or hide a kind; resting on one lights that kind
+ *   Show            the kinds: switch one off, or rest on one to light it
  *   search          by title or another name, with the arrow keys
  *   #node=<id>      deep link to a dot
  *
@@ -35,6 +35,7 @@
     const RANK = { topic: 6, article: 4, timeline: 4, wiki: 3, news: 2, dataset: 2, book: 2, claim: 1, source: 0 };
     const KIND_NAME = {};
     $$('[data-kind]').forEach((b) => { KIND_NAME[b.dataset.kind] = b.dataset.kindName; });
+    const ONE = { topic: 'Topic', wiki: 'Encyclopedia', article: 'Article', timeline: 'Timeline', news: 'Dispatch', book: 'Library', dataset: 'Dataset', claim: 'Core claim', source: 'Source' };
     // A relation read from either end: [from its source, from its target].
     // null: the neighbours are grouped under their own kind instead.
     const RELATION = {
@@ -202,7 +203,7 @@
     let controls = [];
     function survey() {
         const o = canvas.getBoundingClientRect();
-        controls = $$('.kg__chip, .kg__search, .kg__zoom, .kg__starts .kg__link, .kg__starts-label, .kg__card').map((el) => el.getBoundingClientRect())
+        controls = $$('.kg__show-strip, .kg__search, .kg__zoom, .kg__full, .kg__starts .kg__link, .kg__starts-label, .kg__card').map((el) => el.getBoundingClientRect())
             .filter((b) => b.width).map((b) => [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]);
     }
 
@@ -223,7 +224,7 @@
     function fit(animate, closer = 1) {
         const shown = nodes.filter(visible);
         if (!shown.length) return;
-        const to = aim(extent(shown), narrow() ? { top: 96, right: 12, bottom: 56, left: 12 } : { top: 56, right: 40, bottom: 44, left: 40 }, ZOOM[0], 2.5);
+        const to = aim(extent(shown), narrow() ? { top: 108, right: 12, bottom: 60, left: 12 } : { top: 60, right: 40, bottom: 44, left: 40 }, ZOOM[0], 2.5);
         fly({ ...to, k: to.k * closer }, animate);
     }
 
@@ -391,7 +392,7 @@
         hovered = null;
         card.hidden = !n;
         fig.classList.toggle('has-card', !!n);
-        if (n) { fillCard(n); card.scrollTop = 0; }
+        if (n) { fillCard(n); $('.kg__card-body').scrollTop = 0; }
         survey();
         // Each selection is a step in the history, so Back returns to the one before.
         if (keep) history.pushState(null, '', n ? '#node=' + encodeURIComponent(n.id).replace(/%2F/g, '/').replace(/%3A/g, ':') : location.pathname + location.search);
@@ -404,17 +405,33 @@
         frameNode(n, opts.animate !== false);
     }
 
+    // A dot's own icon as SVG, for the card, the search and the pills.
+    const SVG = 'http://www.w3.org/2000/svg';
+    function iconOf(n) {
+        const el = make('span', { className: 'kg__icon' }), o = icons[n.icon];
+        el.setAttribute('aria-hidden', 'true');
+        el.style.setProperty('--dot', `var(--kg-${n.kind})`);
+        if (o) {
+            const svg = document.createElementNS(SVG, 'svg'), path = document.createElementNS(SVG, 'path');
+            svg.setAttribute('viewBox', `0 0 ${o.size} ${o.size}`);
+            path.setAttribute('d', o.d);
+            for (const [k, v] of Object.entries(o.stroke ? { fill: 'none', stroke: 'currentColor', 'stroke-width': o.stroke, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } : { fill: 'currentColor' })) path.setAttribute(k, v);
+            svg.append(path); el.append(svg);
+        } else el.classList.add('kg__icon--dot');
+        return el;
+    }
+
     function nodeButton(n) {
-        const b = make('button', { type: 'button', className: 'kg__link', textContent: n.label, title: n.label });
-        b.style.setProperty('--dot', colors.kind[n.kind]);
+        const b = make('button', { type: 'button', className: 'kg__link', title: n.label }, make('span', { textContent: n.label }));
+        b.style.setProperty('--dot', `var(--kg-${n.kind})`);
         b.addEventListener('click', () => focusOn(n));
         return b;
     }
 
     function fillCard(n) {
-        const kind = $('.kg__card-kind');
-        kind.textContent = [n.kind === 'topic' ? 'Topic' : KIND_NAME[n.kind], n.meta].filter(Boolean).join(' · ');
-        kind.style.setProperty('--dot', `var(--kg-${n.kind})`);
+        $('.kg__card-kind').textContent = [ONE[n.kind], n.meta].filter(Boolean).join(' · ');
+        $('.kg__card-disc').replaceChildren(iconOf(n));
+        card.style.setProperty('--dot', `var(--kg-${n.kind})`);
         $('.kg__card-title').textContent = n.label;
         const desc = $('.kg__card-desc');
         desc.textContent = detail ? detail.desc[n.i] : '';
@@ -584,7 +601,7 @@
         const on = isFull(), label = on ? 'Leave full screen' : 'Full screen';
         fullBtn.setAttribute('aria-pressed', String(on));
         fullBtn.setAttribute('aria-label', label);
-        fullBtn.title = label;
+        $('span', fullBtn).textContent = on ? 'Leave' : 'Full screen';
         fig.classList.toggle('kg--full', on);
         document.documentElement.classList.toggle('kg-full-open', fig.classList.contains('kg--cover'));
         userMoved = false;                       // the resize that follows frames the view again
@@ -601,7 +618,8 @@
     document.addEventListener('keydown', (e) => {
         if (e.defaultPrevented) return;
         if (e.key === 'Escape') {
-            if (selected) select(null);
+            if (strip.getAttribute('aria-expanded') === 'true') openShow(false);
+            else if (selected) select(null);
             else if (fig.classList.contains('kg--cover')) cover(false);
             return;
         }
@@ -612,13 +630,28 @@
         else if (e.key === '0') whole();
     });
 
-    // Legend
+    // What is shown. The strip opens its list for a resting mouse, a click, a tap or Enter.
+    const show = $('.kg__show'), strip = $('.kg__show-strip'), panel = $('.kg__show-panel');
+    let showTimer = 0, pinned = false;
+    function openShow(on) {
+        clearTimeout(showTimer);
+        if (!on) { pinned = false; if (panel.contains(document.activeElement)) strip.focus({ preventScroll: true }); }
+        panel.hidden = !on;
+        strip.setAttribute('aria-expanded', String(on));
+        if (!on && spotlight) { spotlight = null; relight(); }
+    }
+    strip.addEventListener('click', () => { const on = panel.hidden || !pinned; openShow(on); pinned = on; });
+    show.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(showTimer); if (panel.hidden) showTimer = setTimeout(() => openShow(true), 90); } });
+    show.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(showTimer); if (!pinned) showTimer = setTimeout(() => openShow(false), 260); } });
+    show.addEventListener('focusout', (e) => { if (e.relatedTarget && !show.contains(e.relatedTarget)) openShow(false); });
+    document.addEventListener('pointerdown', (e) => { if (!panel.hidden && !show.contains(e.target)) openShow(false); });
     $$('[data-kind]').forEach((b) => {
         const kind = b.dataset.kind;
         b.addEventListener('click', () => {
-            const show = hidden.has(kind);
-            if (show) hidden.delete(kind); else hidden.add(kind);
-            b.setAttribute('aria-pressed', String(show));
+            const on = hidden.has(kind);
+            if (on) hidden.delete(kind); else hidden.add(kind);
+            b.setAttribute('aria-pressed', String(on));
+            $(`[data-strip="${kind}"]`).classList.toggle('is-off', !on);
             spotlight = null;
             relight();
         });
@@ -633,7 +666,7 @@
     });
 
     // ---- search ------------------------------------------------------------------------------------
-    const search = $('.kg__search-input'), results = $('.kg__results');
+    const search = $('.kg__search-input'), results = $('.kg__results'), clear = $('.kg__search-clear');
     const fold = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’ʼʿʾ]/g, "'");
     let hits = [], cursor = -1;
     function score(n, q) {
@@ -647,9 +680,12 @@
     }
     function showHits() {
         results.replaceChildren(...hits.map((n, i) => {
-            const li = make('li', { id: `kg-hit-${i}`, role: 'option' }, make('span', { textContent: n.label }), make('small', { textContent: n.kind === 'topic' ? 'Topic' : KIND_NAME[n.kind] }));
+            const name = make('span', { className: 'kg__hit-name' }), q = fold(search.value.trim()), at = fold(n.label).indexOf(q);
+            // Folding can change a name's length; mark the match only where it did not.
+            if (at >= 0 && fold(n.label).length === n.label.length) name.append(n.label.slice(0, at), make('mark', { textContent: n.label.slice(at, at + q.length) }), n.label.slice(at + q.length));
+            else name.textContent = n.label;
+            const li = make('li', { id: `kg-hit-${i}`, role: 'option' }, iconOf(n), make('span', { className: 'kg__hit' }, name, make('small', { textContent: [ONE[n.kind], n.meta].filter(Boolean).join(' · ') })));
             li.setAttribute('aria-selected', String(i === cursor));
-            li.style.setProperty('--dot', colors.kind[n.kind]);
             li.addEventListener('pointerdown', (e) => e.preventDefault());      // keep the field's focus until the click
             li.addEventListener('click', () => pick(i));
             return li;
@@ -662,6 +698,7 @@
     }
     function find() {
         const q = fold(search.value.trim());
+        clear.hidden = !search.value;
         cursor = -1;
         hits = q.length < 2 ? [] : nodes.map((n) => [n, score(n, q)]).filter(([, s]) => s > 0)
             .sort((a, b) => b[1] - a[1] || RANK[b[0].kind] - RANK[a[0].kind] || b[0].near.size - a[0].near.size).slice(0, 8).map(([n]) => n);
@@ -673,10 +710,13 @@
         if (!n) return;
         closeHits();
         search.value = '';
+        clear.hidden = true;
         search.blur();
         focusOn(n);
     }
     search.addEventListener('input', find);
+    clear.addEventListener('pointerdown', (e) => e.preventDefault());
+    clear.addEventListener('click', () => { search.value = ''; find(); search.focus(); });
     search.addEventListener('focus', () => { if (search.value) find(); });
     search.addEventListener('blur', closeHits);
     search.addEventListener('keydown', (e) => {
@@ -686,7 +726,7 @@
             showHits();
         } else if (e.key === 'Enter') { e.preventDefault(); pick(Math.max(cursor, 0)); } else if (e.key === 'Escape') {
             e.preventDefault();
-            if (hits.length) closeHits(); else { search.value = ''; search.blur(); }
+            if (hits.length) closeHits(); else { search.value = ''; clear.hidden = true; search.blur(); }
         }
     });
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "macros/section-icons.html" as section_icons %}
 {#- /graph/ — the knowledge graph: every page, topic, core claim and cited source,
     and the links between them. www scripts/build_graph.py builds
     static/graph/graph.json and lays it out (scripts/layout_graph.mjs → view.json,
@@ -29,40 +30,58 @@
         <p class="kg__status" role="status" data-error="The graph could not be loaded. The index below lists its topics." hidden></p>
         <noscript><p class="kg__status">The graph needs JavaScript. The index below lists its topics.</p></noscript>
 
+        {#- What is shown: at rest a strip of the kinds' icons; resting on it, or a tap, opens the list. -#}
+        <div class="kg__show">
+            <button type="button" class="kg__show-strip" aria-expanded="false" aria-controls="kg-show-panel">
+                <span class="kg__show-word">Show</span>
+                {% for k in onto.kinds %}<span class="kg__icon" data-strip="{{ k.key }}" style="--dot: var(--kg-{{ k.key }})" aria-hidden="true">{% if k.key == "topic" %}{% include "partials/icons/lucide-tags.html" %}{% elif k.key == "claim" %}{% include "partials/icons/game-scales.html" %}{% elif k.key == "dataset" %}{% include "partials/icons/feather-archive.html" %}{% elif k.section %}{{ section_icons::section(slug=k.section) }}{% endif %}</span>{% endfor %}
+                <svg class="kg__show-more" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            </button>
+            <div class="kg__show-panel" id="kg-show-panel" role="group" aria-label="Show on the graph" hidden>
+                {% for k in onto.kinds %}
+                <button type="button" class="kg__row" data-kind="{{ k.key }}" data-kind-name="{{ k.name }}" aria-pressed="true" style="--dot: var(--kg-{{ k.key }})">
+                    <span class="kg__icon" aria-hidden="true">{% if k.key == "topic" %}{% include "partials/icons/lucide-tags.html" %}{% elif k.key == "claim" %}{% include "partials/icons/game-scales.html" %}{% elif k.key == "dataset" %}{% include "partials/icons/feather-archive.html" %}{% elif k.section %}{{ section_icons::section(slug=k.section) }}{% endif %}</span><span class="kg__row-name">{{ k.name }}</span><span class="kg__row-count">{{ counts.kinds[k.key] }}</span><span class="kg__switch" aria-hidden="true"></span>
+                </button>
+                {% endfor %}
+                <button type="button" class="kg__row kg__row--extra" data-every-source aria-pressed="false" style="--dot: var(--kg-source)">
+                    <span class="kg__row-name">Every source<small>Also those only one page cites</small></span><span class="kg__switch" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+
         <div class="kg__search">
             <label class="visually-hidden" for="kg-search">Find on the graph</label>
-            <svg class="kg__search-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
-            <input class="kg__search-input" id="kg-search" type="search" placeholder="Find on the graph" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="kg-results" aria-autocomplete="list">
+            <svg class="kg__search-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+            <input class="kg__search-input" id="kg-search" type="text" inputmode="search" enterkeyhint="search" placeholder="Find on the graph" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="kg-results" aria-autocomplete="list">
+            <button type="button" class="kg__search-clear" aria-label="Clear" hidden><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
             <ul class="kg__results" id="kg-results" role="listbox" aria-label="Matches" hidden></ul>
         </div>
 
-        <div class="kg__legend" role="group" aria-label="Show on the graph">
-            {% for k in onto.kinds %}
-            <button type="button" class="kg__chip" data-kind="{{ k.key }}" data-kind-name="{{ k.name }}" aria-pressed="true" title="{{ counts.kinds[k.key] }} on the graph" style="--dot: var(--kg-{{ k.key }})">
-                <span class="kg__chip-dot" aria-hidden="true"></span>{{ k.name }}
-            </button>
-            {% endfor %}
-            <button type="button" class="kg__chip kg__chip--switch" data-every-source aria-pressed="false" title="Also show the sources only one page cites" style="--dot: var(--kg-source)">
-                <span class="kg__chip-dot" aria-hidden="true"></span>Every source
-            </button>
-        </div>
-
-        <div class="kg__zoom">
-            <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
-            <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg></button>
-            <button type="button" data-zoom="fit" aria-label="Show the whole graph" title="Show the whole graph"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg></button>
-            <button type="button" data-fullscreen aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="kg__full-enter" d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/><path class="kg__full-leave" d="M2 6h4V2M14 6h-4V2M2 10h4v4M14 10h-4v4"/></svg></button>
+        <div class="kg__view">
+            <div class="kg__zoom" role="group" aria-label="Zoom">
+                <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+                <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+                <button type="button" data-zoom="fit" aria-label="Show the whole graph" title="Show the whole graph"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg></button>
+            </div>
+            <button type="button" class="kg__full" data-fullscreen aria-pressed="false" aria-label="Full screen"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="kg__full-enter" d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/><path class="kg__full-leave" d="M2 6h4V2M14 6h-4V2M2 10h4v4M14 10h-4v4"/></svg><span>Full screen</span></button>
         </div>
 
         <div class="kg__starts" hidden><span class="kg__starts-label">Start with</span></div>
 
         <aside class="kg__card" aria-label="Selected on the graph" aria-live="polite" hidden>
-            <button type="button" class="kg__card-close" aria-label="Close">×</button>
-            <p class="kg__card-kind"></p>
-            <p class="kg__card-title"></p>
-            <p class="kg__card-desc"></p>
-            <a class="kg__card-open" href="#">Open →</a>
-            <div class="kg__card-groups"></div>
+            <header class="kg__card-head">
+                <span class="kg__card-disc" aria-hidden="true"></span>
+                <div>
+                    <p class="kg__card-title"></p>
+                    <p class="kg__card-kind"></p>
+                </div>
+                <button type="button" class="kg__card-close" aria-label="Close"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+            </header>
+            <div class="kg__card-body">
+                <p class="kg__card-desc"></p>
+                <a class="kg__card-open" href="#">Open</a>
+                <div class="kg__card-groups"></div>
+            </div>
         </aside>
 
         <p class="kg__wheel-hint" aria-hidden="true">Hold ⌘ / Ctrl to zoom, or open full screen</p>
@@ -88,7 +107,7 @@
                 <h3 class="graph-key__sub">Kinds</h3>
                 <ul class="graph-key__list">
                     {% for k in onto.kinds %}
-                    <li><span class="graph-key__dot" style="--dot: var(--kg-{{ k.key }})" aria-hidden="true"></span><strong>{{ k.name }}</strong> {{ k.desc }} <span class="graph-key__shape">{{ counts.kinds[k.key] }}</span></li>
+                    <li><span class="kg__icon" style="--dot: var(--kg-{{ k.key }})" aria-hidden="true">{% if k.key == "topic" %}{% include "partials/icons/lucide-tags.html" %}{% elif k.key == "claim" %}{% include "partials/icons/game-scales.html" %}{% elif k.key == "dataset" %}{% include "partials/icons/feather-archive.html" %}{% elif k.section %}{{ section_icons::section(slug=k.section) }}{% endif %}</span><strong>{{ k.name }}</strong> {{ k.desc }} <span class="graph-key__shape">{{ counts.kinds[k.key] }}</span></li>
                     {% endfor %}
                 </ul>
             </div>
