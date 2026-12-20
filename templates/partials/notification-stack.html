@@ -133,3 +133,21 @@
     </article>
     {% endif %}
 </div>
+{% if detected_lang and detected_lang != "en" %}
+{# Before the first paint: the notice goes if it was dismissed, or the page
+   makes room for its real height. notification-stack.js takes over later;
+   left to it alone, the whole page jumped once it had loaded. #}
+<script>
+(function () {
+    const root = document.querySelector("[data-notification-stack]");
+    const card = root.querySelector('[data-card-id="translation"]');
+    let gone = false;
+    try { gone = localStorage.getItem("woh-banner-dismissed.translation") === "1"; } catch (e) { /* private mode */ }
+    if (gone) { card.hidden = true; return; }
+    card.classList.add("notification-card--stack-front");
+    root.setAttribute("data-visible-count", "1");
+    const html = document.documentElement;
+    html.style.setProperty("--notification-stack-h", (root.offsetHeight / (parseFloat(getComputedStyle(html).fontSize) || 16)).toFixed(3) + "rem");
+})();
+</script>
+{% endif %}

@@ -424,6 +424,11 @@
             font-size: v.$font-size-lg;
             line-height: 1.6;
             color: var(--color-text);
+            // The opening lines, not the whole summary: the rest is a tap away.
+            display: -webkit-box;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 5;
         }
 
         // Per-event-type cloud duos. Event types are a documented

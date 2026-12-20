@@ -30,6 +30,11 @@
     const trigger = triggers[0];
 
     const player = document.getElementById('audioPlayer');
+    if (!player) {
+        // A page without the player cannot play: no button that does nothing.
+        triggers.forEach((t) => { t.hidden = true; });
+        return;
+    }
     const playPauseBtn = document.getElementById('audioPlayPause');
     const closeBtn = document.getElementById('audioClose');
     const progressFill = document.getElementById('audioProgressFill');

@@ -486,13 +486,7 @@
 // ---------------------------------------------------------------------------
 .sheet {
     padding-block: vars.$spacing-2xl vars.$spacing-3xl;
-
-    // The index stands on the shared page frame (pages/_frame.scss).
-    &:not(.sheet--index) {
-        max-width: 44rem;
-        margin: 0 auto;
-        padding-inline: var(--doc-gutter, vars.$spacing-lg);
-    }
+    // Width, left edge and title come from the shared frame, pages/_frame.scss.
 
     &__kicker {
         margin: 0 0 vars.$spacing-xs;

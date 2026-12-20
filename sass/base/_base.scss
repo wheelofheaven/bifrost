@@ -67,6 +67,12 @@ ol {
     margin-bottom: 1rem;
 }
 
+// A link nobody styled keeps its underline but takes the colour of the text:
+// the browser's own blue is unreadable on the dark theme.
+:where(a) {
+    color: inherit;
+}
+
 /*
 This ensures smooth transitions for most UI components during theme toggling.
 */
