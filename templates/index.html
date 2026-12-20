@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% import "macros/zodiac.html" as zodiac %}
 {% import "macros/claim-badge.html" as claim_badge %}
+{% import "macros/dates.html" as dates %}
+{% import "macros/years.html" as years %}
 
 {% block content %}
 {# Featured articles for §8 — lang-aware fetch, newest first (articles
@@ -173,26 +175,18 @@
             </p>
             {# Capricorn's start year comes from data/ages.json (the timeline's
                own chronology) so the landing can't drift from it again — it
-               once hardcoded 19,800 against the timeline's 21,810. Tera has
-               no number formatting, so the thousands separator is built by hand. #}
+               once hardcoded 19,800 against the timeline's 21,810. #}
             {% set _capricorn = load_data(path="data/ages.json") | filter(attribute="link", value="/timeline/age-of-capricorn") | first %}
-            {% set _cap_year = _capricorn.start | replace(from="−", to="") | replace(from="-", to="") | int %}
-            {% set _cap_rem = _cap_year % 1000 %}
-            {% set _cap_pad = "" %}
-            {% if _cap_rem < 10 %}{% set _cap_pad = "00" %}{% elif _cap_rem < 100 %}{% set _cap_pad = "0" %}{% endif %}
-            {% set _cap_thousands = _cap_year / 1000 %}
-            {% set _cap_thousands = _cap_thousands | round(method="floor") | int %}
-            {% set _cap_label = _cap_thousands ~ "," ~ _cap_pad ~ _cap_rem ~ " BCE" %}
             <div class="landing-arc" aria-hidden="true">
                 <div class="landing-arc__line"></div>
                 <div class="landing-arc__marker landing-arc__marker--start">
                     <span class="landing-arc__icon">{{ zodiac::icon(name='capricorn') }}</span>
-                    <span class="landing-arc__year">{{ _cap_label }}</span>
+                    <span class="landing-arc__year">{{ years::year(year=_capricorn.start, lang=detected_lang) }}</span>
                     <span class="landing-arc__label">{{ trans(key="landingArcCapricorn", lang=detected_lang) }}</span>
                 </div>
                 <div class="landing-arc__marker landing-arc__marker--mid">
                     <span class="landing-arc__icon">{{ zodiac::icon(name='leo') }}</span>
-                    <span class="landing-arc__year">~10,000 BCE</span>
+                    <span class="landing-arc__year">~{{ years::year(year="-10000", lang=detected_lang) }}</span>
                     <span class="landing-arc__label">{{ trans(key="landingArcLeo", lang=detected_lang) }}</span>
                 </div>
                 <div class="landing-arc__marker landing-arc__marker--now">
@@ -433,7 +427,7 @@
             <a class="landing-latest" href="{{ latest.permalink | safe }}">
                 <span class="landing-latest__label">{{ trans(key="landingLatest", lang=detected_lang) }}</span>
                 <span class="landing-latest__title">{{ latest.title }}</span>
-                <span class="landing-latest__date">{{ latest.date | date(format="%b %d, %Y") }}</span>
+                <span class="landing-latest__date">{{ dates::day(value=latest.date, lang=detected_lang) }}</span>
             </a>
             {% endif %}
         </div>
@@ -460,7 +454,7 @@
                     <a class="read__path-main" href="{{ page.permalink | escape_xml | safe }}">
                         <span class="read__path-icon" aria-hidden="true">{% include "partials/icons/game-dna2.html" %}</span>
                         <h3 class="read__path-title">{{ page.title }}</h3>
-                        {% if page.date %}<time class="read__path-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%b %d, %Y") }}</time>{% endif %}
+                        {% if page.date %}<time class="read__path-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ dates::day(value=page.date, lang=detected_lang) }}</time>{% endif %}
                         <p class="read__path-desc">{{ page.description }}</p>
                         <span class="read__path-arrow" aria-hidden="true">{% include "partials/icons/arrow-right.html" %}</span>
                     </a>

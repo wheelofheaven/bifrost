@@ -6,7 +6,7 @@
 {%- elif page.updated %}{% set_global _cite_year = page.updated | date(format="%Y") %}
 {%- elif page.extra.editorial_pass %}{% set_global _cite_year = page.extra.editorial_pass | truncate(length=4, end="") %}
 {%- else %}{% set_global _cite_year = "n.d." %}{%- endif -%}
-{{ cite::widget(
+{{ cite::widget(lang=detected_lang,
     label=trans(key="citeThisPage", lang=detected_lang),
     title=page.title,
     url=page.permalink,

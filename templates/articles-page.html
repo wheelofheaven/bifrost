@@ -6,6 +6,7 @@
 {% import "macros/cite.html" as cite %}
 {% import "macros/i18n-url.html" as i18n_url %}
 {% import "macros/translation-badge.html" as translation_badge %}
+{% import "macros/dates.html" as dates %}
 
 {% block content %}
 {% include "partials/schema/scholarly-article.html" %}
@@ -18,7 +19,7 @@
                 {# Eyebrow: content classification (type, epistemic status,
                    category). The author/date/reading-time provenance moves to
                    the byline under the headline (editorial best practice). #}
-                <div class="article__meta" aria-label="Article classification">
+                <div class="article__meta">
                     {{ article::chip(type=page.extra.article_type | default(value="explainer"), lang=detected_lang) }}
                     {% if page.extra.category %}
                     <span class="article__category">{{ page.extra.category }}</span>
@@ -35,16 +36,23 @@
                 <p class="article__byline">
                     <span class="article__byline-label">{{ trans(key="referenceBy", lang=detected_lang) }}</span>
                     {% if byline_slug %}<a class="article__byline-link" href="{{ get_url(path='author/' ~ byline_slug, trailing_slash=true) }}" rel="author">{{ byline_name }}</a>{% else %}<span class="article__byline-name">{{ byline_name }}</span>{% endif %}
-                    {% if page.date %}<span class="article__byline-sep" aria-hidden="true">·</span><time class="article__byline-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ page.date | date(format="%b %d, %Y") }}</time>{% endif %}
+                    {% if page.date %}<span class="article__byline-sep" aria-hidden="true">·</span><time class="article__byline-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ dates::day(value=page.date, lang=detected_lang) }}</time>{% endif %}
                     {% if page.reading_time %}<span class="article__byline-sep" aria-hidden="true">·</span><span class="article__byline-readtime">{{ page.reading_time }} {{ trans(key="readingTimeUnit", lang=detected_lang) }}</span>{% endif %}
                     {% if detected_lang != "en" and page.extra.translation_status %}<span class="article__byline-sep" aria-hidden="true">·</span>{{ translation_badge::render(status=page.extra.translation_status, lang=detected_lang, updated=page.extra.translation_updated | default(value=""), source=page.extra.source_updated | default(value=""), stale=page.extra.translation_stale | default(value=false), sync=page.extra.translation_sync | default(value=100)) }}{% endif %}
                 </p>
 
                 {% set summary_text = page.extra.summary | default(value=page.extra.tldr | default(value=page.description | default(value=""))) %}
                 {% if summary_text %}
-                <div class="article__summary" data-ai-summary="true" data-summary-label="{{ trans(key='summaryLabel', lang=detected_lang) }}">
+                {# Summaries run to 2,500 characters: the opening lines show, the
+                   rest is one tap away (summary-fold.js). #}
+                {% set _fold_at = 620 %}{% if detected_lang in ["ja", "zh", "zh-Hant", "ko"] %}{% set _fold_at = 300 %}{% endif %}
+                {% set _long_summary = summary_text | length > _fold_at %}
+                <div class="article__summary{% if _long_summary %} summary-fold{% endif %}" id="page-summary" data-ai-summary="true" data-summary-label="{{ trans(key='summaryLabel', lang=detected_lang) }}">
                     <p>{{ summary_text | markdown(inline=true) | safe }}</p>
                 </div>
+                {% if _long_summary %}
+                <button type="button" class="summary-more" data-summary-more aria-expanded="false" aria-controls="page-summary" data-label-less="{{ trans(key='summaryLess', lang=detected_lang) }}">{{ trans(key="summaryMore", lang=detected_lang) }}</button>
+                {% endif %}
                 {% endif %}
 
                 {% include "partials/social-share.html" %}
@@ -92,7 +100,7 @@
             {% endif %}
 
             {% if page.extra.see_also %}
-            <section class="article__see-also" role="complementary" aria-label="Related articles">
+            <section class="article__see-also" role="complementary" aria-label="{{ trans(key='sectionSeeAlso', lang=detected_lang) }}">
                 <h2 class="article__section-title">{{ trans(key="sectionSeeAlso", lang=detected_lang) }}</h2>
                 {{ relatedness_graph::neighborhood(title=page.title, see_also=page.extra.see_also, lang=detected_lang, page_path=page.path) }}
                 <ul class="article__link-list">
@@ -114,7 +122,7 @@
             {% endif %}
 
             {% if page.extra.external_links %}
-            <section class="article__external-links" aria-label="External links">
+            <section class="article__external-links" aria-label="{{ trans(key='sectionExternalLinks', lang=detected_lang) }}">
                 <h2 class="article__section-title">{{ trans(key="sectionExternalLinks", lang=detected_lang) }}</h2>
                 <ul class="article__link-list">
                     {% for link in page.extra.external_links %}
@@ -150,7 +158,7 @@
 
             {% if page.extra.references %}
             {% set sources_by_id = load_data(path="data/sources/by-id.json", required=false) %}
-            <section class="article__references" role="doc-bibliography" aria-label="References and citations">
+            <section class="article__references" role="doc-bibliography" aria-label="{{ trans(key='sectionReferences', lang=detected_lang) }}">
                 <h2 class="article__section-title">{{ trans(key="sectionReferences", lang=detected_lang) }}</h2>
                 <ol class="article__source-list">
                     {% for ref in page.extra.references %}
@@ -211,8 +219,7 @@
                     <button type="button"
                             class="article__agent-btn"
                             data-md-url="{{ md_url | safe }}"
-                            data-action="copy-md"
-                            aria-label="Copy this page as Markdown for an LLM">
+                            data-action="copy-md">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -222,8 +229,7 @@
                     <a class="article__agent-btn"
                        href="{{ md_url | safe }}"
                        target="_blank"
-                       rel="noopener noreferrer"
-                       aria-label="Open this page as raw Markdown in a new tab">
+                       rel="noopener noreferrer">
                         <svg width="18" height="11" viewBox="0 0 208 128" fill="none" aria-hidden="true">
                             <rect x="5" y="5" width="198" height="118" rx="10" ry="10" stroke="currentColor" stroke-width="10" fill="none"></rect>
                             <path fill="currentColor" d="M30 98V30h20l20 25 20-25h20v68H90V59L70 84 50 59v39zm125 0l-30-33h20V30h20v35h20z"></path>
@@ -246,8 +252,7 @@
                     <a class="article__history-link"
                        href="{{ history_url | safe }}"
                        target="_blank"
-                       rel="noopener noreferrer"
-                       aria-label="View edit history on GitHub">
+                       rel="noopener noreferrer">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M3 3v5h5"></path>
                             <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
@@ -259,8 +264,7 @@
                 <a class="article__edit-btn"
                    href="{{ edit_url | safe }}"
                    target="_blank"
-                   rel="noopener noreferrer"
-                   aria-label="Edit this page on GitHub">
+                   rel="noopener noreferrer">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>

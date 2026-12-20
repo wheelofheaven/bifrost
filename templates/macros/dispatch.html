@@ -9,6 +9,7 @@
 
    See .claude/rules/content-editing.md ("Newsroom Dispatches"). #}
 
+{% import "macros/dates.html" as dates %}
 {% import "macros/section-icons.html" as section_icons %}
 {% import "macros/i18n-url.html" as i18n_url %}
 
@@ -81,11 +82,11 @@
         {{ self::chip(event_type=page.extra.event_type | default(value=""), lang=lang) }}
         {% if page.extra.event_date %}
         <time class="dispatch-card__event-date" datetime="{{ page.extra.event_date | date(format='%Y-%m-%d') }}">
-            {{ page.extra.event_date | date(format="%b %d, %Y") }}
+            {{ dates::day(value=page.extra.event_date, lang=lang) }}
         </time>
         {% elif page.date %}
         <time class="dispatch-card__event-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">
-            {{ page.date | date(format="%b %d, %Y") }}
+            {{ dates::day(value=page.date, lang=lang) }}
         </time>
         {% endif %}
     </div>
@@ -118,11 +119,11 @@
         <span class="dispatch-card__lead-kicker">{{ trans(key="dispatchLeadKicker", lang=lang) }}</span>
         {% if page.extra.event_date %}
         <time class="dispatch-card__event-date" datetime="{{ page.extra.event_date | date(format='%Y-%m-%d') }}">
-            {{ page.extra.event_date | date(format="%b %d, %Y") }}
+            {{ dates::day(value=page.extra.event_date, lang=lang) }}
         </time>
         {% elif page.date %}
         <time class="dispatch-card__event-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">
-            {{ page.date | date(format="%b %d, %Y") }}
+            {{ dates::day(value=page.date, lang=lang) }}
         </time>
         {% endif %}
     </div>

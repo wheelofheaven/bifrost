@@ -83,10 +83,12 @@
         const el = document.querySelector('.article__toc, .wiki__toc, .timeline-page__toc, .library-book__toc');
         if (!el || !('IntersectionObserver' in window)) return;
         const root = document.documentElement;
+        // The observed area reaches from the top of the window down past any
+        // page's end, so "intersecting" means exactly "on screen or ahead".
+        // Watching the window alone missed jumps that skip over the list.
         new IntersectionObserver((entries) => {
-            const e = entries[0];
-            root.classList.toggle('toc-inline-ahead', e.isIntersecting || e.boundingClientRect.top > 0);
-        }).observe(el);
+            root.classList.toggle('toc-inline-ahead', entries[entries.length - 1].isIntersecting);
+        }, { rootMargin: '0px 0px 10000000px 0px' }).observe(el);
     }
 
     function init() { setup(); watchInline(); }

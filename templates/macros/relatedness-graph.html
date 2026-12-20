@@ -68,7 +68,7 @@
         {# Label above the node in the upper half of the frame, below it in the
            lower half, so labels lean away from the crowded middle. #}
         <text class="relatedness-graph__label" text-anchor="middle"
-              x="{{ pos[0] }}" y="{% if pos[1] < 170 %}{{ pos[1] - 12 }}{% else %}{{ pos[1] + 17 }}{% endif %}">{{ item.title | truncate(length=14) }}</text>
+              x="{{ pos[0] }}" y="{% if pos[1] < 170 %}{{ pos[1] - 12 }}{% else %}{{ pos[1] + 17 }}{% endif %}">{{ item.title | truncate(length=20, end="…") }}</text>
       </a>
       {% endif %}
       {% endfor %}
@@ -76,7 +76,7 @@
     <g class="relatedness-graph__center">
       <circle class="relatedness-graph__dot relatedness-graph__dot--center" cx="{{ rg.c[0] }}" cy="{{ rg.c[1] }}" r="11"></circle>
       <text class="relatedness-graph__label relatedness-graph__label--center" text-anchor="middle"
-            x="{{ rg.c[0] }}" y="{{ rg.c[1] + 24 }}">{{ title | truncate(length=18) }}</text>
+            x="{{ rg.c[0] }}" y="{{ rg.c[1] + 24 }}">{{ title | truncate(length=26, end="…") }}</text>
     </g>
   </svg>
 </figure>

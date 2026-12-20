@@ -294,14 +294,12 @@
     }
 
     &--social {
-        grid-template-columns: repeat(3, 1fr);
-
-        @media (max-width: 768px) {
-            grid-template-columns: repeat(2, 1fr);
-        }
+        // Two across like the GitHub cards above: three did not fit the
+        // reading measure and cut every line short.
+        grid-template-columns: repeat(2, minmax(0, 1fr));
 
         @media (max-width: 480px) {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 }
@@ -423,14 +421,6 @@
 [data-theme="dark"] {
     .contact-hero__bg {
         opacity: 0.15;
-    }
-
-    .contact-support__card {
-        background: linear-gradient(
-            135deg,
-            rgba(102, 126, 234, 0.12) 0%,
-            rgba(118, 75, 162, 0.12) 100%
-        );
     }
 
     .contact-link-card {

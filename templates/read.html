@@ -1,14 +1,17 @@
 {% extends "base.html" %}
-{% import "macros/years.html" as years %}
 {% import "macros/section-icons.html" as section_icons %}
 {% import "macros/zodiac.html" as zodiac %}
+{% import "macros/years.html" as years %}
 
 {% block content %}
 {% set catalog = load_data(path="data/library/catalog.json") %}
 
 {# Featured wiki entries for the wiki carousel — the 8 backfilled
    entries that have extra.featured_order set. Sorted by that order. #}
-{% set wiki_section = get_section(path="wiki/_index.md") %}
+{% set _lang_prefix = "" %}{% if detected_lang != config.default_language %}{% set _lang_prefix = detected_lang ~ "/" %}{% endif %}
+{% set wiki_section = get_section(path=_lang_prefix ~ "wiki/_index.md") %}
+{% set ages_i18n = load_data(path="data/ages.i18n.json") %}
+{% set ages_strings = ages_i18n[detected_lang] | default(value=ages_i18n.en) %}
 {% set featured_wiki = wiki_section.pages | filter(attribute="extra.featured_order") | sort(attribute="extra.featured_order") %}
 
 {# Precessional ages in chronological order from oldest (Capricorn,
@@ -38,7 +41,7 @@
        regions: the main link (top, fills most of the card) and the
        Discover button (bottom). Discover switches which carousel is
        shown below the cards; the link goes to the section landing. #}
-    <nav class="read__paths" aria-label="Reading paths">
+    <nav class="read__paths" aria-label="{{ trans(key='readingPathsLabel', lang=detected_lang) }}">
         <article class="read__path read__path--featured" data-section="timeline">
             <a class="read__path-main" href="{{ get_url(path='timeline', lang=detected_lang, trailing_slash=true) }}">
                 <span class="read__path-icon" aria-hidden="true">{% include "partials/icons/game-star-cycle.html" %}</span>
@@ -104,32 +107,32 @@
 
         {# Timeline carousel — 12 precessional age tiles in chronological
            order. Each tile uses the zodiac glyph and a date range. #}
-        <section class="read__carousel read__carousel--active" data-section="timeline" aria-label="The ages">
+        <section class="read__carousel read__carousel--active" data-section="timeline" aria-label="{{ trans(key='timelineGreatYear', lang=detected_lang) }}">
             <div class="category-rail category-rail--glass">
                 <header class="category-rail__header">
                     <div class="category-rail__title-wrap">
-                        <h2 class="category-rail__title">The Great Year</h2>
-                        <p class="category-rail__lede">Twelve precessional ages of approximately 2,160 years each. The corpus reads human history along this ~26,000-year clock.</p>
+                        <h2 class="category-rail__title">{{ trans(key='timelineGreatYear', lang=detected_lang) }}</h2>
+                        <p class="category-rail__lede">{{ trans(key='greatYearLede', lang=detected_lang) }}</p>
                     </div>
-                    <div class="category-rail__nav" aria-label="Rail navigation">
-                        <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="Scroll left">{% include "partials/icons/arrow-left.html" %}</button>
-                        <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="Scroll right">{% include "partials/icons/arrow-right.html" %}</button>
+                    <div class="category-rail__nav" role="group" aria-label="{{ trans(key='railNavLabel', lang=detected_lang) }}">
+                        <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="{{ trans(key='railPrev', lang=detected_lang) }}">{% include "partials/icons/arrow-left.html" %}</button>
+                        <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="{{ trans(key='railNext', lang=detected_lang) }}">{% include "partials/icons/arrow-right.html" %}</button>
                     </div>
                 </header>
                 <div class="category-rail__track">
                     {% for slug in age_order %}
                     {% set age_page = get_page(path="timeline/age-of-" ~ slug ~ ".md") %}
+                    {% set age_key = "age-of-" ~ slug %}
                     {% if age_page %}
                     <a class="category-rail__tile" data-zodiac="{{ slug }}"
                        href="{{ get_url(path='timeline/age-of-' ~ slug, lang=detected_lang, trailing_slash=true) }}">
                         <span class="category-rail__tile-icon" aria-hidden="true">{{ zodiac::icon(name=slug, size=72) }}</span>
-                        <h3 class="category-rail__tile-title">{{ age_page.title }}</h3>
+                        <h3 class="category-rail__tile-title">{{ ages_strings[age_key].name | default(value=age_page.title) }}</h3>
                         {% if age_page.extra.start_year and age_page.extra.end_year %}
                         <span class="category-rail__tile-count">{{ years::span(from=age_page.extra.start_year, to=age_page.extra.end_year, lang=detected_lang) }}</span>
                         {% endif %}
-                        {% if age_page.description %}
-                        <p class="category-rail__tile-desc">{{ age_page.description | striptags | truncate(length=120, end="…") }}</p>
-                        {% endif %}
+                        {% set age_desc = ages_strings[age_key].event | default(value=age_page.description) %}
+                        <p class="category-rail__tile-desc">{{ age_desc | striptags }}</p>
                     </a>
                     {% endif %}
                     {% endfor %}
@@ -142,16 +145,16 @@
            tiles for visual parity across the three carousels. Each
            tile gets the wiki section glyph as a uniform mark in the
            icon slot. #}
-        <section class="read__carousel" data-section="wiki" aria-label="Featured encyclopedia entries" hidden>
+        <section class="read__carousel" data-section="wiki" aria-label="{{ trans(key='featuredEntriesTitle', lang=detected_lang) }}" hidden>
             <div class="category-rail category-rail--glass">
                 <header class="category-rail__header">
                     <div class="category-rail__title-wrap">
-                        <h2 class="category-rail__title">Featured entries</h2>
-                        <p class="category-rail__lede">Hand-picked starting points across the encyclopedia.</p>
+                        <h2 class="category-rail__title">{{ trans(key='featuredEntriesTitle', lang=detected_lang) }}</h2>
+                        <p class="category-rail__lede">{{ trans(key='featuredEntriesLede', lang=detected_lang) }}</p>
                     </div>
-                    <div class="category-rail__nav" aria-label="Rail navigation">
-                        <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="Scroll left">{% include "partials/icons/arrow-left.html" %}</button>
-                        <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="Scroll right">{% include "partials/icons/arrow-right.html" %}</button>
+                    <div class="category-rail__nav" role="group" aria-label="{{ trans(key='railNavLabel', lang=detected_lang) }}">
+                        <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="{{ trans(key='railPrev', lang=detected_lang) }}">{% include "partials/icons/arrow-left.html" %}</button>
+                        <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="{{ trans(key='railNext', lang=detected_lang) }}">{% include "partials/icons/arrow-right.html" %}</button>
                     </div>
                 </header>
                 <div class="category-rail__track">
@@ -162,7 +165,7 @@
                         {% endif %}
                         <h3 class="category-rail__tile-title">{{ page.title }}</h3>
                         {% if page.description %}
-                        <p class="category-rail__tile-desc">{{ page.description | striptags | truncate(length=420, end="…") }}</p>
+                        <p class="category-rail__tile-desc">{{ page.description | striptags }}</p>
                         {% endif %}
                     </a>
                     {% endfor %}
@@ -172,16 +175,16 @@
 
         {# Library traditions carousel — the glass tradition tiles
            we built earlier, moved into the section stack. #}
-        <section class="read__carousel" data-section="library" aria-label="Library by tradition" hidden>
+        <section class="read__carousel" data-section="library" aria-label="{{ trans(key='readRailTitle', lang=detected_lang) }}" hidden>
             <div class="category-rail category-rail--glass">
                 <header class="category-rail__header">
                     <div class="category-rail__title-wrap">
                         <h2 class="category-rail__title">{{ trans(key="readRailTitle", lang=detected_lang) }}</h2>
                         <p class="category-rail__lede">{{ trans(key="readRailLede", lang=detected_lang) }}</p>
                     </div>
-                    <div class="category-rail__nav" aria-label="Rail navigation">
-                        <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="Scroll left">{% include "partials/icons/arrow-left.html" %}</button>
-                        <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="Scroll right">{% include "partials/icons/arrow-right.html" %}</button>
+                    <div class="category-rail__nav" role="group" aria-label="{{ trans(key='railNavLabel', lang=detected_lang) }}">
+                        <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="{{ trans(key='railPrev', lang=detected_lang) }}">{% include "partials/icons/arrow-left.html" %}</button>
+                        <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="{{ trans(key='railNext', lang=detected_lang) }}">{% include "partials/icons/arrow-right.html" %}</button>
                     </div>
                 </header>
                 <div class="category-rail__track">
@@ -215,7 +218,7 @@
     </div>
 
     {% if section.content %}
-    <section class="read__intro" aria-label="Orientation">
+    <section class="read__intro">
         <div class="read__intro-content">{{ section.content | safe }}</div>
     </section>
     {% endif %}

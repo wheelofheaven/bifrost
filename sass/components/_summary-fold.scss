@@ -1,0 +1,66 @@
+// Long article and dispatch summaries open folded (static/js/summary-fold.js
+// adds `summary-fold--on`; without JavaScript the text shows in full).
+@use "../base/typography" as typo;
+
+.summary-fold--on {
+    --summary-lines: 6;
+
+    p:first-child {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--summary-lines);
+        line-clamp: var(--summary-lines);
+    }
+
+    p ~ p {
+        display: none;
+    }
+}
+
+.summary-more {
+    // After the summary in the header's flex order.
+    order: 4;
+    align-self: flex-start;
+    margin: -1.25rem 0 1.75rem;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font-family: typo.$font-family-body;
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent-primary);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.3em;
+    cursor: pointer;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:hover {
+        text-decoration-color: currentColor;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-text);
+        outline-offset: 3px;
+    }
+}
+
+@media print {
+    .summary-fold--on p:first-child {
+        display: block;
+        -webkit-line-clamp: none;
+        line-clamp: none;
+    }
+
+    .summary-fold--on p ~ p {
+        display: block;
+    }
+
+    .summary-more {
+        display: none;
+    }
+}

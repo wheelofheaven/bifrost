@@ -17,7 +17,7 @@
         {%- else -%}{%- set _tr_anc = [] -%}{%- set _tr_title = "" -%}{%- endif -%}
         {% if _tr_title and current_url is defined and current_url != _tr_home %}
         <div class="footer__trail">
-            <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=detected_lang) }}">
                 <ol class="breadcrumbs__list">
                     <li class="breadcrumbs__item">
                         <a href="{{ _tr_home }}" class="breadcrumbs__link breadcrumbs__link--home">

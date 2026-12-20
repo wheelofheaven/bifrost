@@ -379,28 +379,29 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 //   • "book"    → on /library/<slug>/ (has .library-book)
 //   • "wiki"    → on a content page with a sidebar (.wiki__sidebar)
 //   • "article" → on /articles/<slug>/ (has .article)
+//   • "timeline" → on /timeline/<slug>/ (has .timeline-page)
 //   • (unset)   → generic pages: only the global section (Theme,
 //                 Back to top) is exposed.
 //
 // `data-fab-book-only` slots show only on book pages (font, bookmarks,
-// interlinear). `data-fab-reader-only` slots show on book OR wiki pages
-// (TOC, metadata) — articles don't have a TOC/sidebar to scroll to.
+// interlinear). `data-fab-reader-only` slots (TOC, metadata) show on every
+// reading page; reader-fab.js hides the ones a page has nothing for (an
+// article has no sidebar to jump to).
 .reader-fab:not([data-context="book"]) [data-fab-book-only] {
     display: none;
 }
 
-.reader-fab:not([data-context="book"]):not([data-context="wiki"]) [data-fab-reader-only] {
+.reader-fab:not([data-context]) [data-fab-reader-only] {
     display: none;
 }
 
 // The `--context` section bundles all the reading-context options
-// (font, TOC, metadata, bookmarks, interlinear). On article and
-// generic contexts every child is already hidden by the rules above,
-// so the section itself collapses to a phantom divider — hide it
-// explicitly so the panel reads as a clean two-section stack: back
-// link (article) and theme + top.
-.reader-fab:not([data-context="book"]):not([data-context="wiki"])
-    .reader-fab__section--context {
+// (font, TOC, metadata, bookmarks, interlinear). On generic pages every
+// child is already hidden by the rules above, so the section itself
+// collapses to a phantom divider — hide it. The same goes for an article
+// without a contents list.
+.reader-fab:not([data-context]) .reader-fab__section--context,
+.reader-fab[data-context="article"] .reader-fab__section--context:not(:has([data-fab-reader-only]:not([hidden]))) {
     display: none;
 }
 
@@ -481,6 +482,14 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         color: var(--color-text);
     }
 
+    // "12 min left" beside the title.
+    &__left {
+        margin-inline: auto 0.5rem;
+        font-family: $_fab-mono;
+        font-size: 0.75rem;
+        color: var(--color-text-muted);
+    }
+
     &__close {
         display: flex;
         align-items: center;
@@ -544,6 +553,13 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &--active {
             background-color: var(--color-hover);
             font-weight: 600;
+        }
+
+        // Subsections, one step in and quieter.
+        &--sub {
+            padding-inline-start: 2rem;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
         }
     }
 

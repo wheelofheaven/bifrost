@@ -161,7 +161,7 @@
                 <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
                 <line x1="12" y1="20" x2="12.01" y2="20"></line>
             </svg>
-            <span>You're offline</span>
+            <span>${(window.WOHPwaStrings && window.WOHPwaStrings.offline) || "You're offline"}</span>
         `;
         document.body.appendChild(offlineIndicator);
 

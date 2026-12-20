@@ -7,9 +7,11 @@
 //   • Detect `.library-book` / `.wiki__sidebar` / `.article` to set
 //     the context (`data-context="book" | "wiki" | "article"`) —
 //     controls which slots show
-//   • Track scroll → reading-progress % (book pages only)
-//   • Build the secondary TOC sheet on first open by cloning the
-//     sidebar's chapter list (library) or heading list (wiki)
+//   • Track scroll → reading-progress % (book pages), and the minutes
+//     left in the Contents sheet (pages with a reading time)
+//   • Build the secondary TOC sheet on first open by cloning the page's
+//     own list: chapters (library) or headings (wiki, articles, ages),
+//     with the section being read marked and scrolled into view
 //   • Delegate theme + font + bookmarks + metadata scroll to existing
 //     globals/buttons; mirror the sidebar Interlinear toggle for books
 (function () {
@@ -265,11 +267,16 @@
         // scrollIntoView smooth behavior has historically been flaky.
         const metadataBtn = panel.querySelector('[data-action="metadata"]');
         if (metadataBtn) {
+            // Articles carry their details in the header: nothing to jump to.
+            metadataBtn.hidden = !document.querySelector(
+                ".library-book__sidebar, .wiki__sidebar, .timeline-page__sidebar"
+            );
             metadataBtn.addEventListener("click", function () {
                 setExpanded(false);
                 const target =
                     document.querySelector(".library-book__sidebar") ||
-                    document.querySelector(".wiki__sidebar");
+                    document.querySelector(".wiki__sidebar") ||
+                    document.querySelector(".timeline-page__sidebar");
                 if (!target) return;
                 // Navbar pill is ~64px + 8px top inset → offset by 80px
                 // so the sidebar header clears the floating navbar.
@@ -280,15 +287,16 @@
         }
 
         // ── TOC sheet ───────────────────────────────────────────────
-        // Built on first open by cloning the sidebar's heading/chapter
-        // list, so changes there flow through automatically. Works for
-        // both book pages (.library-book__toc-list) and wiki pages
-        // (.wiki__toc-list — flat list of section headings).
+        // Built on first open by cloning the page's heading/chapter list,
+        // so changes there flow through automatically: books
+        // (.library-book__toc-list), and the heading lists of wiki
+        // entries, articles and timeline ages.
+        const HEADING_LINKS = ".wiki__toc-link, .article__toc-link, .timeline-page__toc-link";
         let tocBuilt = false;
         let tocOpener = null;
 
         const hasContents = !!document.querySelector(
-            ".library-book__toc-list .library-book__toc-link, .wiki__toc-link"
+            ".library-book__toc-list .library-book__toc-link, " + HEADING_LINKS
         );
         // Books keep Contents inside the options menu so the collapsed
         // controls don't cover another strip of the reading column.
@@ -320,13 +328,18 @@
                         }
                     }));
                 });
-            } else if (isWikiPage) {
-                const source = document.querySelector(".wiki__toc-list, .wiki__toc-nav");
-                if (!source) return;
-                source.querySelectorAll(".wiki__toc-link").forEach(function (link, idx) {
+            } else {
+                document.querySelectorAll(HEADING_LINKS).forEach(function (link) {
+                    // Depth = how many lists the link sits in, so
+                    // subsections stay recognisable in the flat sheet.
+                    let depth = 0;
+                    for (let el = link.parentElement; el && el.tagName !== "NAV"; el = el.parentElement) {
+                        if (el.tagName === "UL" || el.tagName === "OL") depth += 1;
+                    }
                     tocList.appendChild(buildTocLi({
                         href: link.getAttribute("href") || "#",
-                        chapter: String(idx + 1),
+                        chapter: "",
+                        depth: depth,
                         num: "",
                         title: link.textContent.trim(),
                         onActivate: null
@@ -344,6 +357,7 @@
             a.className = "reader-fab-toc__link";
             a.href = opts.href;
             if (opts.chapter) a.dataset.chapter = opts.chapter;
+            if (opts.depth > 1) a.classList.add("reader-fab-toc__link--sub");
 
             if (opts.num) {
                 const span = document.createElement("span");
@@ -382,6 +396,7 @@
             tocSheet.setAttribute("aria-hidden", "false");
             if (contentsBtn) contentsBtn.setAttribute("aria-expanded", "true");
             highlightActiveTocItem();
+            updateMinutesLeft();
             tocSheet.querySelector("button[data-reader-fab-toc-close]").focus({ preventScroll: true });
         }
 
@@ -396,13 +411,44 @@
 
         function highlightActiveTocItem() {
             if (!tocList) return;
-            const activeItem = document.querySelector(
-                ".library-book__toc-item--active, .wiki__toc-link--active"
+            const chapter = document.querySelector(".library-book__toc-item--active");
+            const heading = document.querySelector(
+                ".wiki__toc-link--active, .article__toc-link--active, .timeline-page__toc-link--active"
             );
-            const activeCh = activeItem && activeItem.dataset && activeItem.dataset.chapter;
+            let current = null;
             tocList.querySelectorAll(".reader-fab-toc__link").forEach(function (a) {
-                a.classList.toggle("reader-fab-toc__link--active", a.dataset.chapter === activeCh);
+                const on = chapter
+                    ? a.dataset.chapter === chapter.dataset.chapter
+                    : !!heading && a.getAttribute("href") === heading.getAttribute("href");
+                a.classList.toggle("reader-fab-toc__link--active", on);
+                if (on) {
+                    a.setAttribute("aria-current", "location");
+                    current = a;
+                } else {
+                    a.removeAttribute("aria-current");
+                }
             });
+            // Long lists open at the section being read, not at the top.
+            if (current) {
+                tocList.scrollTop = current.offsetTop - tocList.offsetTop - tocList.clientHeight / 3;
+            }
+        }
+
+        // "12 min left", from the page's reading time and how far the
+        // reader is through the text itself (not the references and
+        // related cards below it).
+        const leftEl = document.querySelector("[data-reader-fab-left]");
+        const minutes = parseInt(fab.dataset.minutes, 10);
+        const textEl = document.querySelector(
+            ".article__content, .wiki__content, .timeline-page__content"
+        );
+        function updateMinutesLeft() {
+            if (!leftEl || !minutes || !textEl || !fab.dataset.minutesLeft) return;
+            const box = textEl.getBoundingClientRect();
+            const read = Math.min(1, Math.max(0, (window.innerHeight * 0.5 - box.top) / Math.max(1, box.height)));
+            const left = Math.ceil(minutes * (1 - read));
+            leftEl.hidden = left < 1;
+            leftEl.textContent = fab.dataset.minutesLeft.replace("{count}", left);
         }
 
         const tocBtn = panel.querySelector('[data-action="toc"]');

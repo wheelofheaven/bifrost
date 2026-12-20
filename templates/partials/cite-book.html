@@ -8,7 +8,7 @@
 {%- set_global _cb_author = current_book_entry.author | default(value="") -%}
 {%- if current_book_entry.publicationYear %}{% set_global _cb_year = current_book_entry.publicationYear %}{% endif -%}
 {%- endif -%}
-{{ cite::widget(
+{{ cite::widget(lang=detected_lang,
     label=trans(key="citeThisText", lang=detected_lang),
     title=book_title | default(value=page.title),
     url=page.permalink,

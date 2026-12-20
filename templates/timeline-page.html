@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/years.html" as years %}
 {% import "macros/breadcrumbs.html" as breadcrumbs %}
 {% import "macros/claim-badge.html" as claim_badge %}
 {% import "macros/zodiac.html" as zodiac %}
@@ -7,6 +6,8 @@
 {% import "macros/i18n-url.html" as i18n_url %}
 {% import "macros/topics.html" as topics %}
 {% import "macros/translation-badge.html" as translation_badge %}
+{% import "macros/dates.html" as dates %}
+{% import "macros/years.html" as years %}
 
 {% block content %}
 <!-- Event Schema for Timeline Pages -->
@@ -127,7 +128,7 @@
                 {% endif %}
 
                 <!-- Chapter Navigation -->
-                <nav class="timeline-page__navigation" role="navigation" aria-label="Chapter navigation">
+                <nav class="timeline-page__navigation" role="navigation" aria-label="{{ trans(key='chapterNavLabel', lang=detected_lang) }}">
                     <div class="timeline-page__prev-next">
                         {% if page.extra.prev_age %}
                         {# prev_age.link is the raw EN path in every language's
@@ -211,13 +212,19 @@
                            Rebuild the href so it lands on the same-language
                            chapter when one exists. #}
                         {% set rel_href = i18n_url::content(path='timeline/' ~ related.slug, lang=detected_lang) %}
+                        {# Name and event from the ages' own strings: the page
+                           object above is the English one. #}
+                        {% set ages_i18n = load_data(path="data/ages.i18n.json") %}
+                        {% set rel_age = ages_i18n[detected_lang] | default(value=ages_i18n.en) | get(key=related.slug, default="") %}
+                        {% if rel_age and detected_lang != "en" %}{% set rel_title = rel_age.name %}{% set rel_desc = rel_age.event %}
+                        {% else %}{% set rel_title = related.title %}{% set rel_desc = related.description | default(value="") %}{% endif %}
                         <a href="{{ rel_href | escape_xml | safe }}" class="related-content__card">
                             {% if related.extra.category %}
                             <span class="related-content__card-category">{{ related.extra.category }}</span>
                             {% endif %}
-                            <h3 class="related-content__card-title">{{ related.title }}</h3>
-                            {% if related.description %}
-                            <p class="related-content__card-desc">{{ related.description | truncate(length=120) }}</p>
+                            <h3 class="related-content__card-title">{{ rel_title }}</h3>
+                            {% if rel_desc %}
+                            <p class="related-content__card-desc">{{ rel_desc }}</p>
                             {% endif %}
                             <span class="related-content__card-link">
                                 {{ trans(key="readMore", lang=detected_lang) }}
@@ -239,13 +246,14 @@
                    resolved by iterating their section's pages so missing
                    slugs are silently skipped instead of throwing. #}
                 {% set also_pages = [] %}
+                {% set _also_prefix = "" %}{% if detected_lang != config.default_language %}{% set _also_prefix = detected_lang ~ "/" %}{% endif %}
                 {% if page.extra.see_also %}
                     {% for item in page.extra.see_also %}
                         {% set parts = item.path | split(pat="/") %}
                         {% set sect = parts | nth(n=1) %}
                         {% set slug = parts | nth(n=2) %}
                         {% if sect and slug %}
-                            {% set sec_obj = get_section(path=sect ~ "/_index.md") %}
+                            {% set sec_obj = get_section(path=_also_prefix ~ sect ~ "/_index.md") %}
                             {% for sibling in sec_obj.pages %}
                                 {% if sibling.slug == slug %}
                                     {% set_global also_pages = also_pages | concat(with=[sibling]) %}
@@ -255,7 +263,7 @@
                     {% endfor %}
                 {% else %}
                     {% set conventional = ["great-year", "precession", "zodiac", "elohim"] %}
-                    {% set wiki_section = get_section(path="wiki/_index.md") %}
+                    {% set wiki_section = get_section(path=_also_prefix ~ "wiki/_index.md") %}
                     {% for sibling in wiki_section.pages %}
                         {% if sibling.slug in conventional and also_pages | length < 4 %}
                             {% set_global also_pages = also_pages | concat(with=[sibling]) %}
@@ -274,15 +282,16 @@
                            the English entry. Rebuild via get_url so the link
                            stays in the current language; related.components
                            gives us ["wiki", "<slug>"]. #}
-                        {% set rel_section = related.components | first %}
+                        {% set rel_section = related.components | first %}{% if rel_section == detected_lang %}{% set rel_section = related.components | nth(n=1) %}{% endif %}
                         {% set rel_href = i18n_url::content(path=rel_section ~ '/' ~ related.slug, lang=detected_lang) %}
+                        {% set rel_title = related.title %}{% set rel_desc = related.description | default(value="") %}
                         <a href="{{ rel_href | escape_xml | safe }}" class="related-content__card">
                             {% if related.extra.category %}
                             <span class="related-content__card-category">{{ related.extra.category }}</span>
                             {% endif %}
-                            <h3 class="related-content__card-title">{{ related.title }}</h3>
-                            {% if related.description %}
-                            <p class="related-content__card-desc">{{ related.description | truncate(length=120) }}</p>
+                            <h3 class="related-content__card-title">{{ rel_title }}</h3>
+                            {% if rel_desc %}
+                            <p class="related-content__card-desc">{{ rel_desc }}</p>
                             {% endif %}
                             <span class="related-content__card-link">
                                 {{ trans(key="readMore", lang=detected_lang) }}
@@ -305,8 +314,7 @@
                         <a class="timeline-page__history-link"
                            href="{{ history_url | safe }}"
                            target="_blank"
-                           rel="noopener noreferrer"
-                           aria-label="View edit history on GitHub">
+                           rel="noopener noreferrer">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M3 3v5h5"></path>
                                 <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
@@ -318,8 +326,7 @@
                     <a class="timeline-page__edit-btn"
                        href="{{ edit_url | safe }}"
                        target="_blank"
-                       rel="noopener noreferrer"
-                       aria-label="Edit this page on GitHub">
+                       rel="noopener noreferrer">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -388,7 +395,7 @@
                     {% if page.date %}
                     <div class="timeline-page__meta-row">
                         <span class="timeline-page__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
-                        <span class="timeline-page__meta-value"><time>{{ page.date | date(format="%B %d, %Y") }}</time></span>
+                        <span class="timeline-page__meta-value"><time>{{ dates::day(value=page.date, lang=detected_lang, long=true) }}</time></span>
                     </div>
                     {% endif %}
 
@@ -419,8 +426,7 @@
                         <button type="button"
                                 class="timeline-page__agent-btn"
                                 data-md-url="{{ md_url | safe }}"
-                                data-action="copy-md"
-                                aria-label="Copy this page as Markdown for an LLM">
+                                data-action="copy-md">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -430,8 +436,7 @@
                         <a class="timeline-page__agent-btn"
                            href="{{ md_url | safe }}"
                            target="_blank"
-                           rel="noopener noreferrer"
-                           aria-label="Open this page as raw Markdown in a new tab">
+                           rel="noopener noreferrer">
                             <svg width="18" height="11" viewBox="0 0 208 128" fill="none" aria-hidden="true">
                                 <rect x="5" y="5" width="198" height="118" rx="10" ry="10" stroke="currentColor" stroke-width="10" fill="none"></rect>
                                 <path fill="currentColor" d="M30 98V30h20l20 25 20-25h20v68H90V59L70 84 50 59v39zm125 0l-30-33h20V30h20v35h20z"></path>

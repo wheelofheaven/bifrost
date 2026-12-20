@@ -618,7 +618,9 @@ html[data-theme="light"]:has(.landing-section--video.is-active) {
         position: absolute;
         left: 0;
         right: 0;
-        top: 50%;
+        // Between the sign and its date: through the middle of the marker
+        // the line struck out the dates.
+        top: 1.5625rem;
         height: 1px;
         background: linear-gradient(
             90deg,
@@ -632,8 +634,8 @@ html[data-theme="light"]:has(.landing-section--video.is-active) {
 
     &__marker {
         position: absolute;
-        top: 50%;
-        transform: translate(-50%, -50%);
+        top: 0;
+        transform: translateX(-50%);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -641,7 +643,7 @@ html[data-theme="light"]:has(.landing-section--video.is-active) {
 
         &--start {
             left: 0;
-            transform: translate(0, -50%);
+            transform: none;
             align-items: flex-start;
         }
 
@@ -651,7 +653,7 @@ html[data-theme="light"]:has(.landing-section--video.is-active) {
 
         &--now {
             left: 100%;
-            transform: translate(-100%, -50%);
+            transform: translateX(-100%);
             align-items: flex-end;
 
             .landing-arc__icon {
@@ -682,7 +684,14 @@ html[data-theme="light"]:has(.landing-section--video.is-active) {
         font-size: 0.6875rem;
         font-weight: 600;
         letter-spacing: 0.05em;
+        white-space: nowrap;
         color: var(--color-text);
+
+        // "21 810 av. J.-C." and its neighbour share a phone's width.
+        @media (max-width: 480px) {
+            font-size: 0.625rem;
+            letter-spacing: 0;
+        }
     }
 
     &__label {

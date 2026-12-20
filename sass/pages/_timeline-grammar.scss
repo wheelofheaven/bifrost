@@ -290,6 +290,13 @@
         font-family: typo.$font-family-tech;
         font-size: 0.75rem;
         letter-spacing: 0.02em;
+        gap: 1.1rem;
+
+        // Label close to its own value, rows apart from each other: the
+        // values used to sit nearer the next row's label.
+        .timeline-page__meta-label {
+            margin: 0;
+        }
     }
 
     &__meta-value {

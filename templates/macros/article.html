@@ -10,6 +10,7 @@
      {{ article::card(page=page) }}
 
    See .claude/rules/content-editing.md ("Articles (Explainers)"). #}
+{% import "macros/dates.html" as dates %}
 
 {# Chip — small pill naming the article's type (Explainer, Comparison).
    The section-type sibling of the Dispatch chip. It is a link: clicking it
@@ -69,7 +70,7 @@
         {% endif %}
         {% if page.date %}
         <time class="article-card__date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">
-            {{ page.date | date(format="%b %d, %Y") }}
+            {{ dates::day(value=page.date, lang=lang) }}
         </time>
         {% endif %}
         {% if page.word_count %}
@@ -112,7 +113,7 @@
         {% endif %}
         {% if page.date %}
         <time class="article-card__date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">
-            {{ page.date | date(format="%b %d, %Y") }}
+            {{ dates::day(value=page.date, lang=lang) }}
         </time>
         {% endif %}
     </div>

@@ -23,7 +23,7 @@
         <header class="sources__header">
             <div class="sources__header-left">
                 <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="sources") }}</span>
-                <h1 class="sources__title">{{ section.title }}</h1>
+                <h1 class="sources__title">{{ trans(key='navbarSources', lang=detected_lang) }}</h1>
                 <p class="sources__count">
                     <span id="sources-visible-count">{{ data.total }}</span>
                     {{ trans(key="resourcesItems", lang=detected_lang) }}

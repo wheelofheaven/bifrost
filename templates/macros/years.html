@@ -1,19 +1,26 @@
-{# A span of years as people write it: 8,850–6,690 BCE, 210 BCE – 1950 CE,
-   1950–4110 CE.
-   Values are signed years as strings ("-8850"). The era names are English;
-   other languages keep the sign, with a real minus and grouped digits. #}
+{% import "macros/year-parts.html" as year_parts %}
+{# Years as people write them, in each language's own wording — the one the
+   translated texts use: 8,850–6,690 BCE · 8.850–6.690 v. Chr. ·
+   紀元前8,850–6,690年.
+   Values are signed years as strings ("-8850", "−8850"). Years before the
+   common era are grouped by thousands; years of the common era are not. #}
+
+{% macro year(year, lang="en") %}
+{%- set y = year | replace(from="−", to="-") | int -%}
+{%- set n = year_parts::number(year=year, lang=lang) -%}
+{%- set before = y < 0 -%}
+{{ year_parts::era(text=n, before=before, lang=lang) }}
+{%- endmacro year %}
+
 {% macro span(from, to, lang="en") %}
 {%- set a = from | replace(from="−", to="-") | int -%}
 {%- set b = to | replace(from="−", to="-") | int -%}
-{%- if lang == "en" -%}
-{%- set a_s = a | abs -%}{%- set b_s = b | abs -%}
-{%- if a < 0 %}{% set a_s = a_s | num_format %}{% endif -%}
-{%- if b < 0 %}{% set b_s = b_s | num_format %}{% endif -%}
-{%- if a < 0 and b < 0 %}{{ a_s }}–{{ b_s }} BCE
-{%- elif a < 0 %}{{ a_s }} BCE – {{ b_s }} CE
-{%- else %}{{ a_s }}–{{ b_s }} CE
-{%- endif -%}
+{%- set a_s = year_parts::number(year=from, lang=lang) -%}
+{%- set b_s = year_parts::number(year=to, lang=lang) -%}
+{%- if a < 0 and b >= 0 -%}
+{{ year_parts::era(text=a_s, before=true, lang=lang) }} – {{ year_parts::era(text=b_s, before=false, lang=lang) }}
 {%- else -%}
-{{ from | replace(from="-", to="−") }} – {{ to | replace(from="-", to="−") }}
+{%- set before = a < 0 -%}
+{{ year_parts::era(text=a_s ~ "–" ~ b_s, before=before, lang=lang) }}
 {%- endif -%}
 {% endmacro span %}

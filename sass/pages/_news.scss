@@ -322,6 +322,13 @@
         font-size: v.$font-size-base;
         line-height: 1.6;
         color: var(--color-text-muted);
+        // The opening lines, like the lead card: whole summaries made the
+        // index eighteen thousand pixels long on a phone.
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
     }
 
     // Ground-News-style attribution row at the bottom of every card:

@@ -19,6 +19,7 @@
 <!-- i18n bridge for the PWA install banner (built in JS, see pwa.js). -->
 <script>
     window.WOHPwaStrings = {
+        offline: {{ trans(key="youreOffline", lang=detected_lang) | json_encode() | safe }},
         install: {
             title: {{ trans(key="installAppTitle", lang=detected_lang) | json_encode() | safe }},
             description: {{ trans(key="installAppDescription", lang=detected_lang) | json_encode() | safe }},

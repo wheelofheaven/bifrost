@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "macros/breadcrumbs.html" as breadcrumbs %}
+{% import "macros/dates.html" as dates %}
 
 {% block content %}
 {% include "partials/schema/faq-page.html" %}
@@ -23,7 +24,7 @@
 
                 {% if page.extra.last_updated %}
                 <p class="faq__meta">
-                    <time datetime="{{ page.extra.last_updated }}">Last updated: {{ page.extra.last_updated }}</time>
+                    <time datetime="{{ page.extra.last_updated }}">{{ trans(key='pageLastUpdated', lang=detected_lang) | trim_end_matches(pat=':') | trim }} {{ dates::day(value=page.extra.last_updated, lang=detected_lang, long=true) }}</time>
                 </p>
                 {% endif %}
             </header>
@@ -33,14 +34,24 @@
             {% endif %}
 
             {% if page.extra.faq_groups %}
-            <nav class="faq__toc" aria-label="On this page">
-                <h2 class="faq__toc-title">On this page</h2>
+            <nav class="faq__toc" aria-label="{{ trans(key='onThisPage', lang=detected_lang) }}">
+                <h2 class="faq__toc-title">{{ trans(key='onThisPage', lang=detected_lang) }}</h2>
                 <ul class="faq__toc-list">
                     {% for group in page.extra.faq_groups %}
                     <li><a href="#{{ group.slug }}">{{ group.title }}</a></li>
                     {% endfor %}
                 </ul>
             </nav>
+
+            {# Works without JavaScript as a plain list; faq.js reveals the tools. #}
+            <div class="faq__tools" data-faq-tools hidden>
+                <div class="faq__search">
+                    <svg class="faq__search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+                    <input type="search" class="faq__search-input" data-faq-search placeholder="{{ trans(key='faqSearch', lang=detected_lang) }}" aria-label="{{ trans(key='faqSearch', lang=detected_lang) }}" autocomplete="off" spellcheck="false">
+                </div>
+                <button type="button" class="faq__all" data-faq-all data-label-close="{{ trans(key='faqCollapseAll', lang=detected_lang) }}">{{ trans(key='faqExpandAll', lang=detected_lang) }}</button>
+            </div>
+            <p class="faq__none" data-faq-none role="status" hidden>{{ trans(key='faqNoMatch', lang=detected_lang) }}</p>
 
             {% for group in page.extra.faq_groups %}
             <section class="faq__group" aria-labelledby="{{ group.slug }}">

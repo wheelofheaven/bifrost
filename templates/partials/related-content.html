@@ -27,7 +27,7 @@
             {% endif %}
             <h3 class="related-content__card-title">{{ related.title }}</h3>
             {% if related.description %}
-            <p class="related-content__card-desc">{{ related.description | truncate(length=120) }}</p>
+            <p class="related-content__card-desc">{{ related.description }}</p>
             {% endif %}
             <span class="related-content__card-link">
                 {{ trans(key="readMore", lang=detected_lang) }}

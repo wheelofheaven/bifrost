@@ -6,6 +6,7 @@
 {% import "macros/cite.html" as cite %}
 {% import "macros/i18n-url.html" as i18n_url %}
 {% import "macros/topics.html" as topics %}
+{% import "macros/dates.html" as dates %}
 
 {% block content %}
 <!-- DefinedTerm Schema for Wiki Pages -->
@@ -63,7 +64,7 @@
 
                 <!-- See Also Section -->
                 {% if page.extra.see_also %}
-                <section class="wiki__see-also" role="complementary" aria-label="Related topics">
+                <section class="wiki__see-also" role="complementary" aria-label="{{ trans(key='sectionSeeAlso', lang=detected_lang) }}">
                     <h2 class="wiki__section-title" id="see-also-heading">{{ trans(key="sectionSeeAlso", lang=detected_lang) }}</h2>
                     {{ relatedness_graph::neighborhood(title=page.title, see_also=page.extra.see_also, lang=detected_lang, page_path=page.path) }}
                     <ul class="wiki__link-list">
@@ -189,8 +190,7 @@
                         <a class="wiki__history-link"
                            href="{{ history_url | safe }}"
                            target="_blank"
-                           rel="noopener noreferrer"
-                           aria-label="View edit history on GitHub">
+                           rel="noopener noreferrer">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M3 3v5h5"></path>
                                 <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
@@ -202,8 +202,7 @@
                     <a class="wiki__edit-btn"
                        href="{{ edit_url | safe }}"
                        target="_blank"
-                       rel="noopener noreferrer"
-                       aria-label="Edit this page on GitHub">
+                       rel="noopener noreferrer">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -310,7 +309,7 @@
                     {% if page.date %}
                     <div class="wiki__meta-row">
                         <span class="wiki__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
-                        <span class="wiki__meta-value"><time>{{ page.date | date(format="%B %d, %Y") }}</time></span>
+                        <span class="wiki__meta-value"><time>{{ dates::day(value=page.date, lang=detected_lang, long=true) }}</time></span>
                     </div>
                     {% endif %}
 
@@ -384,8 +383,7 @@
                         <button type="button"
                                 class="wiki__agent-btn"
                                 data-md-url="{{ md_url | safe }}"
-                                data-action="copy-md"
-                                aria-label="Copy this page as Markdown for an LLM">
+                                data-action="copy-md">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -395,8 +393,7 @@
                         <a class="wiki__agent-btn"
                            href="{{ md_url | safe }}"
                            target="_blank"
-                           rel="noopener noreferrer"
-                           aria-label="Open this page as raw Markdown in a new tab">
+                           rel="noopener noreferrer">
                             <svg width="18" height="11" viewBox="0 0 208 128" fill="none" aria-hidden="true">
                                 <rect x="5" y="5" width="198" height="118" rx="10" ry="10" stroke="currentColor" stroke-width="10" fill="none"></rect>
                                 <path fill="currentColor" d="M30 98V30h20l20 25 20-25h20v68H90V59L70 84 50 59v39zm125 0l-30-33h20V30h20v35h20z"></path>

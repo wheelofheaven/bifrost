@@ -102,6 +102,10 @@
         color: var(--color-text-muted);
     }
 
+    &__updated {
+        white-space: nowrap;
+    }
+
     // Body
     &__content {
         margin: v.$spacing-xl 0;
@@ -119,8 +123,32 @@
         border-radius: v.$border-radius-md;
 
         summary {
+            position: relative;
+            display: block;
+            padding-inline-end: 1.75rem;
+            list-style: none;
             cursor: pointer;
             line-height: 1.6;
+
+            &::-webkit-details-marker { display: none; }
+
+            &::after {
+                content: "";
+                position: absolute;
+                top: 0.5em;
+                inset-inline-end: 0.25rem;
+                width: 0.5rem;
+                height: 0.5rem;
+                border-right: 1.5px solid currentColor;
+                border-bottom: 1.5px solid currentColor;
+                transform: rotate(45deg);
+                opacity: 0.6;
+                transition: transform v.$transition-base ease;
+            }
+        }
+
+        &[open] > summary::after {
+            transform: translateY(0.25rem) rotate(-135deg);
         }
 
         summary:focus-visible {

@@ -39,12 +39,12 @@
             {% endif %}
 
             <footer class="about__footer">
-                <h2 class="about__footer-title">Join the discussion</h2>
+                <h2 class="about__footer-title">{{ trans(key='aboutDiscussTitle', lang=detected_lang) }}</h2>
                 <p class="about__footer-text">
-                    The site is open. The text is public. Questions, corrections, and counter-readings are welcome — every chapter is in dialogue with its sources, and the dialogue extends to its readers.
+                    {{ trans(key='aboutDiscussText', lang=detected_lang) }}
                 </p>
                 <p class="about__footer-cta">
-                    <a href="https://github.com/orgs/wheelofheaven/discussions" target="_blank" rel="noopener">Open the GitHub discussions →</a>
+                    <a href="https://github.com/orgs/wheelofheaven/discussions" target="_blank" rel="noopener">{{ trans(key='aboutDiscussCta', lang=detected_lang) }} →</a>
                 </p>
             </footer>
         </article>

@@ -5,6 +5,7 @@
 {% import "macros/section-icons.html" as section_icons %}
 {% import "macros/cite.html" as cite %}
 {% import "macros/i18n-url.html" as i18n_url %}
+{% import "macros/dates.html" as dates %}
 
 {% block content %}
 {#- The reader's own words in this language. The English words are the keys:
@@ -604,7 +605,7 @@
                     {% if book_data.updated %}
                     <div class="library-book__meta-row">
                         <span class="library-book__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
-                        <span class="library-book__meta-value"><time>{{ book_data.updated | date(format="%B %d, %Y") }}</time></span>
+                        <span class="library-book__meta-value"><time>{{ dates::day(value=book_data.updated, lang=detected_lang, long=true) }}</time></span>
                     </div>
                     {% endif %}
 

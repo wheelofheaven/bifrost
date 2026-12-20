@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "macros/zodiac.html" as zodiac %}
+{% import "macros/years.html" as years %}
 
 {% block content %}
 {# /timeline/chronology — "The Equinox Observatory".
@@ -138,8 +139,6 @@
                     {% set ey = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
                     {% set s_signed = sy %}{% if age.start is starting_with("−") %}{% set s_signed = 0 - sy %}{% endif %}
                     {% set e_signed = ey %}{% if age.end is starting_with("−") %}{% set e_signed = 0 - ey %}{% endif %}
-                    {% set start_label = sy ~ " BC" %}{% if not (age.start is starting_with("−")) %}{% set start_label = sy ~ " AD" %}{% endif %}
-                    {% set end_label = ey ~ " BC" %}{% if not (age.end is starting_with("−")) %}{% set end_label = ey ~ " AD" %}{% endif %}
                     <li class="chronology__stop-slot">
                         <button type="button"
                                 class="chronology__stop{% if loop.index0 == today_index %} is-active is-today{% endif %}"
@@ -153,7 +152,7 @@
                                 data-vignette="{{ age.vignette | default(value='') }}"
                                 data-href="{{ get_url(path='timeline/' ~ slug, lang=detected_lang, trailing_slash=true) }}"
                                 {% if loop.index0 == today_index %}data-today="true"{% endif %}
-                                aria-label="{{ age_name }} · {{ start_label }} — {{ end_label }}"
+                                aria-label="{{ age_name }} · {{ years::span(from=age.start, to=age.end, lang=detected_lang) }}"
                                 title="{{ age_name }}">
                             <span class="chronology__stop-glyph" data-glyph-src aria-hidden="true">
                                 {% if slug == "in-the-beginning" %}<span class="chronology__stop-spark">✦</span>{% else %}{{ zodiac::icon(name=zslug, size=18) }}{% endif %}
@@ -223,12 +222,10 @@
         {% set age_event = ages_strings[slug].event | default(value=ages_i18n.en[slug].event) %}
         {% set sy = age.start | replace(from="−", to="") | replace(from="-", to="") | int %}
         {% set ey = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
-        {% set start_label = sy ~ " BC" %}{% if not (age.start is starting_with("−")) %}{% set start_label = sy ~ " AD" %}{% endif %}
-        {% set end_label = ey ~ " BC" %}{% if not (age.end is starting_with("−")) %}{% set end_label = ey ~ " AD" %}{% endif %}
         <li class="chronology__fallback-item">
             <a href="{{ get_url(path='timeline/' ~ slug, lang=detected_lang, trailing_slash=true) }}">
                 <strong>{{ age_name }}</strong>
-                <span>{{ start_label }} — {{ end_label }}</span>
+                <span>{{ years::span(from=age.start, to=age.end, lang=detected_lang) }}</span>
                 <span>{{ age_event }}</span>
             </a>
         </li>

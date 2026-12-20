@@ -1,5 +1,6 @@
 {% extends "base.html" %} {% import "macros/wiki.html" as wiki_macros %}
 {% import "macros/section-icons.html" as section_icons %}
+{% import "macros/dates.html" as dates %}
 {% block content %}
 <div class="wiki-section">
     <div class="wiki-section__container">
@@ -83,7 +84,7 @@
                     {# Hoisted set: an inline `default()` in output position escapes its
                        fallback twice under autoescape (Tera bug) — visible &#x27; on cards. #}
                     {% set card_desc = page.extra.summary | default(value=page.description) %}
-                    <p class="wiki-featured__card-desc">{{ card_desc | markdown(inline=true) | striptags | truncate(length=140, end="…") | safe }}</p>
+                    <p class="wiki-featured__card-desc">{{ card_desc | markdown(inline=true) | striptags | safe }}</p>
                     {% endif %}
                     <span class="wiki-featured__card-arrow" aria-hidden="true">{% include "partials/icons/arrow-right.html" %}</span>
                 </a>
@@ -105,9 +106,9 @@
                     <h2 class="category-rail__title" id="wiki-rail-heading">{{ trans(key="wikiCategoryRailTitle", lang=detected_lang) }}</h2>
                     <p class="category-rail__lede">{{ trans(key="wikiCategoryRailLede", lang=detected_lang) }}</p>
                 </div>
-                <div class="category-rail__nav" aria-label="Rail navigation">
-                    <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="Scroll left">{% include "partials/icons/arrow-left.html" %}</button>
-                    <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="Scroll right">{% include "partials/icons/arrow-right.html" %}</button>
+                <div class="category-rail__nav" role="group" aria-label="{{ trans(key='railNavLabel', lang=detected_lang) }}">
+                    <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="{{ trans(key='railPrev', lang=detected_lang) }}">{% include "partials/icons/arrow-left.html" %}</button>
+                    <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="{{ trans(key='railNext', lang=detected_lang) }}">{% include "partials/icons/arrow-right.html" %}</button>
                 </div>
             </header>
             <div class="category-rail__track">
@@ -185,7 +186,7 @@
 
                 <div class="wiki-filters__right">
                     <!-- Random Article -->
-                    <button class="wiki-filters__random" id="random-article-btn" title="Random article">
+                    <button class="wiki-filters__random" id="random-article-btn" title="{{ trans(key='filterRandom', lang=detected_lang) }}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M16 3h5v5"></path>
                             <path d="M4 20L21 3"></path>
@@ -198,7 +199,7 @@
 
                     <!-- View Toggle -->
                     <div class="wiki-view-toggle">
-                        <button class="wiki-view-toggle__btn wiki-view-toggle__btn--active" data-view="grid" title="Grid view">
+                        <button class="wiki-view-toggle__btn wiki-view-toggle__btn--active" data-view="grid" title="{{ trans(key='resourcesGridView', lang=detected_lang) }}" aria-label="{{ trans(key='resourcesGridView', lang=detected_lang) }}">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7"></rect>
                                 <rect x="14" y="3" width="7" height="7"></rect>
@@ -206,7 +207,7 @@
                                 <rect x="3" y="14" width="7" height="7"></rect>
                             </svg>
                         </button>
-                        <button class="wiki-view-toggle__btn" data-view="list" title="List view">
+                        <button class="wiki-view-toggle__btn" data-view="list" title="{{ trans(key='resourcesListView', lang=detected_lang) }}" aria-label="{{ trans(key='resourcesListView', lang=detected_lang) }}">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <line x1="8" y1="6" x2="21" y2="6"></line>
                                 <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -301,7 +302,7 @@
                             <div class="wiki-card__meta">
                                 {% if page.date %}
                                 <time class="wiki-card__date">
-                                    {{ trans(key="wikiCardUpdated", lang=detected_lang) }} {{ page.date | date(format="%b %d, %Y") }}
+                                    {{ trans(key="wikiCardUpdated", lang=detected_lang) }} {{ dates::day(value=page.date, lang=detected_lang) }}
                                 </time>
                                 {% endif %}
                                 <span class="wiki-card__read-more">
@@ -414,7 +415,7 @@
                     <a href="{{ page.permalink | escape_xml | safe }}" class="wiki-footer__recent-link">
                         {{ page.title }}
                         {% if page.date %}
-                        <span class="wiki-footer__recent-date">{{ page.date | date(format="%b %d") }}</span>
+                        <span class="wiki-footer__recent-date">{{ dates::day(value=page.date, lang=detected_lang, year=false) }}</span>
                         {% endif %}
                     </a>
                     {% endfor %}

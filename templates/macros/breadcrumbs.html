@@ -14,7 +14,7 @@
 
 {# Convenience macro for Wiki pages #}
 {% macro wiki(page, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -53,7 +53,7 @@
 
 {# Convenience macro for Articles pages #}
 {% macro articles(page, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -90,7 +90,7 @@
 
 {# Convenience macro for Newsroom dispatches #}
 {% macro news(page, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -117,7 +117,7 @@
 {# Convenience macro for Essentials pages #}
 {# Convenience macro for Library pages #}
 {% macro library(book_title, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -143,7 +143,7 @@
 
 {# Breadcrumb for a single bibliography source page (Home › Sources › Title) #}
 {% macro sources(record, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -155,7 +155,7 @@
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='sources/', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link" itemprop="item">
                 <span class="breadcrumbs__section-icon" aria-hidden="true">{% set slug = "sources" %}{% include "partials/section-icon.html" %}</span>
-                <span itemprop="name">Sources</span>
+                <span itemprop="name">{{ trans(key='navbarSources', lang=lang) }}</span>
             </a>
             <meta itemprop="position" content="2" />
         </li>
@@ -169,7 +169,7 @@
 
 {# Convenience macro for Community/Info pages (FAQ, Code of Conduct, etc.) #}
 {% macro community(page, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -189,7 +189,7 @@
 {# Convenience macro for Resources pages #}
 {# Convenience macro for Timeline pages #}
 {% macro timeline(page, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -215,7 +215,7 @@
 
 {# Generic macro for simple Home > Title breadcrumbs #}
 {% macro generic(title, lang="en") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">
@@ -235,7 +235,7 @@
 {# Generic page macro for custom parent/child breadcrumbs #}
 {% macro generic_page(title, parent_title, parent_path, lang="en") %}
 {% set parent_path = parent_path | trim_start_matches(pat="/") %}
-<nav class="breadcrumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='', lang=lang, trailing_slash=true) }}" class="breadcrumbs__link breadcrumbs__link--home" itemprop="item">

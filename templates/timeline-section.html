@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "macros/zodiac.html" as zodiac %}
+{% import "macros/years.html" as years %}
 
 {% block content %}
 {# /timeline/ overview — serial-hero modeled on the landing page.
@@ -21,8 +22,9 @@
 {% set ages_strings = ages_i18n[detected_lang] | default(value=ages_i18n.en) %}
 {% set timeline_slides = load_data(path="data/timeline-slides.json") %}
 {% set timeline_cdn = config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") %}
-{% set preamble_page = get_page(path="timeline/preamble.md") %}
-{% set wheel_page = get_page(path="timeline/the-wheel-keeps-turning.md") %}
+{% set _lang_prefix = "" %}{% if detected_lang != config.default_language %}{% set _lang_prefix = detected_lang ~ "/" %}{% endif %}
+{% set preamble_page = get_page(path=_lang_prefix ~ "timeline/preamble.md") %}
+{% set wheel_page = get_page(path=_lang_prefix ~ "timeline/the-wheel-keeps-turning.md") %}
 
 <div class="landing landing--timeline-overview" data-landing>
 
@@ -34,7 +36,7 @@
        and intuitive: /timeline/#1 → Age of Capricorn, /timeline/#12 → Age of
        Aquarius, /timeline/#0 → In the Beginning. The opening section uses
        /timeline/#start and shows no number on its dot. #}
-    <nav class="landing__nav landing__nav--timeline" aria-label="Timeline section navigation">
+    <nav class="landing__nav landing__nav--timeline" aria-label="{{ trans(key='timelineNavLabel', lang=detected_lang) }}">
         <ol class="landing__nav-list">
             <li class="landing__nav-item">
                 <a href="#start"
@@ -146,9 +148,8 @@
             <div class="landing-section__overlay"></div>
         </div>
         <div class="landing-section__inner landing-section__inner--story">
-            <span class="landing-section__eyebrow">{{ preamble_page.title }}</span>
             <h2 class="landing-section__heading">{{ preamble_page.title }}</h2>
-            <p class="landing-section__body">{{ preamble_page.description | truncate(length=200) }}</p>
+            <p class="landing-section__body">{{ preamble_page.description }}</p>
             <a href="{{ get_url(path='timeline/preamble', lang=detected_lang, trailing_slash=true) }}" class="landing-section__cta">
                 <span>{{ trans(key="readMore", lang=detected_lang) }}</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -188,16 +189,6 @@
     {% if not is_last %}
         {% set next_age = ages_data | nth(n=loop.index) %}
         {% set next_slug = next_age.link | split(pat="/") | nth(n=2) %}
-    {% endif %}
-    {% set start_year = age.start | replace(from="−", to="") | int %}
-    {% set end_year = age.end | replace(from="−", to="") | int %}
-    {% set start_label = start_year ~ " BC" %}
-    {% if not (age.start is starting_with("−")) %}
-        {% set start_label = start_year ~ " AD" %}
-    {% endif %}
-    {% set end_label = end_year ~ " BC" %}
-    {% if not (age.end is starting_with("−")) %}
-        {% set end_label = end_year ~ " AD" %}
     {% endif %}
 
     <section id="{{ slug }}"
@@ -239,7 +230,7 @@
             </div>
             {% set age_name = ages_strings[slug].name | default(value=ages_i18n.en[slug].name) %}
             {% set age_event = ages_strings[slug].event | default(value=ages_i18n.en[slug].event) %}
-            <span class="landing-section__eyebrow">{{ start_label }} → {{ end_label }}</span>
+            <span class="landing-section__eyebrow landing-section__eyebrow--years">{{ years::span(from=age.start, to=age.end, lang=detected_lang) }}</span>
             <h2 class="landing-section__heading">{{ age_name }}</h2>
             <p class="landing-section__sub">{{ age_event }}</p>
             {# Language-aware CTA: age.link is the raw EN path from ages.json
@@ -292,9 +283,8 @@
             <div class="landing-section__overlay"></div>
         </div>
         <div class="landing-section__inner landing-section__inner--story">
-            <span class="landing-section__eyebrow">{{ wheel_page.title }}</span>
             <h2 class="landing-section__heading">{{ wheel_page.title }}</h2>
-            <p class="landing-section__body">{{ wheel_page.description | truncate(length=200) }}</p>
+            <p class="landing-section__body">{{ wheel_page.description }}</p>
             <a href="{{ get_url(path='timeline/the-wheel-keeps-turning', lang=detected_lang, trailing_slash=true) }}" class="landing-section__cta">
                 <span>{{ trans(key="readMore", lang=detected_lang) }}</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -59,6 +59,10 @@ const bundles = {
     // Footnotes and citations shown beside their markers.
     'note-peek.js',
     'toc-compact.js',
+    // Long article and dispatch summaries open folded.
+    'summary-fold.js',
+    // Question search, open/close all and deep links on /faq/.
+    'faq.js',
     // The footer's rainbow strip as a WebGL aurora; builds nothing until
     // the footer nears the viewport.
     'footer-aurora.js',

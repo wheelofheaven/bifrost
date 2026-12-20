@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "macros/dates.html" as dates %}
 
 {% block content %}
 {% include "partials/schema/dataset.html" %}
@@ -12,7 +13,7 @@
             {% if page.extra.license %}
             <p class="dataset__license">
                 {% if page.extra.license_url %}<a href="{{ page.extra.license_url | escape_xml | safe }}" rel="license">{{ page.extra.license }}</a>{% else %}{{ page.extra.license }}{% endif %}
-                &middot; public domain{% if page.extra.updated %} &middot; updated {{ page.extra.updated }}{% endif %}
+                &middot; public domain{% if page.extra.updated %} &middot; <span class="dataset__updated">updated {% if page.extra.updated is matching("^[0-9]{4}-[0-9]{2}-[0-9]{2}") %}{{ dates::day(value=page.extra.updated, long=true) }}{% else %}{{ page.extra.updated }}{% endif %}</span>{% endif %}
             </p>
             {% endif %}
         </header>
