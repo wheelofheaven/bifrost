@@ -114,7 +114,8 @@
         {%- if _il_verses | length > 0 -%}
             {%- for _v in _il_verses -%}
             <div class="library-quote__il-verse">
-                <div class="library-quote__il-en">{{ _v.i18n[_detected] | default(value=_v.i18n.en | default(value=_v.text | default(value=""))) }}</div>
+                {#- *word* = a word kept in the original language; same rule as formatted_text in macros/library.html -#}
+                <div class="library-quote__il-en">{{ _v.i18n[_detected] | default(value=_v.i18n.en | default(value=_v.text | default(value=""))) | escape | regex_replace(pattern=`\*([^*\s](?:[^*\n]*[^*\s])?)\*`, rep=`<em>${1}</em>`) | safe }}</div>
                 {%- set _src = _v.text | default(value=_v.he | default(value=_v.translit | default(value=""))) -%}
                 {%- set _has_cun = _v.cuneiform | default(value="") | trim != "" -%}
                 {%- set _has_he_pair = _v.he | default(value="") | trim != "" and _v.translit | default(value="") | trim != "" -%}

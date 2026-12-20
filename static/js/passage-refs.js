@@ -128,6 +128,13 @@
         return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    /** A translation line: *word* marks a word kept in the original language;
+        a lone asterisk is a footnote mark and stays (as formatted_text in
+        macros/library.html). */
+    function line(s) {
+        return esc(s).replace(/\*([^*\s](?:[^*\n]*[^*\s])?)\*/g, '<em>$1</em>');
+    }
+
     /** Enough markdown for the notes: emphasis, strong, code, links, lists, paragraphs. */
     function inline(s) {
         return s
@@ -236,6 +243,6 @@
 
     window.WohRefs = {
         API, parse, canonical, index, resolve, fromCitation, passage, connections,
-        renderConnections, title, lang, langPrefix, refUrl, esc, md, copy,
+        renderConnections, title, lang, langPrefix, refUrl, esc, line, md, copy,
     };
 })();

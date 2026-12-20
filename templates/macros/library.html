@@ -124,7 +124,7 @@
 
 {# Explicit print layout only: ordinary prose still collapses whitespace.
    Escape each text part normally; never interpret source text as HTML. #}
-{% macro formatted_text(text, preserve_line_breaks=false, preserve_paragraph_breaks=false, links=false, marks=false) -%}
+{% macro formatted_text(text, preserve_line_breaks=false, preserve_paragraph_breaks=false, links=false, marks=false, emphasis=false) -%}
     {#- `links`: optional [[raw, href, title], ...] — exact substrings of
         `text` (the canon books' scripture citations, from
         data/canon_citations/) to wrap in a quiet link to the cited verse.
@@ -134,7 +134,12 @@
         ruling 2026-12-12), [{label, href, title, after}, ...]: each
         is inserted after `after`, a piece of `text` that occurs once, or
         at the end when `after` is null. They are references, not prose:
-        word highlighting and the spoken text skip them. -#}
+        word highlighting and the spoken text skip them.
+        `emphasis`: translations mark words kept in the original language
+        with *asterisks*; a pair around a word or phrase becomes <em>. A
+        lone asterisk is a footnote mark (TBWTT 2, "Mammon*") and stays.
+        Never set it for source text, where an asterisk is a sign of the
+        edition. The text is escaped first, as with `links`. -#}
     {%- if marks -%}
         {%- set_global marked_text = text | escape -%}
         {%- set_global marks_tail = "" -%}
@@ -172,6 +177,13 @@
         {%- elif preserve_paragraph_breaks -%}
             {%- for part in linked_text | split(pat="\n\n") -%}{% if not loop.first %}<br><br>{% endif %}{{ part | safe }}{%- endfor -%}
         {%- else -%}{{ linked_text | safe }}{%- endif -%}
+    {%- elif emphasis and text is containing("*") -%}
+        {%- set em_text = text | escape | regex_replace(pattern=`\*([^*\s](?:[^*\n]*[^*\s])?)\*`, rep=`<em>${1}</em>`) -%}
+        {%- if preserve_line_breaks -%}
+            {%- for part in em_text | split(pat="\n") -%}{% if not loop.first %}<br>{% endif %}{{ part | safe }}{%- endfor -%}
+        {%- elif preserve_paragraph_breaks -%}
+            {%- for part in em_text | split(pat="\n\n") -%}{% if not loop.first %}<br><br>{% endif %}{{ part | safe }}{%- endfor -%}
+        {%- else -%}{{ em_text | safe }}{%- endif -%}
     {%- elif preserve_line_breaks -%}
         {%- for part in text | split(pat="\n") -%}{% if not loop.first %}<br>{% endif %}{{ part }}{%- endfor -%}
     {%- elif preserve_paragraph_breaks -%}
@@ -360,8 +372,8 @@
                     {%- endif -%}
                     {%- endif -%}
                     {%- if cite_part_marks %}{% set part_marks = cite_part_marks | filter(attribute="part", value=loop.index0) %}{% else %}{% set part_marks = false %}{% endif -%}
-                    {{ self::formatted_text(text=part.i18n[lang], preserve_line_breaks=preserve_lines, links=cite_links, marks=part_marks) }}</span>{% endfor %}
-                {% elif has_translation %}{{ self::formatted_text(text=verse.i18n[lang], preserve_line_breaks=preserve_lines, preserve_paragraph_breaks=preserve_paragraph_breaks, links=cite_links, marks=cite_marks) }}
+                    {{ self::formatted_text(text=part.i18n[lang], preserve_line_breaks=preserve_lines, links=cite_links, marks=part_marks, emphasis=true) }}</span>{% endfor %}
+                {% elif has_translation %}{{ self::formatted_text(text=verse.i18n[lang], preserve_line_breaks=preserve_lines, preserve_paragraph_breaks=preserve_paragraph_breaks, links=cite_links, marks=cite_marks, emphasis=true) }}
                 {% elif alignment.status | default(value="") == "covered-by" %}
                 {% set target = alignment.refId | split(pat="-") | last | replace(from=":", to="p") %}
                 <em class="library-book__edition-note">English counterpart included at <a href="#c{{ target }}" onclick="event.stopPropagation()">{{ alignment.refId }}</a>.</em>

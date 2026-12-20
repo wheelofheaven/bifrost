@@ -123,7 +123,7 @@
                         {%- elif _is_target and _english_override -%}
                             <p class="scripture__translation">{{ _english_override | markdown(inline=true) | safe }}</p>
                         {%- elif _p_translation_initial -%}
-                            <p class="scripture__translation">{{ _p_translation_initial | safe }}</p>
+                            <p class="scripture__translation">{{ _p_translation_initial | regex_replace(pattern=`\*([^*\s](?:[^*\n]*[^*\s])?)\*`, rep=`<em>${1}</em>`) | safe }}</p>
                         {%- endif -%}
 
                         {# Original-language + translit. Determine the effective

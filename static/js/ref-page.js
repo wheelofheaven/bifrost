@@ -78,7 +78,7 @@
         const citation = `${label}, Wheel of Heaven. ${R.refUrl(ref, true)}`;
 
         root.innerHTML = `
-            ${unit.i18n && unit.i18n[lang] ? `<blockquote class="passage__translation" lang="${R.esc(lang)}"${lang === 'he' ? ' dir="rtl"' : ''}>${R.esc(unit.i18n[lang])}</blockquote>` : ''}
+            ${unit.i18n && unit.i18n[lang] ? `<blockquote class="passage__translation" lang="${R.esc(lang)}"${lang === 'he' ? ' dir="rtl"' : ''}>${R.line(unit.i18n[lang])}</blockquote>` : ''}
             ${langs.length > 1 ? `<nav class="passage__langs" aria-label="Translation language">${langs.map(l =>
                 `<a class="passage__lang${l === lang ? ' is-current' : ''}" href="?lang=${l}" data-lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${R.esc(LANG_NAMES[l] || l)}</a>`).join('')}</nav>` : ''}
             ${unit.rasm ? `<p class="passage__witness" lang="${R.esc(origLang)}" dir="rtl"><span class="passage__label" dir="ltr">Manuscript${unit.witness_primary ? `: ${R.esc(unit.witness_primary)}` : ''}</span>${R.esc(unit.rasm.replace(/ \| /g, ' '))}</p>` : ''}
