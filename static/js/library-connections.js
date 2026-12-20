@@ -36,8 +36,11 @@
             const section = p.closest('.library-book__chapter');
             const chapterN = section ? section.id.replace('chapter-', '') : null;
             p.dataset.passageRef = R.canonical(code, p.dataset.refId, chapterN, multiChapter);
+        });
+
+        const addLink = p => {
             const actions = p.querySelector('.library-book__para-actions');
-            if (!actions || actions.querySelector('.library-book__para-link-btn')) return;
+            if (!p.dataset.passageRef || !actions || actions.querySelector('.library-book__para-link-btn')) return;
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'library-book__para-link-btn';
@@ -50,7 +53,9 @@
             });
             const share = actions.querySelector('.library-book__share-btn');
             actions.insertBefore(btn, share ? share.nextSibling : actions.firstChild);
-        });
+        };
+        document.addEventListener('woh:para-actions', e => addLink(e.detail));
+        root.querySelectorAll('.library-book__paragraph--selected').forEach(addLink);
 
         R.connections(slug).then(data => {
             if (!data || !data.refs) return;

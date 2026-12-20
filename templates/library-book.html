@@ -864,6 +864,16 @@
                         <span class="library-book__progress-sep">·</span>
                         <span id="paragraph-progress">¶ 1</span>
                     </div>
+                    {# Find in this book (library-search.js); the bar with the count
+                       and the arrows floats over the text while there are matches. #}
+                    <div class="library-search" role="search">
+                        <div class="library-search__field">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>
+                            <input type="text" id="library-book-search" class="library-search__input" placeholder="{{ trans(key="libraryFind", lang=detected_lang) }}" aria-label="{{ trans(key="libraryFind", lang=detected_lang) }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+                            <button type="button" class="library-search__clear" id="library-search-clear" aria-label="{{ trans(key="filterClear", lang=detected_lang) }}" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+                        </div>
+                        <p class="library-search__status" id="library-search-status" role="status" data-none="{{ trans(key="searchEmptyTitle", lang=detected_lang) }}"></p>
+                    </div>
                     {# Interlinear control. Combines the previous Interlinear
                        (show original-language line) and Reference (show
                        parallel translation, e.g. ASV 1901) buttons into one
@@ -1077,6 +1087,49 @@
 {% endif %}
 
 
+<div class="library-search-bar" id="library-search-bar" role="group" aria-label="{{ trans(key="libraryFind", lang=detected_lang) }}" hidden>
+    <span class="library-search__count" role="status"></span>
+    <button type="button" data-find="prev" aria-label="{{ trans(key="libraryFindPrev", lang=detected_lang) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>
+    <button type="button" data-find="next" aria-label="{{ trans(key="libraryFindNext", lang=detected_lang) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    <button type="button" data-find="clear" aria-label="{{ trans(key="filterClear", lang=detected_lang) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+</div>
+
+{# The action pill of a paragraph, copied into it when it is selected. #}
+<template id="library-para-actions">
+    {# Play from here — only revealed once listen-button.js confirms a
+       prerecorded audio play exists for this book + language (CSS keyed
+       on body.woh-audio-available). Starts/seeks the player to this
+       paragraph. #}
+    <button class="library-book__para-listen-btn" onclick="event.stopPropagation(); listenFromParagraph(this.closest('.library-book__paragraph').id)" title="Play from here" aria-label="Play the audio from this paragraph">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z"></path>
+        </svg>
+    </button>
+    <button class="library-book__share-btn" onclick="event.stopPropagation(); shareParagraph(this.closest('.library-book__paragraph').id)" title="Share this paragraph" aria-label="Share this paragraph">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+            <polyline points="16,6 12,2 8,6"></polyline>
+            <line x1="12" y1="2" x2="12" y2="15"></line>
+        </svg>
+    </button>
+    {# Notes — opens the official WoH commentary (and any community
+       notes) for this paragraph. Secondary trigger: it only shows
+       once the paragraph is selected. The primary, always-visible
+       trigger is the bracketed `.library-book__commentary-link`
+       marker at the end of the translated line. #}
+    <button class="library-book__para-commentary-btn" onclick="event.stopPropagation(); toggleCommentary(this.closest('.library-book__paragraph').id, this)" title="Open notes" aria-label="Open notes" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+    </button>
+    <button class="library-book__para-close-btn" onclick="event.stopPropagation(); deselectParagraph()" title="Close" aria-label="Close paragraph actions">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+    </button>
+</template>
+
 <script>
 let currentChapter = 1;
 const totalChapters = {% if book_chapters %}{{ book_chapters | length }}{% else %}0{% endif %};
@@ -1125,8 +1178,53 @@ function persistInterlinearPrefs() {
     } catch (_) {}
 }
 
+// The original lines arrive whole (templates/macros/library.html) and are cut
+// into word columns the first time the interlinear view is shown.
+function splitInterlinear() {
+    document.querySelectorAll('.library-book__interlinear-row[data-pairs]').forEach(row => {
+        const [top, below] = row.children;
+        const ugaritic = row.dataset.pairs === 'uga';
+        const words = top.textContent.split(ugaritic ? '𐎟' : ' ');
+        const translit = (ugaritic ? below.textContent.replaceAll(' . ', ' ') : below.textContent).split(' ');
+        const columns = document.createDocumentFragment();
+        words.forEach((word, i) => {
+            const column = document.createElement('span');
+            column.className = 'library-book__interlinear-word';
+            const sign = top.cloneNode(false);
+            sign.textContent = word;
+            // An empty slot is a gap in the tablet, drawn as a dot.
+            if (!word && /-(Xsux|Ugar)$/.test(top.lang)) sign.setAttribute('aria-hidden', 'true');
+            const reading = below.cloneNode(false);
+            reading.textContent = translit[i] || '';
+            column.append(sign, reading);
+            columns.append(column, ' ');
+        });
+        top.remove();
+        below.remove();
+        row.prepend(columns);
+        row.removeAttribute('data-pairs');
+    });
+}
+
+// Runs a change that makes lines appear or vanish all over the book and keeps
+// the paragraph being read where it was on the screen.
+function keepReadingPlace(change) {
+    const line = window.innerHeight * 0.3;
+    const onScreen = p => p && p.getBoundingClientRect().bottom > 0 && p.getBoundingClientRect().top < window.innerHeight;
+    const selected = document.querySelector('.library-book__paragraph--selected');
+    const here = onScreen(selected) ? selected
+        : Array.from(document.querySelectorAll('.library-book__paragraph')).find(p => p.getBoundingClientRect().bottom > line);
+    const before = here && here.getBoundingClientRect().top;
+    change();
+    // Nothing to hold on to while the reader is still above the text.
+    if (!here || (here !== selected && before > line)) return;
+    const moved = here.getBoundingClientRect().top - before;
+    if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
+}
+
 function applyInterlinearState() {
     const root = document.querySelector('.library-book');
+    if (interlinearShown && interlinearSource === 'original') splitInterlinear();
     if (root) {
         root.classList.toggle('library-book--interlinear',     interlinearShown && interlinearSource === 'original');
         root.classList.toggle('library-book--show-reference',  interlinearShown && interlinearSource === 'reference');
@@ -1153,7 +1251,7 @@ function applyInterlinearState() {
 
 function toggleInterlinear() {
     interlinearShown = !interlinearShown;
-    applyInterlinearState();
+    keepReadingPlace(applyInterlinearState);
     persistInterlinearPrefs();
 }
 
@@ -1165,7 +1263,7 @@ function selectInterlinearSource(source) {
     // second click. Re-selecting the already-active source while it's
     // shown is a no-op.
     interlinearShown = true;
-    applyInterlinearState();
+    keepReadingPlace(applyInterlinearState);
     persistInterlinearPrefs();
     closeInterlinearMenu({ returnFocus: true });
 }
@@ -1251,6 +1349,20 @@ function toggleInterlinearMenu(event) {
     });
 })();
 
+// Puts the action pill into a paragraph that is about to be selected. Other
+// scripts add their own buttons on `woh:para-actions` (study tools, links).
+function fillParagraphActions(paragraph) {
+    const actions = paragraph && paragraph.querySelector('.library-book__para-actions');
+    if (!actions || actions.firstElementChild) return;
+    actions.append(document.getElementById('library-para-actions').content.cloneNode(true));
+    const notes = actions.querySelector('.library-book__para-commentary-btn');
+    if (actions.dataset.notes) notes.setAttribute('aria-label', 'Open notes for verse ' + actions.dataset.notes);
+    else notes.remove();
+    document.dispatchEvent(new CustomEvent('woh:para-actions', { detail: paragraph }));
+    // Lay the buttons out folded once, so that they unfold.
+    void actions.offsetWidth;
+}
+
 function selectParagraph(paragraphId) {
     document.querySelectorAll('.library-book__paragraph').forEach(p => {
         p.classList.remove('library-book__paragraph--selected');
@@ -1262,6 +1374,7 @@ function selectParagraph(paragraphId) {
     const paragraph = anchor && (anchor.closest('.library-book__paragraph') || anchor);
     if (paragraph) {
         paragraphId = paragraph.id;
+        fillParagraphActions(paragraph);
         paragraph.classList.add('library-book__paragraph--selected');
         selectedParagraph = paragraphId;
         const newUrl = window.location.pathname + window.location.search + '#' + paragraphId;

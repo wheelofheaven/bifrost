@@ -1,3 +1,4 @@
+{% set in_book = page and page.relative_path is containing("library/") %}
 <!-- Keyboard Shortcuts -->
 <div class="keyboard-shortcuts-modal" id="keyboardShortcutsModal" role="dialog" aria-labelledby="shortcutsTitle" aria-hidden="true">
     <div class="keyboard-shortcuts-modal__backdrop"></div>
@@ -19,14 +20,34 @@
                         <span class="keyboard-shortcuts-modal__keys">
                             <kbd>j</kbd>
                         </span>
-                        <span class="keyboard-shortcuts-modal__desc">{{ trans(key="shortcutsNextArticle", lang=detected_lang) }}</span>
+                        <span class="keyboard-shortcuts-modal__desc">{% if in_book %}{{ trans(key="shortcutsNextPassage", lang=detected_lang) }}{% else %}{{ trans(key="shortcutsNextArticle", lang=detected_lang) }}{% endif %}</span>
                     </li>
                     <li class="keyboard-shortcuts-modal__item">
                         <span class="keyboard-shortcuts-modal__keys">
                             <kbd>k</kbd>
                         </span>
-                        <span class="keyboard-shortcuts-modal__desc">{{ trans(key="shortcutsPrevArticle", lang=detected_lang) }}</span>
+                        <span class="keyboard-shortcuts-modal__desc">{% if in_book %}{{ trans(key="shortcutsPrevPassage", lang=detected_lang) }}{% else %}{{ trans(key="shortcutsPrevArticle", lang=detected_lang) }}{% endif %}</span>
                     </li>
+                    {% if in_book %}
+                    <li class="keyboard-shortcuts-modal__item">
+                        <span class="keyboard-shortcuts-modal__keys">
+                            <kbd>n</kbd>
+                        </span>
+                        <span class="keyboard-shortcuts-modal__desc">{{ trans(key="shortcutsNextChapter", lang=detected_lang) }}</span>
+                    </li>
+                    <li class="keyboard-shortcuts-modal__item">
+                        <span class="keyboard-shortcuts-modal__keys">
+                            <kbd>p</kbd>
+                        </span>
+                        <span class="keyboard-shortcuts-modal__desc">{{ trans(key="shortcutsPrevChapter", lang=detected_lang) }}</span>
+                    </li>
+                    <li class="keyboard-shortcuts-modal__item">
+                        <span class="keyboard-shortcuts-modal__keys">
+                            <kbd>o</kbd>
+                        </span>
+                        <span class="keyboard-shortcuts-modal__desc">{{ trans(key="shortcutsInterlinear", lang=detected_lang) }}</span>
+                    </li>
+                    {% endif %}
                     <li class="keyboard-shortcuts-modal__item">
                         <span class="keyboard-shortcuts-modal__keys">
                             <kbd>h</kbd>
@@ -60,7 +81,7 @@
                         <span class="keyboard-shortcuts-modal__keys">
                             <kbd>b</kbd>
                         </span>
-                        <span class="keyboard-shortcuts-modal__desc">{{ trans(key="shortcutsBookmark", lang=detected_lang) }}</span>
+                        <span class="keyboard-shortcuts-modal__desc">{% if in_book %}{{ trans(key="shortcutsBookmarkPassage", lang=detected_lang) }}{% else %}{{ trans(key="shortcutsBookmark", lang=detected_lang) }}{% endif %}</span>
                     </li>
                     <li class="keyboard-shortcuts-modal__item">
                         <span class="keyboard-shortcuts-modal__keys">
@@ -101,6 +122,8 @@
 
     // Find current page in article list and navigate
     function navigateArticle(direction) {
+        // In a book, j and k move between passages (library-reader.js)
+        if (document.querySelector('.library-book')) return;
         const { prevLink, nextLink, articleLinks } = getArticleLinks();
 
         // Try explicit prev/next links first

@@ -125,10 +125,9 @@ const LibraryStudyTools = (function() {
      * Create study tools UI elements
      */
     function createStudyToolsUI() {
-        // Add bookmark buttons to paragraphs
-        document.querySelectorAll('.library-book__paragraph').forEach(para => {
-            addParagraphTools(para);
-        });
+        // Bookmark and note buttons join a paragraph's actions when it is selected
+        document.addEventListener('woh:para-actions', e => addParagraphTools(e.detail));
+        document.querySelectorAll('.library-book__paragraph--selected').forEach(addParagraphTools);
 
         // Create study panel (sidebar for viewing all annotations)
         createStudyPanel();
@@ -883,6 +882,7 @@ const LibraryStudyTools = (function() {
             btn.addEventListener('click', () => {
                 const ref = btn.dataset.ref;
                 if (window.matchMedia('(max-width: 999px)').matches) {
+                    window.fillParagraphActions?.(document.querySelector(`.library-book__paragraph[data-ref-id="${cssEscape(ref)}"]`) || document.getElementById(ref));
                     const paraBtn = document.querySelector(`[data-ref="${cssEscape(ref)}"][data-action="note"]`);
                     if (paraBtn) openMobileNoteEditor(ref, paraBtn, btn);
                     return;
@@ -1019,6 +1019,7 @@ const LibraryStudyTools = (function() {
         if (para) {
             closePanel();
             para.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            window.fillParagraphActions?.(para);
             para.classList.add('library-book__paragraph--selected');
             setTimeout(() => para.classList.remove('library-book__paragraph--selected'), 2000);
         }
@@ -1027,7 +1028,18 @@ const LibraryStudyTools = (function() {
     /**
      * Update badge count
      */
+    // Bookmarked and annotated paragraphs carry a small mark by their number.
+    function markParagraphs() {
+        const mark = (entries, name) => {
+            const refs = new Set(entries.map(entry => entry.refId));
+            elements.paragraphs.forEach(p => p.classList.toggle(name, refs.has(p.dataset.refId || p.id)));
+        };
+        mark(window.LibraryStorage.getBookmarks(state.bookSlug), 'library-book__paragraph--bookmarked');
+        mark(window.LibraryStorage.getNotes(state.bookSlug), 'library-book__paragraph--noted');
+    }
+
     function updateBadge() {
+        markParagraphs();
         if (!elements.badge) return;
 
         const bookmarks = window.LibraryStorage.getBookmarks(state.bookSlug);

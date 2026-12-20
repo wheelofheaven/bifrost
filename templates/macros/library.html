@@ -187,7 +187,7 @@
     {#- Element id: c{chapter}p{n}, or the unit's own `anchor` where n repeats
         within a chapter (tablet columns in Atrahasis, the Baal Cycle). -#}
     {%- set pid = verse.anchor | default(value="c" ~ chapter_n ~ "p" ~ verse.n) %}
-    {# Notes model: verse.notes.official is the WoH-sanctioned commentary
+    {#- Notes model: verse.notes.official is the WoH-sanctioned commentary
        (markdown); verse.notes.community is an array of contributed notes
        (empty for now). has_notes drives the actions-gutter trigger and the
        popover. (Field migrated from the legacy `commentary` string.)
@@ -195,90 +195,90 @@
        `official` is either a plain string (books not yet localized) or an
        i18n map {en, de, fr, ...} (localized books). Resolve to the active
        language with an English fallback. #}
-    {% set official_raw = verse.notes.official | default(value="") %}
-    {% if official_raw is object %}
-    {% set official_note = official_raw[lang] | default(value=official_raw.en | default(value="")) %}
-    {% else %}
-    {% set official_note = official_raw %}
-    {% endif %}
-    {% set community_notes = verse.notes.community | default(value=[]) %}
-    {% set has_notes = official_note | trim != "" or community_notes | length > 0 %}
-    {# display_text: the verse's own `text`, the reading line whenever no
+    {%- set official_raw = verse.notes.official | default(value="") %}
+    {%- if official_raw is object %}
+    {%- set official_note = official_raw[lang] | default(value=official_raw.en | default(value="")) %}
+    {%- else %}
+    {%- set official_note = official_raw %}
+    {%- endif %}
+    {%- set community_notes = verse.notes.community | default(value=[]) %}
+    {%- set has_notes = official_note | trim != "" or community_notes | length > 0 %}
+    {#- display_text: the verse's own `text`, the reading line whenever no
        translation exists for the page language. orig_text / source_text:
        what the interlinear shows as the original. In public-domain editions
        `text` is a translation (ASV Genesis), so the original comes from the
        dedicated `original` field (WLC Hebrew, SBLGNT Greek) or `he`. #}
-    {% set display_text = verse.text | default(value=verse.he | default(value=verse.translit | default(value=""))) %}
-    {% if text_is_original %}
-    {% set orig_text = verse.text | default(value="") %}
-    {% set source_text = display_text %}
-    {% else %}
-    {% set orig_text = verse.original | default(value=verse.he | default(value="")) %}
-    {% set source_text = orig_text %}
-    {% endif %}
-    {% set has_translation = verse.i18n and verse.i18n[lang] %}
-    {# The reading line is a translation of the original either when the page
+    {%- set display_text = verse.text | default(value=verse.he | default(value=verse.translit | default(value=""))) %}
+    {%- if text_is_original %}
+    {%- set orig_text = verse.text | default(value="") %}
+    {%- set source_text = display_text %}
+    {%- else %}
+    {%- set orig_text = verse.original | default(value=verse.he | default(value="")) %}
+    {%- set source_text = orig_text %}
+    {%- endif %}
+    {%- set has_translation = verse.i18n and verse.i18n[lang] %}
+    {#- The reading line is a translation of the original either when the page
        language has one, or when the book's own text is itself a translation. #}
-    {% set shows_translation = has_translation or not text_is_original %}
-    {# Scripture citations in the canon books, linked to the cited verse
+    {%- set shows_translation = has_translation or not text_is_original %}
+    {#- Scripture citations in the canon books, linked to the cited verse
        of the Wheel of Heaven translation (data/canon_citations/). #}
-    {% set cite_links = false %}
-    {% set cite_marks = false %}
-    {% set cite_part_marks = false %}
-    {% set cite_marks_fr = false %}
-    {% if citations and verse.refId %}
-        {% set verse_cites = citations | get(key=verse.refId, default="") %}
-        {% if verse_cites %}
-            {% set lang_cites = verse_cites | get(key=lang, default=false) %}
-            {% set fr_cites = verse_cites | get(key="fr", default=false) %}
-            {# Marks kept as metadata come as {marks: [...]}; older books
+    {%- set cite_links = false %}
+    {%- set cite_marks = false %}
+    {%- set cite_part_marks = false %}
+    {%- set cite_marks_fr = false %}
+    {%- if citations and verse.refId %}
+        {%- set verse_cites = citations | get(key=verse.refId, default="") %}
+        {%- if verse_cites %}
+            {%- set lang_cites = verse_cites | get(key=lang, default=false) %}
+            {%- set fr_cites = verse_cites | get(key="fr", default=false) %}
+            {#- Marks kept as metadata come as {marks: [...]}; older books
                still link the printed parenthetical ([[raw, href, title]]). #}
-            {% if lang_cites is object %}
-                {% set cite_marks = lang_cites.marks %}
-                {% set cite_part_marks = lang_cites.part_marks | default(value=false) %}
-            {% else %}{% set cite_links = lang_cites %}{% endif %}
-            {% if fr_cites is object %}{% set cite_marks_fr = fr_cites.marks %}{% endif %}
-        {% endif %}
-    {% endif %}
-    {% set preserve_lines = verse.preserveLineBreaks | default(value=false) %}
-    {% set alignment = verse.alignment[lang] | default(value=false) %}
-    {% set has_cuneiform = verse.cuneiform | default(value="") | trim != "" %}
-    {% set has_hebrew_pair = verse.he | default(value="") | trim != "" and verse.translit | default(value="") | trim != "" %}
-    {# CJK scripts have no space-delimited word boundaries, so the word-pair
+            {%- if lang_cites is object %}
+                {%- set cite_marks = lang_cites.marks %}
+                {%- set cite_part_marks = lang_cites.part_marks | default(value=false) %}
+            {%- else %}{% set cite_links = lang_cites %}{% endif %}
+            {%- if fr_cites is object %}{% set cite_marks_fr = fr_cites.marks %}{% endif %}
+        {%- endif %}
+    {%- endif %}
+    {%- set preserve_lines = verse.preserveLineBreaks | default(value=false) %}
+    {%- set alignment = verse.alignment[lang] | default(value=false) %}
+    {%- set has_cuneiform = verse.cuneiform | default(value="") | trim != "" %}
+    {%- set has_hebrew_pair = verse.he | default(value="") | trim != "" and verse.translit | default(value="") | trim != "" %}
+    {#- CJK scripts have no space-delimited word boundaries, so the word-pair
        alignment used for Greek/Arabic/Hebrew doesn't apply — render the whole
        original line with any transliteration beneath it instead. #}
-    {% set is_cjk = original_lang == "ja" or original_lang == "zh" or original_lang == "zh-Hant" or original_lang == "ko" %}
-    {% set has_cjk_pair = is_cjk and orig_text | trim != "" %}
-    {% set has_text_translit_pair = not is_cjk and orig_text | trim != "" and verse.translit | default(value="") | trim != "" %}
-    {% set cuneiform_confidence = verse.cuneiform_confidence | default(value="") %}
-    {# The line's own language. Books that mix witnesses (1 Enoch: Aramaic,
+    {%- set is_cjk = original_lang == "ja" or original_lang == "zh" or original_lang == "zh-Hant" or original_lang == "ko" %}
+    {%- set has_cjk_pair = is_cjk and orig_text | trim != "" %}
+    {%- set has_text_translit_pair = not is_cjk and orig_text | trim != "" and verse.translit | default(value="") | trim != "" %}
+    {%- set cuneiform_confidence = verse.cuneiform_confidence | default(value="") %}
+    {#- The line's own language. Books that mix witnesses (1 Enoch: Aramaic,
        Greek, Ge'ez; Jubilees: Hebrew, Ge'ez, Greek; Daniel: Hebrew, Aramaic)
        tag each verse with `text_lang`; everything else falls back to the
        book's language. Direction follows the line, so a Greek line in an
        Aramaic book reads left to right and a Hebrew line right to left. #}
-    {% set line_lang = verse.text_lang | default(value=original_lang) %}
-    {% set line_rtl = line_lang in ["he", "hbo", "arc", "ar", "ara", "arb", "fa", "fas", "syr", "sam", "ave"] %}
-    {# Paragraph kind — see docs.wheelofheaven.world Audio Play Cue Sheets.
+    {%- set line_lang = verse.text_lang | default(value=original_lang) %}
+    {%- set line_rtl = line_lang in ["he", "hbo", "arc", "ar", "ara", "arb", "fa", "fas", "syr", "sam", "ave"] %}
+    {#- Paragraph kind — see docs.wheelofheaven.world Audio Play Cue Sheets.
        Absent means "body" (default verse). "title" renders as a heading;
        "continuation" joins the preceding reference unit into one reading
        paragraph. The book template groups these units while retaining
        their individual anchors. Interlinear mode keeps separate rows. #}
-    {% set kind = verse.kindByLang[lang] | default(value=verse.kind | default(value="body")) %}
-    {# Use the `get` filter (not bracket-indexing) so speaker keys with
+    {%- set kind = verse.kindByLang[lang] | default(value=verse.kind | default(value="body")) %}
+    {#- Use the `get` filter (not bracket-indexing) so speaker keys with
        non-ASCII characters — e.g. "Raël" — resolve. Tera's map[key] access
        silently misses on Unicode keys, which is why only ASCII speakers like
        "Yahweh" were getting a portrait. #}
-    {% set speaker_id = "" %}
-    {% if portrait_registry and verse.speaker and portrait_registry.speakerAliases %}
-    {% set speaker_id = portrait_registry.speakerAliases | get(key=verse.speaker, default="") %}
-    {% endif %}
-    {% set speaker_portrait = false %}
-    {% if speaker_id and portrait_registry.portraits and portrait_registry.portraits[speaker_id] %}
-    {% set speaker_portrait = portrait_registry.portraits[speaker_id] %}
-    {% endif %}
-    {% if verse.headingBefore %}
+    {%- set speaker_id = "" %}
+    {%- if portrait_registry and verse.speaker and portrait_registry.speakerAliases %}
+    {%- set speaker_id = portrait_registry.speakerAliases | get(key=verse.speaker, default="") %}
+    {%- endif %}
+    {%- set speaker_portrait = false %}
+    {%- if speaker_id and portrait_registry.portraits and portrait_registry.portraits[speaker_id] %}
+    {%- set speaker_portrait = portrait_registry.portraits[speaker_id] %}
+    {%- endif %}
+    {%- if verse.headingBefore %}
     <h3 class="library-book__subheading" id="{{ pid }}-heading">{% if verse.headingBefore.i18n[lang] %}{{ verse.headingBefore.i18n[lang] }}{% else %}{{ verse.headingBefore.text }}{% endif %}</h3>
-    {% endif %}
+    {%- endif %}
     <div class="library-book__paragraph library-book__paragraph--{{ kind }}{% if has_notes %} library-book__paragraph--has-commentary{% endif %}"
          id="{{ pid }}"
          data-ref-id="{{ verse.refId | default(value='') }}"
@@ -412,63 +412,19 @@
                 {% if verse.rasm %}
                 <span class="library-book__para-rasm" lang="{{ line_lang }}"{% if line_rtl %} dir="rtl"{% endif %}><span class="library-book__para-rasm-label" dir="ltr">Manuscript{% if verse.witness_label %}: {{ verse.witness_label }}{% elif verse.witness_primary %}: {{ verse.witness_primary }}{% endif %}</span>{{ verse.rasm | replace(from=" | ", to=" ") }}</span>
                 {% endif %}
-                {% if has_cuneiform %}
-                {# Per-script tokenization for interlinear word-pair alignment.
-                   Ugaritic uses the alphabetic-cuneiform word divider 𐎟
-                   (U+1039F) and the KTU dot separator " . " in translit —
-                   neither matches the Sumero-Akkadian space convention.
-                   Strip the KTU dot from translit and split cuneiform on
-                   the word divider so the token counts align 1:1. #}
-                {% if original_lang == "uga" %}
-                {% set cun_tokens = verse.cuneiform | split(pat="𐎟") %}
-                {% set translit_tokens = source_text | replace(from=" . ", to=" ") | split(pat=" ") %}
-                {% else %}
-                {% set cun_tokens = verse.cuneiform | split(pat=" ") %}
-                {% set translit_tokens = source_text | split(pat=" ") %}
-                {% endif %}
-                <span class="library-book__interlinear-row">
-                    {% for cun_token in cun_tokens %}
-                    <span class="library-book__interlinear-word">
-                        <span class="library-book__interlinear-cun" lang="{% if original_lang == 'uga' %}uga-Ugar{% else %}{{ original_lang }}-Xsux{% endif %}" aria-hidden="{% if cun_token %}false{% else %}true{% endif %}">{{ cun_token | default(value="") }}</span>
-                        <span class="library-book__interlinear-translit">{{ translit_tokens[loop.index0] | default(value="") }}</span>
-                    </span>
-                    {% endfor %}
-                    {% if cuneiform_confidence == "partial" %}<span class="library-book__cuneiform-badge library-book__cuneiform-badge--partial" role="button" tabindex="0" aria-label="Partial cuneiform back-rendering">◑<span class="library-book__cuneiform-badge__tooltip" role="tooltip" aria-hidden="true"><span class="library-book__cuneiform-badge__tooltip-title">Partial back-rendering</span><span class="library-book__cuneiform-badge__tooltip-body">The source transliteration carries editorial restorations, damaged-sign markers, or uncertain readings the OGSL mapper could not fully resolve. The cuneiform shown is rendered for everything the mapper could map — treat as a reading aid, not an attested tablet score.</span></span></span>{% elif cuneiform_confidence == "low" %}<span class="library-book__cuneiform-badge library-book__cuneiform-badge--low" role="button" tabindex="0" aria-label="Low-confidence cuneiform back-rendering">◔<span class="library-book__cuneiform-badge__tooltip" role="tooltip" aria-hidden="true"><span class="library-book__cuneiform-badge__tooltip-title">Low-confidence back-rendering</span><span class="library-book__cuneiform-badge__tooltip-body">Most of this line is broken or unmappable in the source transliteration. The cuneiform shown is a fragmentary reconstruction; the underlying tablet is too damaged for a confident reading.</span></span></span>{% endif %}
-                </span>
-                {% elif has_hebrew_pair %}
-                {# Hebrew + transliteration word-pair (Shi'ur Qomah and other
-                   Hebrew-with-translit books). Hebrew script on top (RTL),
-                   SBL/academic transliteration beneath. Word boundary is the
-                   space character in both fields. #}
-                {% set heb_tokens = verse.he | split(pat=" ") %}
-                {% set translit_tokens = verse.translit | split(pat=" ") %}
-                <span class="library-book__interlinear-row">
-                    {% for heb_token in heb_tokens %}
-                    <span class="library-book__interlinear-word">
-                        <span class="library-book__interlinear-cun" lang="he" dir="rtl">{{ heb_token }}</span>
-                        <span class="library-book__interlinear-translit" dir="ltr">{{ translit_tokens[loop.index0] | default(value="") }}</span>
-                    </span>
-                    {% endfor %}
-                </span>
-                {% elif has_text_translit_pair %}
-                {# Generic text + transliteration word-pair. Covers Greek (NT —
-                   Matthew, Mark, Luke, Acts, Revelation), Aramaic (Book of
-                   Enoch DSS fragments), Ge'ez (Book of Enoch Ethiopic), and
-                   any future text+translit corpus. Original script on top,
-                   scholarly transliteration beneath. Word boundary is the
-                   space character in both fields. Direction and language come
-                   from the line (`line_lang`/`line_rtl`): the container's
-                   dir="rtl" makes the row itself run right to left, so a
-                   Hebrew verse's first word sits at the right edge. #}
-                {% set txt_tokens = orig_text | split(pat=" ") %}
-                {% set translit_tokens = verse.translit | split(pat=" ") %}
-                <span class="library-book__interlinear-row">
-                    {% for txt_token in txt_tokens %}
-                    <span class="library-book__interlinear-word">
-                        <span class="library-book__interlinear-cun" lang="{{ line_lang }}"{% if line_rtl %} dir="rtl"{% endif %}>{{ txt_token }}</span>
-                        <span class="library-book__interlinear-translit" dir="ltr">{{ translit_tokens[loop.index0] | default(value="") }}</span>
-                    </span>
-                    {% endfor %}
+                {# Word pairs (original above, transliteration beneath) go out as two
+                   whole lines and are split into columns in the browser when the
+                   interlinear view is first shown (splitInterlinear in
+                   library-book.html). Word by word they made Genesis 12 MB and
+                   53,000 elements that most readers never see.
+                   Words are divided at the space; Ugaritic (data-pairs="uga")
+                   at the word divider 𐎟 and, in the transliteration, at " . ". #}
+                {% if has_cuneiform or has_hebrew_pair or has_text_translit_pair %}
+                {% if has_cuneiform %}{% set pair_top = verse.cuneiform %}{% set pair_below = source_text %}{% if original_lang == "uga" %}{% set pair_lang = "uga-Ugar" %}{% else %}{% set pair_lang = original_lang ~ "-Xsux" %}{% endif %}
+                {% elif has_hebrew_pair %}{% set pair_top = verse.he %}{% set pair_below = verse.translit %}{% set pair_lang = "he" %}
+                {% else %}{% set pair_top = orig_text %}{% set pair_below = verse.translit %}{% set pair_lang = line_lang %}{% endif %}
+                <span class="library-book__interlinear-row" data-pairs="{% if has_cuneiform and original_lang == 'uga' %}uga{% endif %}"><span class="library-book__interlinear-cun" lang="{{ pair_lang }}"{% if not has_cuneiform %}{% if has_hebrew_pair or line_rtl %} dir="rtl"{% endif %}{% endif %}>{{ pair_top }}</span> <span class="library-book__interlinear-translit"{% if not has_cuneiform %} dir="ltr"{% endif %}>{{ pair_below }}</span>
+                    {% if has_cuneiform %}{% if cuneiform_confidence == "partial" %}<span class="library-book__cuneiform-badge library-book__cuneiform-badge--partial" role="button" tabindex="0" aria-label="Partial cuneiform back-rendering">◑<span class="library-book__cuneiform-badge__tooltip" role="tooltip" aria-hidden="true"><span class="library-book__cuneiform-badge__tooltip-title">Partial back-rendering</span><span class="library-book__cuneiform-badge__tooltip-body">The source transliteration carries editorial restorations, damaged-sign markers, or uncertain readings the OGSL mapper could not fully resolve. The cuneiform shown is rendered for everything the mapper could map — treat as a reading aid, not an attested tablet score.</span></span></span>{% elif cuneiform_confidence == "low" %}<span class="library-book__cuneiform-badge library-book__cuneiform-badge--low" role="button" tabindex="0" aria-label="Low-confidence cuneiform back-rendering">◔<span class="library-book__cuneiform-badge__tooltip" role="tooltip" aria-hidden="true"><span class="library-book__cuneiform-badge__tooltip-title">Low-confidence back-rendering</span><span class="library-book__cuneiform-badge__tooltip-body">Most of this line is broken or unmappable in the source transliteration. The cuneiform shown is a fragmentary reconstruction; the underlying tablet is too damaged for a confident reading.</span></span></span>{% endif %}{% endif %}
                 </span>
                 {% elif has_cjk_pair %}
                 {# CJK (Japanese, etc.): render the whole original line with the
@@ -485,42 +441,9 @@
             </div>
             {% endif %}
         </div>
-        <div class="library-book__para-actions">
-            {# Play from here — only revealed once listen-button.js confirms a
-               prerecorded audio play exists for this book + language (CSS keyed
-               on body.woh-audio-available). Starts/seeks the player to this
-               paragraph. #}
-            <button class="library-book__para-listen-btn" onclick="event.stopPropagation(); listenFromParagraph('{{ pid }}')" title="Play from here" aria-label="Play the audio from this paragraph">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7z"></path>
-                </svg>
-            </button>
-            <button class="library-book__share-btn" onclick="event.stopPropagation(); shareParagraph('{{ pid }}')" title="Share this paragraph" aria-label="Share this paragraph">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
-                    <polyline points="16,6 12,2 8,6"></polyline>
-                    <line x1="12" y1="2" x2="12" y2="15"></line>
-                </svg>
-            </button>
-            {% if has_notes %}
-            {# Notes — opens the official WoH commentary (and any community
-               notes) for this paragraph. Secondary trigger: it only shows
-               once the paragraph is selected. The primary, always-visible
-               trigger is the bracketed `.library-book__commentary-link`
-               marker at the end of the translated line. #}
-            <button class="library-book__para-commentary-btn" onclick="event.stopPropagation(); toggleCommentary('{{ pid }}', this)" title="Open notes" aria-label="Open notes for verse {{ verse.n }}" aria-expanded="false">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-            </button>
-            {% endif %}
-            <button class="library-book__para-close-btn" onclick="event.stopPropagation(); deselectParagraph()" title="Close" aria-label="Close paragraph actions">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
-        </div>
+        {# Filled from #library-para-actions when the paragraph is selected
+           (fillParagraphActions in library-book.html). #}
+        <div class="library-book__para-actions"{% if has_notes %} data-notes="{{ verse.n }}"{% endif %}></div>
         {% if has_notes %}
         <div class="library-book__commentary-popover"
              id="commentary-{{ pid }}"

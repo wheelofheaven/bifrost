@@ -202,6 +202,7 @@ const LibraryReader = (function() {
     function setViewMode(mode, save = true) {
         if (mode === 'original' || mode === 'side-by-side') mode = 'interlinear';
 
+        if (mode === 'interlinear') window.splitInterlinear?.();
         const root = document.querySelector('.library-book');
         if (root) {
             root.classList.toggle('library-book--interlinear', mode === 'interlinear');
@@ -275,6 +276,9 @@ const LibraryReader = (function() {
     function handleKeyboard(e) {
         // Ignore if in input field
         if (e.target.matches('input, textarea, select')) return;
+        // Cmd+P prints, Cmd+S saves
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (document.querySelector('.keyboard-shortcuts-modal--open, .search-modal--active')) return;
 
         switch (e.key) {
             case 'j': // Next paragraph
@@ -296,17 +300,8 @@ const LibraryReader = (function() {
             case 's': // Backward-compat alias from the old split shortcut
                 toggleInterlinear();
                 break;
-            case '/': // Focus search
-                e.preventDefault();
-                focusSearch();
-                break;
             case 'Escape':
                 closeAllPanels();
-                break;
-            case '?': // Show keyboard shortcuts
-                if (e.shiftKey) {
-                    showKeyboardShortcuts();
-                }
                 break;
         }
     }
@@ -357,6 +352,7 @@ const LibraryReader = (function() {
         const para = paragraphFor(paragraphId);
         if (para) paragraphId = para.id;
         if (para) {
+            window.fillParagraphActions?.(para);
             para.classList.add('library-book__paragraph--selected');
 
             // Update URL
@@ -621,21 +617,9 @@ const LibraryReader = (function() {
      * Toggle bookmark for current paragraph
      */
     function toggleCurrentBookmark() {
-        if (!window.LibraryStorage) return;
-
-        const selected = document.querySelector('.library-book__paragraph--selected');
-        if (!selected) return;
-
-        const refId = getCurrentRef();
-        if (window.LibraryStorage.isBookmarked(state.bookSlug, refId)) {
-            window.LibraryStorage.removeBookmark(state.bookSlug, refId);
-            selected.classList.remove('library-book__paragraph--bookmarked');
-            showToast('Bookmark removed');
-        } else {
-            window.LibraryStorage.addBookmark(state.bookSlug, refId);
-            selected.classList.add('library-book__paragraph--bookmarked');
-            showToast('Bookmark added');
-        }
+        // The button of the selected paragraph does it all: the passage text
+        // goes with the bookmark, the mark in the text and the list follow.
+        document.querySelector('.library-book__paragraph--selected .study-tools__btn--bookmark')?.click();
     }
 
     /**
@@ -648,25 +632,9 @@ const LibraryReader = (function() {
     }
 
     /**
-     * Focus search input
-     */
-    function focusSearch() {
-        const search = document.getElementById('library-search') ||
-                       document.getElementById('book-search');
-        if (search) {
-            search.focus();
-        }
-    }
-
-    /**
      * Close all open panels
      */
     function closeAllPanels() {
-        // Close settings panel
-        if (elements.settingsPanel) {
-            elements.settingsPanel.classList.add('hidden');
-        }
-
         // Deselect paragraph
         elements.paragraphs.forEach(p => p.classList.remove('library-book__paragraph--selected'));
     }
@@ -678,38 +646,6 @@ const LibraryReader = (function() {
         if (elements.settingsPanel) {
             elements.settingsPanel.classList.toggle('hidden');
         }
-    }
-
-    /**
-     * Show keyboard shortcuts modal
-     */
-    function showKeyboardShortcuts() {
-        const modal = document.createElement('div');
-        modal.className = 'library-reader__shortcuts-modal';
-        modal.innerHTML = `
-            <div class="library-reader__shortcuts-content">
-                <h3>Keyboard Shortcuts</h3>
-                <ul>
-                    <li><kbd>j</kbd> / <kbd>k</kbd> - Next / Previous paragraph</li>
-                    <li><kbd>n</kbd> / <kbd>p</kbd> - Next / Previous chapter</li>
-                    <li><kbd>b</kbd> - Toggle bookmark</li>
-                    <li><kbd>o</kbd> - Toggle original text</li>
-                    <li><kbd>s</kbd> - Toggle side-by-side view</li>
-                    <li><kbd>/</kbd> - Focus search</li>
-                    <li><kbd>Esc</kbd> - Close panels</li>
-                    <li><kbd>?</kbd> - Show this help</li>
-                </ul>
-                <button class="library-reader__shortcuts-close">Close</button>
-            </div>
-        `;
-
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal || e.target.matches('.library-reader__shortcuts-close')) {
-                modal.remove();
-            }
-        });
-
-        document.body.appendChild(modal);
     }
 
     /**

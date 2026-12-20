@@ -742,6 +742,8 @@
             const anyModalOpen = document.querySelector('.search-modal--active, .keyboard-shortcuts-modal--open');
 
             if (e.key === 'b' && !e.shiftKey && !anyModalOpen) {
+                // In a book, b belongs to the selected passage (library-reader.js)
+                if (document.querySelector('.library-book__paragraph--selected')) return;
                 // Toggle bookmark for current page
                 const bookmarkBtn = document.querySelector('[data-bookmark]');
                 if (bookmarkBtn) {
