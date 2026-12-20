@@ -12,6 +12,9 @@
 (function () {
     'use strict';
 
+    // Translated on the book pages (library-labels.js); English elsewhere.
+    const L = (text, n) => (window.wohLabel ? window.wohLabel(text, n) : text.replace('{n}', n));
+
     const API = (document.documentElement.dataset.wohApi || 'https://api.wheelofheaven.world').replace(/\/$/, '');
     const cache = new Map();
 
@@ -191,7 +194,7 @@
             const page = doc.pages[p] || { titles: {}, section: 'page' };
             const translated = page.titles[l];
             const href = translated && l !== 'en' ? `/${l}${p}` : p;
-            return `<a class="passage-connections__page" href="${href}"><span class="passage-connections__kind">${esc(SECTION_LABELS[page.section] || page.section)}</span>${esc(translated || page.titles.en || p)}</a>`;
+            return `<a class="passage-connections__page" href="${href}"><span class="passage-connections__kind">${esc(L(SECTION_LABELS[page.section] || page.section))}</span>${esc(translated || page.titles.en || p)}</a>`;
         };
         const groups = {};
         entries.forEach(e => (groups[e.k] = groups[e.k] || []).push(e));
@@ -199,19 +202,19 @@
             const items = groups[k].map(e => {
                 if (k === 'parallel') {
                     const status = e.status === 'reviewed'
-                        ? (e.reviewed ? `<span class="passage-connections__status">Reviewed ${esc(e.reviewed)}</span>` : '')
-                        : '<span class="passage-connections__status">Proposed, not yet reviewed</span>';
+                        ? (e.reviewed ? `<span class="passage-connections__status">${esc(L('Reviewed {n}', e.reviewed))}</span>` : '')
+                        : `<span class="passage-connections__status">${L('Proposed, not yet reviewed')}</span>`;
                     return `<li class="passage-connections__parallel">
-                        <div class="passage-connections__parallel-head"><span class="passage-connections__kind">${esc(PARALLEL_TYPES[e.type] || e.type)}</span>${status}</div>
+                        <div class="passage-connections__parallel-head"><span class="passage-connections__kind">${esc(L(PARALLEL_TYPES[e.type] || e.type))}</span>${status}</div>
                         <div class="passage-connections__parallel-title">${esc(e.title || '')}</div>
                         ${e.summary ? `<div class="passage-connections__text">${md(e.summary)}</div>` : ''}
-                        ${e.differences ? `<div class="passage-connections__text passage-connections__text--differences"><strong>Differences.</strong> ${esc(e.differences)}</div>` : ''}
+                        ${e.differences ? `<div class="passage-connections__text passage-connections__text--differences"><strong>${L('Differences.')}</strong> ${esc(e.differences)}</div>` : ''}
                         <div class="passage-connections__refs">${(e.refs || []).map(refLink).join('')}</div>
                     </li>`;
                 }
                 return `<li>${e.p ? pageLink(e.p) : refLink(e.r)}</li>`;
             }).join('');
-            return `<section class="passage-connections__group"><h3 class="passage-connections__heading">${KIND_HEADINGS[k]} <span class="passage-connections__count">${groups[k].length}</span></h3><ul class="passage-connections__list">${items}</ul></section>`;
+            return `<section class="passage-connections__group"><h3 class="passage-connections__heading">${L(KIND_HEADINGS[k])} <span class="passage-connections__count">${groups[k].length}</span></h3><ul class="passage-connections__list">${items}</ul></section>`;
         }).join('');
     }
 

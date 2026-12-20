@@ -9,16 +9,16 @@
    monolingual; chrome strings come from the existing `resources*`
    i18n keys in config.toml.
 
-   Each row is a <details> collapsed by default. The closed state
-   mirrors the library wiki-card list-row layout: borderless title +
-   chip on the left, code/medium chip on the right, byline meta below,
-   bottom hairline divider, hover-indent. Expanded body reveals full
-   description, topics, cited_by, and external-link button. #}
+   Each row is a <details>, closed: title and byline, how often it is
+   cited and what kind of work it is. With 860 of them the page was
+   3.5 MB, nearly all of it inside rows nobody opened, so the body is
+   empty here; static/js/sources-index.js fetches the source's own page
+   when a row is opened and shows its text and "Cited by" list. #}
 
 {% block content %}
 {% set data = load_data(path="data/sources.json") %}
 
-<div class="sources">
+<div class="sources" data-open-label="{{ trans(key='sourcesOpen', lang=detected_lang) }}">
     <div class="sources__container">
         <header class="sources__header">
             <div class="sources__header-left">
@@ -28,7 +28,7 @@
                     <span id="sources-visible-count">{{ data.total }}</span>
                     {{ trans(key="resourcesItems", lang=detected_lang) }}
                     {% if data.total_cites and data.total_cites > 0 %}
-                    · {{ data.total_cites }} inline cite{% if data.total_cites != 1 %}s{% endif %}
+                    · {{ trans(key="sourcesCites", lang=detected_lang) | replace(from="{count}", to=data.total_cites ~ "") }}
                     {% endif %}
                 </p>
             </div>
@@ -57,106 +57,38 @@
                 <option value="">{{ trans(key="resourcesAllMediums", lang=detected_lang) }}</option>
                 {% for medium, count in data.media_counts %}
                 {% if medium and medium != "unknown" %}
-                <option value="{{ medium }}">{{ medium | replace(from="-", to=" ") | capitalize }} ({{ count }})</option>
+                <option value="{{ medium }}">{{ trans(key="sourcesMedium-" ~ medium, lang=detected_lang) }} ({{ count }})</option>
                 {% endif %}
                 {% endfor %}
+            </select>
+
+            <select class="sources__filter" id="sources-sort" aria-label="{{ trans(key='sourcesSort', lang=detected_lang) }}">
+                <option value="">{{ trans(key="resourcesSortAZ", lang=detected_lang) }}</option>
+                <option value="cited">{{ trans(key="sourcesSortCited", lang=detected_lang) }}</option>
+                <option value="newest">{{ trans(key="sourcesSortNewest", lang=detected_lang) }}</option>
+                <option value="oldest">{{ trans(key="sourcesSortOldest", lang=detected_lang) }}</option>
             </select>
 
             <button type="button"
                     class="sources__cited-toggle"
                     id="sources-cited-only"
-                    aria-pressed="false"
-                    title="Show only sources cited elsewhere in the corpus">
+                    aria-pressed="false">
                 <svg class="sources__cited-toggle-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
                 </svg>
-                <span class="sources__cited-toggle-label">Only cited in corpus</span>
+                <span class="sources__cited-toggle-label">{{ trans(key="sourcesOnlyCited", lang=detected_lang) }}</span>
             </button>
         </div>
 
         <ul class="sources__list" id="sources-list">
             {% for src in data.sources %}
-            {% set source_url = get_url(path="sources/" ~ src.id, lang=detected_lang, trailing_slash=true) %}
-            <li class="source-card"
-                data-title="{{ src.title | lower }}"
-                data-author="{{ src.authored_by | join(sep=' ') | lower }}"
-                data-medium="{{ src.medium }}"
-                data-cited="{{ src.cite_count > 0 }}">
+            <li class="source-card"{% if src.medium %} data-medium="{{ src.medium }}"{% endif %}{% if src.cite_count > 0 %} data-cited="{{ src.cite_count }}"{% endif %}>
                 <details class="source-card__details">
                     <summary class="source-card__summary">
-                        <div class="source-card__header">
-                            <h2 class="source-card__title">
-                                <a href="{{ source_url | escape_xml | safe }}" class="source-card__title-link">{{ src.title }}</a>
-                            </h2>
-                            <div class="source-card__chips">
-                                {% if src.cite_count > 0 %}
-                                <span class="source-card__cite-badge" title="Cited in {{ src.cite_count }} corpus page{% if src.cite_count != 1 %}s{% endif %}">{{ src.cite_count }}×</span>
-                                {% endif %}
-                                {% if src.medium %}
-                                <span class="source-card__category">{{ src.medium | replace(from="-", to=" ") }}</span>
-                                {% endif %}
-                            </div>
-                        </div>
-
-                        <div class="source-card__meta">
-                            <span class="source-card__date">
-                                {% if src.authored_by and src.authored_by | length > 0 %}{{ src.authored_by | join(sep=", ") }}{% endif %}{% if src.authored_by and src.authored_by | length > 0 and src.publish_date %} · {% endif %}{% if src.publish_date %}{{ src.publish_date }}{% endif %}
-                            </span>
-                            <span class="source-card__chevron-wrap" aria-hidden="true">
-                                <svg class="source-card__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="6 9 12 15 18 9"></polyline>
-                                </svg>
-                            </span>
-                        </div>
+                        <h2 class="source-card__title"><a href="{{ get_url(path="sources/" ~ src.id, lang=detected_lang, trailing_slash=true) | escape_xml | safe }}" class="source-card__title-link">{{ src.title }}</a></h2>
+                        <span class="source-card__date">{{ src.authored_by | join(sep=", ") }}{% if src.authored_by and src.publish_date %} · {% endif %}<span>{{ src.publish_date }}</span></span>
+                        <span class="source-card__category">{% if src.cite_count > 0 %}<span class="source-card__cite-badge">{{ src.cite_count }}×</span> {% endif %}{% if src.medium %}{{ trans(key="sourcesMedium-" ~ src.medium, lang=detected_lang) }}{% endif %}</span>
                     </summary>
-
-                    <div class="source-card__body">
-                        {% if src.description %}
-                        <p class="source-card__description">{{ src.description | striptags | truncate(length=600) }}</p>
-                        {% endif %}
-
-                        {% if src.topics and src.topics | length > 0 %}
-                        <div class="source-card__topics">
-                            {% for topic in src.topics %}
-                            <span class="source-card__topic">{{ topic }}</span>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-
-                        {% if src.cited_by and src.cited_by | length > 0 %}
-                        <div class="source-card__cites">
-                            <h3 class="source-card__cites-title">Cited in</h3>
-                            <ul class="source-card__cites-list">
-                                {% for cite in src.cited_by %}
-                                <li>
-                                    {# cite.path is a raw EN path from
-                                       data/sources.json (e.g. "/timeline/
-                                       preamble"); strip leading slash and
-                                       route via get_url so cited-by links
-                                       land in the current language. #}
-                                    {% set cite_path = cite.path | trim_start_matches(pat="/") %}
-                                    <a href="{{ i18n_url::content(path=cite_path, lang=detected_lang) | safe }}">{{ cite.title }}</a>
-                                    <span class="source-card__cite-section">{{ cite.section }}</span>
-                                </li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                        {% endif %}
-
-                        {% if src.follow_url %}
-                        <a class="source-card__visit"
-                           href="{{ src.follow_url | safe }}"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            {{ trans(key="resourcesVisitSource", lang=detected_lang) }}
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                <polyline points="15 3 21 3 21 9"></polyline>
-                                <line x1="10" y1="14" x2="21" y2="3"></line>
-                            </svg>
-                        </a>
-                        {% endif %}
-                    </div>
                 </details>
             </li>
             {% endfor %}
@@ -181,57 +113,5 @@
 </div>
 
 <script src="{{ get_url(path='js/section-filter.js', cachebust=true) | safe }}"></script>
-<script>
-// Client-side search + filter: a plain linear scan over the cards.
-document.addEventListener("DOMContentLoaded", function () {
-    const searchInput = document.getElementById("sources-search");
-    const mediumFilter = document.getElementById("sources-medium-filter");
-    const citedToggle = document.getElementById("sources-cited-only");
-    const list = document.getElementById("sources-list");
-    const noResults = document.getElementById("sources-no-results");
-    const visibleCount = document.getElementById("sources-visible-count");
-    if (!list) return;
-
-    const cards = Array.from(list.querySelectorAll(".source-card"));
-
-    function applyFilters() {
-        const medium = mediumFilter?.value || "";
-        const citedOnly = citedToggle?.getAttribute("aria-pressed") === "true";
-        let visible = 0;
-
-        for (const card of cards) {
-            const title = card.dataset.title || "";
-            const author = card.dataset.author || "";
-            const cardMedium = card.dataset.medium || "";
-            const cited = card.dataset.cited === "true";
-
-            const matchesTerm = !field || field.matches(title, author);
-            const matchesMedium = !medium || cardMedium === medium;
-            const matchesCited = !citedOnly || cited;
-
-            if (matchesTerm && matchesMedium && matchesCited) {
-                card.removeAttribute("hidden");
-                visible++;
-            } else {
-                card.setAttribute("hidden", "");
-            }
-        }
-
-        if (visibleCount) visibleCount.textContent = visible;
-        if (noResults) noResults.classList.toggle("hidden", visible > 0);
-    }
-
-    const field = searchInput && window.wohFilter(searchInput, {
-        root: document.querySelector(".sources"),
-        onChange: applyFilters,
-    });
-    mediumFilter?.addEventListener("change", applyFilters);
-    citedToggle?.addEventListener("click", function () {
-        const pressed = citedToggle.getAttribute("aria-pressed") === "true";
-        citedToggle.setAttribute("aria-pressed", pressed ? "false" : "true");
-        applyFilters();
-    });
-    if (field) field.start();
-});
-</script>
+<script src="{{ get_url(path='js/sources-index.js', cachebust=true) | safe }}"></script>
 {% endblock content %}

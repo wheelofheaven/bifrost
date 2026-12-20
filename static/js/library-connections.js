@@ -13,6 +13,8 @@
 (function () {
     'use strict';
 
+    const L = window.wohLabel; // library-labels.js
+
     const LINK_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
     const NODES_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="6" r="2.5"></circle><circle cx="12" cy="18" r="2.5"></circle><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"></path></svg>';
 
@@ -44,8 +46,8 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'library-book__para-link-btn';
-            btn.title = 'Copy link to this passage';
-            btn.setAttribute('aria-label', 'Copy link to this passage');
+            btn.title = L('Copy link to this passage');
+            btn.setAttribute('aria-label', L('Copy link to this passage'));
             btn.innerHTML = LINK_ICON;
             btn.addEventListener('click', e => {
                 e.stopPropagation();
@@ -68,8 +70,8 @@
                 const marker = document.createElement('button');
                 marker.type = 'button';
                 marker.className = 'library-book__connections-link';
-                marker.title = `${entries.length} connection${entries.length === 1 ? '' : 's'}`;
-                marker.setAttribute('aria-label', `Open ${entries.length} connection${entries.length === 1 ? '' : 's'} for ${p.dataset.passageRef}`);
+                marker.title = L('Connections: {n}', entries.length);
+                marker.setAttribute('aria-label', `${L('Connections: {n}', entries.length)} · ${p.dataset.passageRef}`);
                 marker.setAttribute('aria-haspopup', 'dialog');
                 marker.innerHTML = `${NODES_ICON}<span class="library-book__connections-count">${entries.length}</span>`;
                 marker.addEventListener('click', e => {
@@ -93,17 +95,17 @@
         panel.innerHTML = `
             <header class="passage-connections__header">
                 <div>
-                    <div class="passage-connections__title" id="passage-connections-title">Connections</div>
+                    <div class="passage-connections__title" id="passage-connections-title">${L('Connections')}</div>
                     <div class="passage-connections__ref-id"></div>
                 </div>
-                <button type="button" class="passage-connections__close" aria-label="Close connections">
+                <button type="button" class="passage-connections__close" aria-label="${L('Close connections')}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
                 </button>
             </header>
             <div class="passage-connections__body"></div>
             <footer class="passage-connections__footer">
-                <a class="passage-connections__open" href="#">Open passage page</a>
-                <button type="button" class="passage-connections__copy">Copy link</button>
+                <a class="passage-connections__open" href="#">${L('Open passage page')}</a>
+                <button type="button" class="passage-connections__copy">${L('Copy link')}</button>
             </footer>`;
         panel.querySelector('.passage-connections__close').addEventListener('click', close);
         panel.querySelector('.passage-connections__copy').addEventListener('click', () => {

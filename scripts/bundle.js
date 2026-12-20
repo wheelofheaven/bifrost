@@ -56,6 +56,8 @@ const bundles = {
     'cite-copy.js',
     // One shared note for the inline {% claim %} markers.
     'claim-notes.js',
+    // Footnotes and citations shown beside their markers.
+    'note-peek.js',
     'toc-compact.js',
     // The footer's rainbow strip as a WebGL aurora; builds nothing until
     // the footer nears the viewport.
@@ -67,7 +69,6 @@ const bundles = {
   ],
   // Lazy-loaded by search-loader.js on first focus/click/⌘+/ chord.
   'search.bundle.js': [
-    'vendor/fuse.min.js',
     'search.js',
   ],
   // Loaded by webmcp-loader.js only in agentic browsers (and readiness
@@ -81,6 +82,7 @@ const bundles = {
     'genesis-lens.js',
   ],
   'library.bundle.js': [
+    'library-labels.js',
     'library-storage.js',
     'library-reader.js',
     'library-search.js',

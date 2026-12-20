@@ -1,0 +1,38 @@
+{%- import "macros/search-index.html" as idx -%}
+{#- The data behind the site search, one file per language:
+    /search-index/ (English) and /<language>/search-index/.
+
+    Zola writes a single index for the whole site, because the languages here
+    are plain folders to it: a reader had to download all ten to search one.
+    This page walks the sections of its own language instead and prints JSON
+    (served as such by static/_headers), read by static/js/search.js:
+
+      { "lang": "de", "pages": [ null, { u, t, d, h, b }, … ] }
+
+      u  address            t  title           d  description
+      h  headings, [text, id] each             b  the opening of the text
+
+    Entries whose text does not live in the page body are added by hand:
+    the questions of the FAQ, and (English only, they are not translated)
+    the bibliography from data/sources.json. -#}
+{%- set site_lang = page.extra.site_lang | default(value="en") -%}
+{%- set base = "" -%}
+{%- if site_lang != "en" -%}{%- set_global base = site_lang ~ "/" -%}{%- endif -%}
+{"lang":{{ site_lang | json_encode | safe }},"pages":[null
+{%- set root = get_section(path=base ~ "_index.md") -%}
+{%- for p in root.pages -%}{{ idx::record(entry=p) }}{%- endfor -%}
+{%- for sub in root.subsections -%}
+{%- set folder = sub | replace(from="/_index.md", to="") -%}
+{%- if base != "" or folder not in ["de", "es", "fr", "he", "ja", "ko", "ru", "zh", "zh-Hant"] -%}
+{{ idx::walk(path=sub) }}
+{%- endif -%}
+{%- endfor -%}
+{%- if site_lang == "en" -%}
+{#- Not listed by the library: no section stands between the two. -#}
+{{ idx::walk(path="library/genesis-woh/lenses/_index.md") }}
+{%- set sources = load_data(path="data/sources.json", required=false) -%}
+{%- if sources -%}{%- for s in sources.sources %}
+,{"u":{{ "/sources/" ~ s.id ~ "/" | json_encode | safe }},"t":{{ s.title | json_encode | safe }},"d":{{ s.authored_by | join(sep=", ") | json_encode | safe }}{% if s.publish_date %},"y":{{ s.publish_date | json_encode | safe }}{% endif %}}
+{%- endfor -%}{%- endif -%}
+{%- endif %}
+]}

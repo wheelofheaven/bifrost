@@ -124,7 +124,7 @@ html:has(body.search-modal-open) {
 
         > .search-filters {
             grid-column: 2;
-            grid-row: 1 / span 80;
+            grid-row: 1 / span 400; // every result row, also after "Show more"
             align-self: start;
             position: sticky;
             top: 0;
@@ -335,6 +335,36 @@ html:has(body.search-modal-open) {
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+    }
+}
+
+// The passage somebody typed the address of, before everything else.
+.search-result--passage {
+    margin: 1rem 1.5rem 0.25rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--raised-line);
+    border-radius: 0.75rem;
+    background: var(--raised-press);
+
+    .search-result__body {
+        -webkit-line-clamp: 3;
+    }
+}
+
+.search-modal__more {
+    justify-self: center;
+    min-height: 2.5rem;
+    margin: 1rem 1.5rem 1.5rem;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--raised-line);
+    border-radius: 999px;
+    background: var(--raised-bg);
+    color: var(--color-text);
+    font: 500 0.875rem/1.2 var(--font-family-lead);
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--color-text-muted);
     }
 }
 

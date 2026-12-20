@@ -419,7 +419,7 @@ const LibraryReader = (function() {
      */
     function updateProgressDisplay() {
         if (elements.chapterProgress) {
-            elements.chapterProgress.textContent = `Chapter ${state.currentChapter}`;
+            elements.chapterProgress.textContent = window.wohLabel('Chapter {n}', state.currentChapter);
         }
 
         if (elements.paragraphProgress) {

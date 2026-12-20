@@ -260,12 +260,6 @@
         }
     }
 
-    &__header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 1rem;
-    }
 
     &__title {
         margin: 0;
@@ -290,12 +284,6 @@
         }
     }
 
-    &__chips {
-        display: inline-flex;
-        align-items: center;
-        gap: v.$spacing-xs;
-        flex-shrink: 0;
-    }
 
     // Code chip — same treatment as .wiki-card__category.
     &__category {
@@ -325,24 +313,6 @@
         font-variant-numeric: tabular-nums;
     }
 
-    &__meta {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        padding-top: 1rem;
-        position: relative;
-
-        &::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: var(--color-hairline-subtle);
-        }
-    }
 
     &__date {
         font-family: typo.$font-family-tech;
@@ -350,24 +320,6 @@
         color: var(--color-text-subtle);
     }
 
-    &__chevron-wrap {
-        display: inline-flex;
-        align-items: center;
-        color: var(--color-text-muted);
-        transition: color 0.2s ease;
-    }
-
-    &__chevron {
-        transition: transform 0.25s ease;
-    }
-
-    &__details[open] &__chevron {
-        transform: rotate(180deg);
-    }
-
-    &__summary:hover &__chevron-wrap {
-        color: var(--color-accent-primary);
-    }
 
     // Expanded body sits below the collapsed summary. Indented from
     // the chevron column so its left edge aligns with the title above.
@@ -378,93 +330,6 @@
         gap: v.$spacing-sm;
     }
 
-    &__description {
-        font-size: 0.95rem;
-        line-height: 1.6;
-        color: var(--color-text);
-        margin: 0;
-    }
-
-    &__topics {
-        display: flex;
-        flex-wrap: wrap;
-        gap: v.$spacing-2xs;
-    }
-
-    &__topic {
-        display: inline-block;
-        padding: 0.15rem v.$spacing-xs;
-        background: var(--color-background-secondary);
-        border: 1px solid var(--color-hairline-subtle);
-        border-radius: v.$border-radius-full;
-        font-size: v.$font-size-xs;
-        color: var(--color-text-muted);
-    }
-
-    &__cites {
-        display: flex;
-        flex-direction: column;
-        gap: v.$spacing-2xs;
-    }
-
-    &__cites-title {
-        font-family: typo.$font-family-tech;
-        font-size: 0.7rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--color-text-muted);
-        margin: 0;
-    }
-
-    &__cites-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.15rem;
-
-        li {
-            font-size: v.$font-size-sm;
-            line-height: 1.45;
-        }
-
-        a {
-            color: var(--color-text);
-            text-decoration: none;
-
-            &:hover { color: var(--color-accent-primary); }
-        }
-    }
-
-    &__cite-section {
-        font-size: v.$font-size-xs;
-        color: var(--color-text-muted);
-        text-transform: capitalize;
-        margin-left: v.$spacing-2xs;
-
-        &::before { content: "· "; }
-    }
-
-    &__visit {
-        align-self: flex-start;
-        display: inline-flex;
-        align-items: center;
-        gap: v.$spacing-2xs;
-        padding: 0.25rem 0;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--color-accent-primary);
-        text-decoration: none;
-        border-bottom: 1px solid transparent;
-        transition: all 0.2s ease;
-
-        &:hover {
-            border-bottom-color: var(--color-accent-primary);
-            transform: translateX(2px);
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------

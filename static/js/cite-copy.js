@@ -10,7 +10,7 @@
                 if (!navigator.clipboard || !pre) return;
                 navigator.clipboard.writeText(pre.textContent).then(function () {
                     var original = btn.textContent;
-                    btn.textContent = "Copied";
+                    btn.textContent = (window.wohLabel ? window.wohLabel("Copied") : "Copied");
                     btn.classList.add("cite__copy--done");
                     setTimeout(function () {
                         btn.textContent = original;

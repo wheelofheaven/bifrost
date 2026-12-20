@@ -104,6 +104,32 @@ $claim-hues: (
         width: auto;
     }
 
+    // A footnote or citation shown beside its marker (note-peek.js).
+    &--peek {
+        width: min(24rem, calc(100vw - 2rem));
+        max-height: min(22rem, 60vh);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-color: var(--raised-line);
+
+        .claim-note__label {
+            letter-spacing: 0;
+            text-transform: none;
+            color: var(--color-text-muted);
+        }
+
+        .claim-note__desc {
+            font-size: 0.9375rem;
+            color: var(--color-text);
+
+            p {
+                margin: 0.35rem 0 0;
+                font-size: 0.875rem;
+                color: var(--color-text-muted);
+            }
+        }
+    }
+
     &__label {
         margin: 0;
         display: flex;

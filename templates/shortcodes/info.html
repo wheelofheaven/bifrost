@@ -10,7 +10,8 @@
         <span class="wiki-info-box__icon">{{ box_icon | safe }}</span>
         {% endif %}
         {% if box_title %}
-        <h4 class="wiki-info-box__title">{{ box_title }}</h4>
+        {#- A label, not a section: a heading here broke the page outline. -#}
+        <p class="wiki-info-box__title">{{ box_title }}</p>
         {% endif %}
     </div>
     {% endif %}

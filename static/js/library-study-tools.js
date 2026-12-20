@@ -14,6 +14,8 @@
 const LibraryStudyTools = (function() {
     'use strict';
 
+    const L = window.wohLabel; // library-labels.js
+
     // Configuration
     const CONFIG = {
         highlightColors: [
@@ -154,8 +156,8 @@ const LibraryStudyTools = (function() {
             <button class="study-tools__btn study-tools__btn--bookmark"
                     data-action="bookmark"
                     data-ref="${refId}"
-                    title="Bookmark (b)"
-                    aria-label="Bookmark this paragraph">
+                    title="${L('Bookmark')} (b)"
+                    aria-label="${L('Bookmark this paragraph')}">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                 </svg>
@@ -163,8 +165,8 @@ const LibraryStudyTools = (function() {
             <button class="study-tools__btn study-tools__btn--note"
                     data-action="note"
                     data-ref="${refId}"
-                    title="Add note"
-                    aria-label="Add note to this paragraph">
+                    title="${L('Add note')}"
+                    aria-label="${L('Add note to this paragraph')}">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
@@ -202,8 +204,8 @@ const LibraryStudyTools = (function() {
         panel.className = 'study-panel hidden';
         panel.innerHTML = `
             <div class="study-panel__header">
-                <h3 class="study-panel__title">My Study Notes</h3>
-                <button class="study-panel__close" aria-label="Close panel">
+                <h3 class="study-panel__title">${L('My Study Notes')}</h3>
+                <button class="study-panel__close" aria-label="${L('Close panel')}">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -212,10 +214,10 @@ const LibraryStudyTools = (function() {
             </div>
             <div class="study-panel__tabs" role="tablist">
                 <button class="study-panel__tab study-panel__tab--active" data-tab="bookmarks" role="tab">
-                    Bookmarks
+                    ${L('Bookmarks')}
                 </button>
                 <button class="study-panel__tab" data-tab="notes" role="tab">
-                    Notes
+                    ${L('Notes')}
                 </button>
             </div>
             <div class="study-panel__content">
@@ -229,7 +231,7 @@ const LibraryStudyTools = (function() {
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    Export notes
+                    ${L('Export notes')}
                 </button>
                 <button class="study-panel__import" data-action="import">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -237,12 +239,12 @@ const LibraryStudyTools = (function() {
                         <polyline points="17 8 12 3 7 8"></polyline>
                         <line x1="12" y1="3" x2="12" y2="15"></line>
                     </svg>
-                    Import
+                    ${L('Import')}
                 </button>
             </div>
             <div class="study-panel__footer-secondary">
                 <button type="button" class="study-panel__secondary-link" data-action="export-all">
-                    Export full backup (all study data)
+                    ${L('Export full backup (all study data)')}
                 </button>
             </div>
         `;
@@ -255,12 +257,12 @@ const LibraryStudyTools = (function() {
             const toggleBtn = document.createElement('button');
             toggleBtn.id = 'study-panel-toggle';
             toggleBtn.className = 'library-book__btn library-book__btn--secondary';
-            toggleBtn.title = 'My Notes';
+            toggleBtn.title = L('My Notes');
             toggleBtn.innerHTML = `
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                 </svg>
-                <span class="desktop-only">Notes</span>
+                <span class="desktop-only">${L('Notes')}</span>
                 <span class="study-panel__badge hidden" id="study-badge">0</span>
             `;
             controlsActions.appendChild(toggleBtn);
@@ -280,10 +282,10 @@ const LibraryStudyTools = (function() {
                     <button class="highlight-picker__color"
                             data-color="${c.id}"
                             style="background-color: ${c.color}"
-                            title="${c.name}">
+                            title="${L(c.name)}" aria-label="${L(c.name)}">
                     </button>
                 `).join('')}
-                <button class="highlight-picker__remove" data-action="remove-highlight" title="Remove">
+                <button class="highlight-picker__remove" data-action="remove-highlight" title="${L('Remove')}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -379,12 +381,12 @@ const LibraryStudyTools = (function() {
         if (window.LibraryStorage.isBookmarked(state.bookSlug, refId)) {
             window.LibraryStorage.removeBookmark(state.bookSlug, refId);
             btn.classList.remove('active');
-            showToast('Bookmark removed');
+            showToast(L('Bookmark removed'));
         } else {
             const meta = captureParagraphMeta(refId);
             window.LibraryStorage.addBookmark(state.bookSlug, refId, '', meta);
             btn.classList.add('active');
-            showToast('Bookmark added');
+            showToast(L('Bookmark added'));
         }
 
         updateBadge();
@@ -411,29 +413,29 @@ const LibraryStudyTools = (function() {
                     <h2 id="study-note-title"></h2>
                     <p class="study-note-dialog__book"></p>
                 </div>
-                <button type="button" class="study-note-dialog__close" aria-label="Close note editor" autofocus>
+                <button type="button" class="study-note-dialog__close" aria-label="${L('Close note editor')}" autofocus>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                 </button>
             </header>
             <section class="study-note-dialog__passage" aria-labelledby="study-note-passage-label">
-                <h3 id="study-note-passage-label">Passage</h3>
+                <h3 id="study-note-passage-label">${L('Passage')}</h3>
                 <div class="study-note-dialog__quote" tabindex="0" role="region" aria-labelledby="study-note-passage-label"></div>
             </section>
             <div class="study-note-dialog__writing">
-                <label for="study-note-input">Your note</label>
-                <textarea id="study-note-input" class="study-note-dialog__input" placeholder="Write your thoughts…" dir="auto" aria-describedby="study-note-storage"></textarea>
+                <label for="study-note-input">${L('Your note')}</label>
+                <textarea id="study-note-input" class="study-note-dialog__input" placeholder="${L('Write your thoughts…')}" dir="auto" aria-describedby="study-note-storage"></textarea>
             </div>
             <footer class="study-note-dialog__footer">
-                <p id="study-note-storage" class="study-note-dialog__hint">Stored only in this browser.</p>
+                <p id="study-note-storage" class="study-note-dialog__hint">${L('Stored only in this browser.')}</p>
                 <p class="study-note-dialog__error" role="alert" hidden></p>
                 <div class="study-note-dialog__actions">
-                    <button type="button" class="study-note-dialog__delete" ${existingNote ? '' : 'hidden'}>Delete note</button>
-                    <button type="button" class="study-note-dialog__save">Save note</button>
+                    <button type="button" class="study-note-dialog__delete" ${existingNote ? '' : 'hidden'}>${L('Delete note')}</button>
+                    <button type="button" class="study-note-dialog__save">${L('Save note')}</button>
                 </div>
                 <div class="study-note-dialog__confirmation" hidden>
                     <p class="study-note-dialog__question" role="status"></p>
                     <div class="study-note-dialog__actions">
-                        <button type="button" class="study-note-dialog__keep">Keep editing</button>
+                        <button type="button" class="study-note-dialog__keep">${L('Keep editing')}</button>
                         <button type="button" class="study-note-dialog__confirm"></button>
                     </div>
                 </div>
@@ -458,15 +460,15 @@ const LibraryStudyTools = (function() {
         let confirmationTrigger = null;
 
         function reportStorageError() {
-            error.textContent = 'Could not save changes. Your text is still here; please try again.';
+            error.textContent = L('Could not save changes. Your text is still here; please try again.');
             error.hidden = false;
         }
         function askConfirmation(action, trigger) {
             pendingAction = action;
             confirmationTrigger = trigger;
             dialog.querySelector('.study-note-dialog__question').textContent = action === 'delete'
-                ? 'Delete this saved note?' : 'Discard your unsaved changes?';
-            confirm.textContent = action === 'delete' ? 'Delete note' : 'Discard changes';
+                ? L('Delete this saved note?') : L('Discard your unsaved changes?');
+            confirm.textContent = action === 'delete' ? L('Delete note') : L('Discard changes');
             actions.hidden = true;
             confirmation.hidden = false;
             keep.focus({ preventScroll: true });
@@ -497,7 +499,7 @@ const LibraryStudyTools = (function() {
             updateBadge();
             renderNotesList();
             dialog.close();
-            showToast('Note saved');
+            showToast(L('Note saved'));
         });
         dialog.querySelector('.study-note-dialog__delete').addEventListener('click', e => askConfirmation('delete', e.currentTarget));
         keep.addEventListener('click', keepEditing);
@@ -576,11 +578,11 @@ const LibraryStudyTools = (function() {
         const editor = document.createElement('div');
         editor.className = 'study-tools__note-editor';
         editor.innerHTML = `
-            <textarea class="study-tools__note-input" placeholder="Add your note..."></textarea>
+            <textarea class="study-tools__note-input" placeholder="${L('Add your note...')}"></textarea>
             <div class="study-tools__note-actions">
-                <button class="study-tools__note-save" data-action="save-note" data-ref="${refId}">Save</button>
-                <button class="study-tools__note-cancel" data-action="cancel-note">Cancel</button>
-                ${existingNote ? '<button class="study-tools__note-delete" data-action="delete-note" data-ref="' + refId + '">Delete</button>' : ''}
+                <button class="study-tools__note-save" data-action="save-note" data-ref="${refId}">${L('Save')}</button>
+                <button class="study-tools__note-cancel" data-action="cancel-note">${L('Cancel')}</button>
+                ${existingNote ? '<button class="study-tools__note-delete" data-action="delete-note" data-ref="' + refId + '">' + L('Delete') + '</button>' : ''}
             </div>
         `;
 
@@ -597,7 +599,7 @@ const LibraryStudyTools = (function() {
                 const meta = captureParagraphMeta(refId);
                 window.LibraryStorage.addNote(state.bookSlug, refId, content, meta);
                 btn.classList.add('has-note');
-                showToast('Note saved');
+                showToast(L('Note saved'));
             }
             editor.remove();
             updateBadge();
@@ -615,7 +617,7 @@ const LibraryStudyTools = (function() {
             deleteBtn.addEventListener('click', () => {
                 window.LibraryStorage.removeNote(state.bookSlug, refId);
                 btn.classList.remove('has-note');
-                showToast('Note deleted');
+                showToast(L('Note deleted'));
                 editor.remove();
                 updateBadge();
                 renderNotesList();
@@ -668,7 +670,7 @@ const LibraryStudyTools = (function() {
 
             window.LibraryStorage.addHighlight(state.bookSlug, refId, color, text);
             applyHighlight(refId, text, color);
-            showToast('Text highlighted');
+            showToast(L('Text highlighted'));
             hideHighlightPicker();
         } else if (removeBtn) {
             // Remove highlight logic would go here
@@ -767,8 +769,8 @@ const LibraryStudyTools = (function() {
         if (bookmarks.length === 0) {
             elements.bookmarksList.innerHTML = `
                 <div class="study-panel__empty">
-                    <p>No bookmarks yet</p>
-                    <p class="study-panel__hint">Click the bookmark icon on any paragraph to save it.</p>
+                    <p>${L('No bookmarks yet')}</p>
+                    <p class="study-panel__hint">${L('Click the bookmark icon on any paragraph to save it.')}</p>
                 </div>
             `;
             return;
@@ -782,10 +784,10 @@ const LibraryStudyTools = (function() {
                 <div class="study-panel__item" data-ref="${bookmark.refId}">
                     <div class="study-panel__item-ref">${bookmark.refId}</div>
                     <div class="study-panel__item-preview">${preview}...</div>
-                    ${bookmark.note ? `<div class="study-panel__item-note">${bookmark.note}</div>` : ''}
+                    ${bookmark.note ? `<div class="study-panel__item-note">${escapeHtml(bookmark.note)}</div>` : ''}
                     <div class="study-panel__item-actions">
-                        <button class="study-panel__item-goto" data-action="goto" data-ref="${bookmark.refId}">Go to</button>
-                        <button class="study-panel__item-remove" data-action="remove-bookmark" data-ref="${bookmark.refId}">Remove</button>
+                        <button class="study-panel__item-goto" data-action="goto" data-ref="${bookmark.refId}">${L('Go to')}</button>
+                        <button class="study-panel__item-remove" data-action="remove-bookmark" data-ref="${bookmark.refId}">${L('Remove')}</button>
                     </div>
                 </div>
             `;
@@ -804,7 +806,7 @@ const LibraryStudyTools = (function() {
                 if (paraBtn) paraBtn.classList.remove('active');
                 renderBookmarksList();
                 updateBadge();
-                showToast('Bookmark removed');
+                showToast(L('Bookmark removed'));
             });
         });
     }
@@ -820,8 +822,8 @@ const LibraryStudyTools = (function() {
         if (notes.length === 0) {
             elements.notesList.innerHTML = `
                 <div class="study-panel__empty">
-                    <p>No notes yet</p>
-                    <p class="study-panel__hint">Click the note icon on any paragraph to add a note.</p>
+                    <p>${L('No notes yet')}</p>
+                    <p class="study-panel__hint">${L('Click the note icon on any paragraph to add a note.')}</p>
                 </div>
             `;
             return;
@@ -833,16 +835,16 @@ const LibraryStudyTools = (function() {
                 <div class="study-panel__item-note">${escapeHtml(note.content)}</div>
                 <div class="study-panel__item-date">${new Date(note.updatedAt).toLocaleDateString()}</div>
                 <div class="study-panel__item-actions">
-                    <button class="study-panel__item-goto" data-action="goto" data-ref="${note.refId}">Go to</button>
-                    <button class="study-panel__item-edit" data-action="edit-note" data-ref="${note.refId}">Edit</button>
+                    <button class="study-panel__item-goto" data-action="goto" data-ref="${note.refId}">${L('Go to')}</button>
+                    <button class="study-panel__item-edit" data-action="edit-note" data-ref="${note.refId}">${L('Edit')}</button>
                     <details class="study-panel__item-export">
-                        <summary class="study-panel__item-export-toggle" aria-label="Export this note">Export</summary>
+                        <summary class="study-panel__item-export-toggle" aria-label="${L('Export this note')}">${L('Export')}</summary>
                         <div class="study-panel__item-export-menu" role="menu">
-                            <button type="button" role="menuitem" data-action="export-note-json" data-ref="${note.refId}">Download .json</button>
-                            <button type="button" role="menuitem" data-action="export-note-md" data-ref="${note.refId}">Download .md</button>
+                            <button type="button" role="menuitem" data-action="export-note-json" data-ref="${note.refId}">${L('Download .json')}</button>
+                            <button type="button" role="menuitem" data-action="export-note-md" data-ref="${note.refId}">${L('Download .md')}</button>
                         </div>
                     </details>
-                    <button class="study-panel__item-remove" data-action="remove-note" data-ref="${note.refId}">Remove</button>
+                    <button class="study-panel__item-remove" data-action="remove-note" data-ref="${note.refId}">${L('Remove')}</button>
                 </div>
             </div>
         `).join('');
@@ -860,7 +862,7 @@ const LibraryStudyTools = (function() {
                 if (paraBtn) paraBtn.classList.remove('has-note');
                 renderNotesList();
                 updateBadge();
-                showToast('Note removed');
+                showToast(L('Note removed'));
             });
         });
 
@@ -972,7 +974,7 @@ const LibraryStudyTools = (function() {
     function exportSingleNote(refId, format) {
         const record = buildNoteRecord(refId);
         if (!record) {
-            showToast('Note not found');
+            showToast(L('Note not found'));
             return;
         }
         const safeRef = String(refId).replace(/[^A-Za-z0-9-]+/g, '_');
@@ -987,7 +989,7 @@ const LibraryStudyTools = (function() {
             };
             downloadBlob(JSON.stringify(payload, null, 2), 'application/json', `woh-note-${safeRef}.json`);
         }
-        showToast('Note exported');
+        showToast(L('Note exported'));
     }
 
     function downloadBlob(contents, mime, filename) {
@@ -1108,7 +1110,7 @@ const LibraryStudyTools = (function() {
             'application/json',
             `woh-notes-${new Date().toISOString().split('T')[0]}.json`
         );
-        showToast(`Exported ${data.notes.length} note${data.notes.length === 1 ? '' : 's'}`);
+        showToast(L('Notes exported: {n}', data.notes.length));
     }
 
     /**
@@ -1123,7 +1125,7 @@ const LibraryStudyTools = (function() {
             'application/json',
             `woh-study-backup-${new Date().toISOString().split('T')[0]}.json`
         );
-        showToast('Full backup exported');
+        showToast(L('Full backup exported'));
     }
 
     /**
@@ -1146,24 +1148,24 @@ const LibraryStudyTools = (function() {
                 try {
                     data = JSON.parse(event.target.result);
                 } catch (err) {
-                    showToast('Import failed — not valid JSON');
+                    showToast(L('Import failed — not valid JSON'));
                     return;
                 }
 
                 if (data && data.kind === 'woh-notes-export') {
                     const touched = window.LibraryStorage.importNotes(data);
                     if (touched < 0) {
-                        showToast('Import failed — unsupported notes export');
+                        showToast(L('Import failed — unsupported notes export'));
                         return;
                     }
-                    showToast(`Imported ${touched} note${touched === 1 ? '' : 's'}`);
+                    showToast(L('Notes imported: {n}', touched));
                 } else if (data && data.kind === 'woh-bookmarks-export') {
-                    showToast('That looks like a Reading List file — use the Reading List panel to import it.');
+                    showToast(L('That looks like a Reading List file — use the Reading List panel to import it.'));
                     return;
                 } else if (window.LibraryStorage.importData(data)) {
-                    showToast('Full backup imported');
+                    showToast(L('Full backup imported'));
                 } else {
-                    showToast('Import failed — invalid data');
+                    showToast(L('Import failed — invalid data'));
                     return;
                 }
 

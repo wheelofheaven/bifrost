@@ -1,4 +1,4 @@
-// Lazy-loads the full search bundle (Fuse.js + index fetcher + modal UI)
+// Lazy-loads the full search bundle (index fetcher, ranking, dialog)
 // on first user intent — focus / click / ⌘+/ chord. Falls back to an
 // idle-time prefetch so the first query feels instant for users who
 // linger on a page. The full bundle is ~30 KB minified; this stub is
@@ -12,7 +12,7 @@
         if (loadPromise) return loadPromise;
         loadPromise = new Promise(function (resolve, reject) {
             const s = document.createElement("script");
-            s.src = "/js/dist/search.bundle.js?v=9";
+            s.src = "/js/dist/search.bundle.js?v=10";
             s.async = true;
             // When the bundle finishes loading, re-fire focus on the input
             // if the user is already there, so the modal opens without a

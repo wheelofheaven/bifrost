@@ -140,7 +140,7 @@
                     {% for fn in page.extra.footnotes %}
                     {% set display = letters[loop.index0] | default(value=loop.index) %}
                     <li class="article__footnote-item" id="fn-{{ loop.index }}">
-                        <a href="#fnref-{{ loop.index }}" class="article__footnote-backlink" aria-label="Jump back to footnote {{ display }} in the text" title="Jump back to footnote">{{ display }}.</a>
+                        <a href="#fnref-{{ loop.index }}" class="article__footnote-backlink" aria-label="{{ trans(key="backToNote", lang=detected_lang) }} ({{ display }})" title="{{ trans(key="backToNote", lang=detected_lang) }}">{{ display }}.</a>
                         <span class="article__footnote-content">{{ fn.content | markdown(inline=true) | safe }}</span>
                     </li>
                     {% endfor %}

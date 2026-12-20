@@ -74,7 +74,7 @@
                             {% set idx = loop.index0 %}
                             {% set display = letters[idx] | default(value=loop.index) %}
                             <li class="wiki__footnote-item" id="fn-{{ loop.index }}">
-                                <a href="#fnref-{{ loop.index }}" class="wiki__footnote-backlink" aria-label="Jump back to footnote {{ display }} in the text" title="Jump back to footnote">{{ display }}.</a>
+                                <a href="#fnref-{{ loop.index }}" class="wiki__footnote-backlink" aria-label="{{ trans(key="backToNote", lang=detected_lang) }} ({{ display }})" title="{{ trans(key="backToNote", lang=detected_lang) }}">{{ display }}.</a>
                                 <span class="wiki__footnote-content">{{ fn.content | markdown(inline=true) | safe }}</span>
                             </li>
                             {% endfor %}
@@ -89,7 +89,7 @@
                         <ol class="wiki__reference-list" itemscope itemtype="https://schema.org/ItemList">
                             {% for ref in page.extra.references %}
                             <li class="wiki__reference-item" id="ref-{{ loop.index }}">
-                                <a href="#citeref-{{ loop.index }}" class="wiki__reference-backlink" aria-label="Jump back to citation {{ loop.index }} in the text" title="Jump back to citation">[{{ loop.index }}]</a>
+                                <a href="#citeref-{{ loop.index }}" class="wiki__reference-backlink" aria-label="{{ trans(key="backToCitation", lang=detected_lang) }} ({{ loop.index }})" title="{{ trans(key="backToCitation", lang=detected_lang) }}">[{{ loop.index }}]</a>
                                 {% if ref.id and not ref.title %}
                                 {# Source-ID lookup in data/sources/by-id.json (title, authors, date only). A
                                    missing id falls through to the {% else %} branch and renders the bare ref.id. #}

@@ -1,0 +1,27 @@
+{#- Records for templates/search-index.html: one per page, plus one per FAQ question.
+   The parameter is `entry`, never `page`: where a field is missing, Tera falls
+   back to a variable of the same name outside the macro, and `page` there is
+   the index page itself, which is noindex. -#}
+{%- macro text(html, length) -%}
+{{ html | striptags | truncate(length=length, end="") | regex_replace(pattern=`\[[0-9a-z]{1,3}\]`, rep="") | regex_replace(pattern=`\s+`, rep=" ") | replace(from="&quot;", to='"') | replace(from="&#39;", to="'") | replace(from="&#x27;", to="'") | replace(from="&#x2F;", to="/") | replace(from="&lt;", to="<") | replace(from="&gt;", to=">") | replace(from="&amp;", to="&") | trim | json_encode | safe }}
+{%- endmacro text -%}
+{%- macro record(entry) -%}
+{%- if not entry.extra.noindex and not entry.extra.source_id and not entry.draft %}
+,{"u":{{ entry.path | json_encode | safe }},"t":{{ entry.title | default(value="") | json_encode | safe }}
+{%- if entry.description %},"d":{{ entry.description | json_encode | safe }}{% endif -%}
+{%- if entry.toc %},"h":[{% for h in entry.toc %}{% if not loop.first %},{% endif %}[{{ h.title | json_encode | safe }},{{ h.id | json_encode | safe }}]{% for c in h.children %},[{{ c.title | json_encode | safe }},{{ c.id | json_encode | safe }}]{% endfor %}{% endfor %}]{% endif -%}
+{%- if entry.content %},"b":{{ self::text(html=entry.content, length=1800) }}{% endif -%}
+}
+{%- if entry.extra.faq_groups -%}
+{%- for group in entry.extra.faq_groups -%}{%- for item in group.items %}
+,{"u":{{ entry.path ~ "#" ~ item.slug | json_encode | safe }},"t":{{ item.question | json_encode | safe }},"b":{{ self::text(html=item.answer | markdown, length=1200) }}}
+{%- endfor -%}{%- endfor -%}
+{%- endif -%}
+{%- endif -%}
+{%- endmacro record -%}
+{%- macro walk(path) -%}
+{%- set s = get_section(path=path) -%}
+{{ self::record(entry=s) }}
+{%- for p in s.pages -%}{{ self::record(entry=p) }}{%- endfor -%}
+{%- for sub in s.subsections -%}{{ self::walk(path=sub) }}{%- endfor -%}
+{%- endmacro walk -%}

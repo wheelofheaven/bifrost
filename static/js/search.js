@@ -1,8 +1,11 @@
-// Enhanced Fuse.js Search Implementation for Zola
-// Features: Fuzzy matching, section filters, suggestions, recent searches
+// The site search: its data, the ranking, and the dialog.
+//
+// Data: one file per language, /search-index/ and /<language>/search-index/
+// (templates/search-index.html), fetched when somebody opens the search.
+// Ranking: every word must occur, and where it occurs decides the order
+// (title, heading, description, text). A word that occurs nowhere is taken as
+// a misspelling of the closest one that does.
 
-let searchIndex = null;
-let fuse = null;
 let currentLanguage = document.documentElement.lang || "en";
 let activeFilters = new Set();
 let searchInitPromise = null;
@@ -81,78 +84,214 @@ const localTitles = {}; // path without language → title, for SUGGESTIONS
 // One character in, one out, so the match positions still fit the text.
 const foldAccents = (text) => String(text || "").replace(/[\u00c0-\u024f\u1e00-\u1eff]/g, c => c.normalize("NFD")[0]);
 
-const FUSE_OPTIONS = {
-    keys: [
-        { name: "title", weight: 0.5 },
-        { name: "body", weight: 0.5 }
-    ],
-    getFn: (item, path) => foldAccents(item[Array.isArray(path) ? path[0] : path]),
-    threshold: 0.3, // More lenient for fuzzy matching
-    includeMatches: true,
-    includeScore: true,
-    minMatchCharLength: 2, // Lower to catch more matches
-    findAllMatches: true,
-    ignoreLocation: true,
-    useExtendedSearch: true,
-    shouldSort: true
-};
+const SITE_LANGS = ["en", "de", "fr", "es", "he", "ru", "ja", "zh", "zh-Hant", "ko"];
+const files = {};    // language → promise of its records
+const records = {};  // language → its records, once loaded
+const vocabularies = {}; // pool → its words, for misspellings
 
-// One Fuse index per language, made when first asked for: the pages in that
-// language, and the English ones that have no translation. "all" is everything.
-const fuseByLang = {};
-function fuseFor(lang) {
-    if (!searchIndex) return null;
-    if (!fuseByLang[lang]) {
-        let records = searchIndex;
-        if (lang !== "all") {
-            const translated = new Set();
-            records = searchIndex.filter(item => {
-                const uri = extractUri(item.url);
-                if (langOf(uri) !== lang) return false;
-                translated.add(uri.replace(LANG_PREFIX, ""));
-                return true;
-            });
-            if (lang !== "en") {
-                records = records.concat(searchIndex.filter(item => {
-                    const uri = extractUri(item.url);
-                    return langOf(uri) === "en" && !translated.has(uri);
-                }));
-            }
-        }
-        fuseByLang[lang] = new Fuse(records, FUSE_OPTIONS);
-    }
-    return fuseByLang[lang];
+// Adds what the matching needs: text folded once, not on every keystroke.
+function prepare(r) {
+    const item = { url: r.u, title: r.t, desc: r.d || "", year: r.y || "", heads: r.h || [], body: r.b || "", section: extractSection(r.u) };
+    item.ft = foldAccents(item.title).toLowerCase();
+    item.fd = foldAccents(`${item.desc} ${item.year}`).toLowerCase();
+    item.fh = item.heads.map(h => foldAccents(h[0]).toLowerCase());
+    item.fb = foldAccents(item.body).toLowerCase();
+    return item;
 }
 
-// Initialize search functionality (lazy — fetches the multi-MB index
-// only when the user first interacts with search). Idempotent: repeat
-// calls return the in-flight or completed promise.
-function initSearch() {
-    if (searchInitPromise) return searchInitPromise;
-    searchInitPromise = (async () => {
-    try {
-        // Every locale shares one master index: search_index.en.json holds
-        // all records (Zola's directory-based localisation is invisible to
-        // its language system, so there are no per-language files).
-        const response = await fetch("/search_index.en.json");
-        searchIndex = await response.json();
-        fuse = fuseFor(currentLanguage);
+function loadLang(lang) {
+    if (!files[lang]) {
+        files[lang] = fetch(lang === "en" ? "/search-index/" : `/${lang}/search-index/`)
+            .then(r => {
+                if (!r.ok) throw new Error(`search index ${lang}: ${r.status}`);
+                return r.json();
+            })
+            .then(data => { records[lang] = data.pages.filter(Boolean).map(prepare); })
+            .catch(error => {
+                delete files[lang]; // allow a retry on the next interaction
+                throw error;
+            });
+    }
+    return files[lang];
+}
 
-        if (currentLanguage !== "en") {
-            const wanted = new Set(SUGGESTIONS.map(s => `/${currentLanguage}${s.path}`));
-            searchIndex.forEach(item => {
-                const uri = extractUri(item.url);
-                if (wanted.has(uri)) localTitles[uri.replace(LANG_PREFIX, "")] = item.title;
+// What a reader of this language searches: its pages, and the English ones
+// that have no translation. "all" is everything that has been loaded.
+function recordsFor(lang) {
+    if (lang === "all") return SITE_LANGS.flatMap(l => records[l] || []);
+    const own = records[lang] || [];
+    if (lang === "en" || !records.en) return own;
+    const translated = new Set(own.map(item => item.url.replace(LANG_PREFIX, "")));
+    return own.concat(records.en.filter(item => !translated.has(item.url)));
+}
+
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const isLetter = ch => ch !== undefined && /[\p{L}\p{N}]/u.test(ch);
+
+// 2 at the start of a word, 1 inside one, 0 absent.
+function place(text, word) {
+    let at = text.indexOf(word);
+    if (at < 0) return 0;
+    for (let n = 0; at >= 0 && n < 20; n++, at = text.indexOf(word, at + 1)) {
+        if (at === 0 || !isLetter(text[at - 1])) return 2;
+    }
+    return 1;
+}
+
+// Not the same weight everywhere: an entry about a thing comes before a
+// bibliography record that names it.
+const SECTION_WEIGHT = { Wiki: 1.1, Timeline: 1.05, Library: 1, Articles: 1, Faq: 1, Topics: 0.95, Newsroom: 0.9, Datasets: 0.8, Sources: 0.55 };
+
+// `weights` add up to 1: in "what is the flood" only the last word says
+// much, so it decides.
+function scoreItem(item, words, weights, phrase, partial) {
+    let score = 0;
+    let titled = 0;
+    let missing = 0;
+    item.head = null;
+    words.forEach((word, n) => {
+        const title = place(item.ft, word);
+        let best = title === 2 ? 40 : title ? 18 : 0;
+        if (title) titled += weights[n];
+        if (item.fh.some(h => place(h, word) === 2)) best += 9;
+        const desc = place(item.fd, word);
+        best += desc === 2 ? 7 : desc ? 2 : 0;
+        const body = place(item.fb, word);
+        best += body === 2 ? 4 : body ? 1 : 0;
+        if (!best) missing += weights[n];
+        score += best * weights[n];
+    });
+    // Every word must occur; if no page has them all, most of what matters.
+    if (missing > (partial ? 0.5 : 0)) return 0;
+    score *= 1 - missing;
+    if (item.ft === phrase) score += 120;
+    else if (titled > 0.8) score += 25 + 30 * Math.min(1, phrase.length / item.ft.length) + (item.ft.startsWith(phrase) ? 15 : 0);
+    if (words.length > 1 && item.ft !== phrase) {
+        if (item.ft.includes(phrase)) score += 25;
+        else if (item.fd.includes(phrase)) score += 8;
+        else if (item.fb.includes(phrase)) score += 6;
+    }
+    // The heading that answers best, if the title does not already.
+    if (titled < 0.8) {
+        const i = item.fh.findIndex(h => words.every(word => place(h, word)));
+        if (i >= 0) { item.head = item.heads[i]; score += 14; }
+    }
+    return score * (SECTION_WEIGHT[item.section] || 0.7);
+}
+
+// How much each word tells the pages apart: rare words count for more.
+function weigh(words, pool) {
+    if (words.length === 1) return [1];
+    const raw = words.map(word => {
+        let n = 1;
+        for (const item of pool) if (place(item.fb, word) === 2 || place(item.ft, word) === 2) n++;
+        return Math.log(1 + pool.length / n);
+    });
+    const sum = raw.reduce((a, b) => a + b, 0);
+    return raw.map(w => w / sum);
+}
+
+const wordsOf = query => foldAccents(query).toLowerCase().split(/[\s,;?!"“”«»「」()]+/).filter(w => w.length > 1 || CJK.test(w) || /\d/.test(w));
+
+// Edit distance with swapped neighbours, given up beyond `max`.
+function distance(a, b, max) {
+    let before = [];
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        let least = i;
+        for (let j = 1; j <= b.length; j++) {
+            let d = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, before[j - 2] + 1);
+            next.push(d);
+            if (d < least) least = d;
+        }
+        if (least > max) return max + 1;
+        before = row;
+        row = next;
+    }
+    return row[b.length];
+}
+
+// The word of the site closest to one that occurs nowhere, or null.
+function correct(word, pool, key) {
+    if (word.length < 4 || CJK.test(word) || /\d/.test(word)) return null;
+    let words = vocabularies[key];
+    if (!words) {
+        words = vocabularies[key] = new Map();
+        for (const item of pool) {
+            for (const w of `${item.ft} ${item.fh.join(" ")} ${item.fd} ${item.fb}`.match(/\p{L}{4,}/gu) || []) words.set(w, (words.get(w) || 0) + 1);
+        }
+    }
+    const max = word.length > 6 ? 2 : 1;
+    let best = null;
+    let bestRank = Infinity;
+    for (const [w, n] of words) {
+        if (Math.abs(w.length - word.length) > max) continue;
+        const d = distance(word, w, max);
+        if (d > max) continue;
+        // Same distance: the same first letter, then the commoner word.
+        const rank = d * 10 + (w[0] === word[0] ? 0 : 5) - Math.min(4, Math.log10(n + 1));
+        if (rank < bestRank) { best = w; bestRank = rank; }
+    }
+    return best;
+}
+
+// [{ item, score, head }], best first. `query` on the array is what was
+// looked for in the end, which differs after a correction.
+function find(lang, query) {
+    let words = wordsOf(query);
+    let hits = [];
+    hits.query = query;
+    if (!words.length) return hits;
+    const pool = recordsFor(lang);
+    const run = partial => {
+        const phrase = words.join(" ");
+        const weights = weigh(words, pool);
+        hits = [];
+        for (const item of pool) {
+            const score = scoreItem(item, words, weights, phrase, partial);
+            if (score) hits.push({ item, score, head: item.head });
+        }
+    };
+    run(false);
+    if (!hits.length) {
+        const key = `${lang}:${pool.length}`;
+        const known = word => pool.some(({ ft, fd, fb, fh }) => ft.includes(word) || fb.includes(word) || fd.includes(word) || fh.some(h => h.includes(word)));
+        const better = words.map(word => known(word) ? word : correct(word, pool, key) || word);
+        const changed = better.some((w, i) => w !== words[i]);
+        if (changed) { words = better; run(false); }
+        // No page has them all: the ones that have most of them.
+        if (!hits.length && words.length > 1) run(true);
+        if (changed && hits.length) query = words.join(" ");
+    }
+    hits.sort((a, b) => b.score - a.score || a.item.title.length - b.item.title.length);
+    hits.query = query;
+    return hits;
+}
+
+// Load what this page's language needs. Idempotent; resolves when a search
+// can be answered, and the English pages follow for the other languages.
+let ready = false;
+function initSearch(lang) {
+    lang = lang || currentLanguage;
+    const wanted = lang === "all" ? SITE_LANGS : [...new Set([lang, "en"])];
+    const own = lang === "all" ? null : loadLang(lang);
+    const all = Promise.all(wanted.map(loadLang));
+    if (lang === currentLanguage) {
+        own.then(() => {
+            if (ready) return;
+            ready = true;
+            if (currentLanguage === "en") return;
+            const wantedTitles = new Set(SUGGESTIONS.map(s => `/${currentLanguage}${s.path}`));
+            records[currentLanguage].forEach(item => {
+                if (wantedTitles.has(item.url)) localTitles[item.url.replace(LANG_PREFIX, "")] = item.title;
             });
             // Still on the opening view: show the suggestions again, translated.
             if (document.querySelector("#search-results .search-suggestion")) renderSearchResults([]);
-        }
-    } catch (error) {
-        console.error("Error initializing search:", error);
-        searchInitPromise = null; // allow a retry on the next interaction
+        }, () => {});
     }
-    })();
-    return searchInitPromise;
+    return all;
 }
 
 // Get section icon
@@ -163,8 +302,8 @@ function getSectionIcon(section) {
 // Extract section from URL
 function extractSection(url) {
     const uri = extractUri(url);
-    const pathWithoutLang = uri.replace(/^\/(?:de|fr|es|he|ru|ja|zh|zh-Hant|ko)\//, "/");
-    const segments = pathWithoutLang.split("/").filter(Boolean);
+    const pathWithoutLang = uri.replace(/^\/(?:de|fr|es|he|ru|ja|zh-Hant|zh|ko)\//, "/");
+    const segments = pathWithoutLang.split(/[/#]/).filter(Boolean);
     if (segments.length === 0) return "Home";
 
     const section = segments[0];
@@ -180,7 +319,8 @@ function extractSection(url) {
         news: "Newsroom",
         sources: "Sources",
         topics: "Topics",
-        datasets: "Datasets"
+        datasets: "Datasets",
+        faq: "Faq"
     };
 
     return sectionMap[section] || section.charAt(0).toUpperCase() + section.slice(1);
@@ -292,12 +432,12 @@ function createSuggestionsHTML() {
                 </div>
                 <div class="search-suggestions__list">
                     ${recent.map(term => `
-                        <button class="search-suggestion" data-term="${term}">
+                        <button class="search-suggestion" data-term="${escapeHtml(term)}">
                             <svg class="search-suggestion__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="10"/>
                                 <polyline points="12,6 12,12 16,14"/>
                             </svg>
-                            <span class="search-suggestion__text">${term}</span>
+                            <span class="search-suggestion__text">${escapeHtml(term)}</span>
                         </button>
                     `).join('')}
                 </div>
@@ -473,46 +613,46 @@ function escapeHtml(str) {
     ));
 }
 
+// Marks the words of the query, accents or not, in plain text.
 function highlightText(text, query) {
-    if (!query || query.trim().length < 2) return text;
-
-    const searchTerms = query.toLowerCase().split(/\s+/).filter(term => term.length >= 2);
-    if (searchTerms.length === 0) return text;
-
-    let result = escapeHtml(text);
-    searchTerms.forEach(term => {
-        const escapedTerm = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const regex = new RegExp(`(${escapedTerm})`, "gi");
-        result = result.replace(regex, '<mark class="search-highlight">$1</mark>');
-    });
-
-    return result;
+    const words = wordsOf(query || "").sort((a, b) => b.length - a.length)
+        .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!words.length) return escapeHtml(text);
+    const folded = foldAccents(text); // same length, so positions fit
+    const regex = new RegExp(words.join("|"), "gi");
+    let html = "";
+    let last = 0;
+    for (const m of folded.matchAll(regex)) {
+        html += escapeHtml(text.slice(last, m.index)) + `<mark class="search-highlight">${escapeHtml(text.slice(m.index, m.index + m[0].length))}</mark>`;
+        last = m.index + m[0].length;
+    }
+    return html + escapeHtml(text.slice(last));
 }
 
-// Create truncated text
-function createTruncatedText(text, matches, maxLength = 150) {
-    if (!text) return "";
-    if (text.length <= maxLength) return text;
+// The lines under a result: the description when it holds the words or the
+// text does not, otherwise the place in the text where they occur.
+function excerpt(item, query, maxLength) {
+    const words = wordsOf(query);
+    const own = [item.desc, item.year].filter(Boolean).join(" · ");
+    const hits = text => words.filter(w => text.includes(w)).length;
+    if (own && hits(item.fd) >= hits(item.fb)) return own.length > maxLength + 60 ? cut(own, 0, maxLength) : own;
+    if (!item.body) return own;
+    const at = Math.min(...words.map(w => item.fb.indexOf(w)).filter(i => i >= 0), item.body.length);
+    return cut(item.body, at === item.body.length ? 0 : Math.max(0, at - 50), maxLength);
+}
 
-    let centerPoint = Math.floor(text.length / 2);
-    if (matches && matches.length > 0 && matches[0].indices && matches[0].indices.length > 0) {
-        centerPoint = matches[0].indices[0][0];
-    }
-
-    const start = Math.max(0, centerPoint - Math.floor(maxLength / 2));
-    const end = Math.min(text.length, start + maxLength);
-
-    let result = text.slice(start, end);
-    if (start > 0) result = "..." + result;
-    if (end < text.length) result = result + "...";
-
-    return result;
+// A piece of a text, from word to word.
+function cut(text, from, length) {
+    if (from > 0 && text.lastIndexOf(" ", from) > from - 20) from = text.lastIndexOf(" ", from) + 1;
+    let to = Math.min(text.length, from + length);
+    if (to < text.length && text.lastIndexOf(" ", to) > to - 20) to = text.lastIndexOf(" ", to);
+    return (from > 0 ? "… " : "") + text.slice(from, to) + (to < text.length ? " …" : "");
 }
 
 // Keep the sections chosen in the filter (the index already fits the language)
 function filterResults(results) {
     if (!activeFilters.size) return results;
-    return results.filter(result => activeFilters.has(extractSection(result.item.url)));
+    return results.filter(result => activeFilters.has(result.item.section));
 }
 
 // Wrap the query in <strong> after substitution so locale-specific
@@ -560,54 +700,116 @@ function createResultsCount(count, query) {
     `;
 }
 
+const PAGE = 15;
+let shown = { results: [], query: "", count: 0 };
+
+// The bibliography is one set of records; a translated site has its own
+// page for each, which the English index does not list.
+function resultUrl(item) {
+    if (currentLanguage !== "en" && /^\/sources\/[^/]+\/$/.test(item.url)) return `/${currentLanguage}${item.url}`;
+    return item.url;
+}
+
+function resultHTML({ item, head }, query) {
+    const url = resultUrl(item);
+    return `
+        <a href="${escapeHtml(url + (head ? "#" + head[1] : ""))}" class="search-result">
+            <div class="search-result__left">
+                <div class="search-result__title">${highlightText(item.title, query)}</div>
+                <div class="search-result__url">${head ? highlightText(head[0], query) : escapeHtml(url)}</div>
+                <div class="search-result__section">
+                    <span class="search-result__section-icon">${getSectionIcon(item.section)}</span>
+                    ${escapeHtml(sectionLabel(item.section))}
+                </div>
+            </div>
+            <div class="search-result__right">
+                <div class="search-result__body">${highlightText(excerpt(item, query, 150), query)}</div>
+            </div>
+        </a>
+    `;
+}
+
+function moreHTML() {
+    const left = shown.results.length - shown.count;
+    return left > 0 ? `<button type="button" class="search-modal__more" data-search-more>${t("showMore", "Show {count} more").replace("{count}", Math.min(left, PAGE))}</button>` : "";
+}
+
 // Render search results
-function renderSearchResults(results, query = "") {
+// `query` is what was typed, `looked` what was found (after a correction).
+function renderSearchResults(results, query = "", looked = query) {
     const container = document.getElementById("search-results");
     if (!container) return;
 
     if (!results || results.length === 0) {
-        if (query && query.trim().length >= 2) {
-            container.innerHTML = createEmptyState(query);
-        } else {
-            container.innerHTML = createInitialState();
-        }
+        shown = { results: [], query, count: 0 };
+        container.innerHTML = query.trim().length >= 2 ? createEmptyState(query) : createInitialState();
+        if (query) offerPassage(query);
         return;
     }
 
-    const resultsHTML = results.slice(0, 15).map(result => {
-        const { item, matches } = result;
-        const highlightedTitle = highlightText(item.title, query);
-        const truncatedBody = createTruncatedText(
-            item.body,
-            matches?.filter(m => m.key === "body") || [],
-            140
-        );
-        const highlightedBody = highlightText(truncatedBody, query);
-        const uri = extractUri(item.url);
-        const section = extractSection(item.url);
+    shown = { results, query, looked, count: Math.min(PAGE, results.length) };
+    container.innerHTML = `
+        ${createFilterChips()}
+        ${createResultsCount(results.length, looked)}
+        ${results.slice(0, PAGE).map(r => resultHTML(r, looked)).join("")}
+        ${moreHTML()}
+    `;
+    container.scrollTop = 0;
+    offerPassage(query);
+}
 
-        return `
-            <a href="${escapeHtml(item.url)}" class="search-result">
+function showMore(button) {
+    const next = shown.results.slice(shown.count, shown.count + PAGE);
+    const last = button.previousElementSibling;
+    shown.count += next.length;
+    button.insertAdjacentHTML("beforebegin", next.map(r => resultHTML(r, shown.looked)).join(""));
+    button.outerHTML = moreHTML();
+    last?.nextElementSibling?.focus({ preventScroll: true });
+}
+
+// "Genesis 1:26", "1 Kings 18:38", "TBWTT-2:58": offer the passage itself.
+// The library's own address resolver answers, so only real passages appear.
+const PASSAGE = /^\s*(?:(?:[1-3]\s*)?[\p{L}ʾ'’ .]+\s+\d+\s*[:.]\s*\d+|[A-Za-z][A-Za-z0-9]*(?:-woh)?-[\w.]*:?[\w]+)\s*$/iu;
+let refsLoading = null;
+function loadRefs() {
+    if (window.WohRefs) return Promise.resolve(window.WohRefs);
+    return refsLoading = refsLoading || new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "/js/passage-refs.js";
+        s.onload = () => resolve(window.WohRefs);
+        s.onerror = () => { refsLoading = null; reject(); };
+        document.head.appendChild(s);
+    });
+}
+
+function offerPassage(query) {
+    if (!PASSAGE.test(query)) return;
+    loadRefs().then(async R => {
+        const typed = query.trim();
+        const ref = await R.fromCitation(typed) || (typed.includes("-") ? typed.toUpperCase() : null);
+        const data = ref && await R.passage(ref);
+        const container = document.getElementById("search-results");
+        if (!data || shown.query !== query || !container || container.querySelector(".search-result--passage")) return;
+        const texts = data.unit.i18n || {};
+        const text = String(texts[currentLanguage] || texts.en || Object.values(texts)[0] || "").replace(/[*_]/g, "");
+        const html = `
+            <a href="${R.langPrefix(currentLanguage)}/library/${escapeHtml(data.slug)}/#${escapeHtml(data.anchor)}" class="search-result search-result--passage">
                 <div class="search-result__left">
-                    <div class="search-result__title">${highlightedTitle}</div>
-                    <div class="search-result__url">${escapeHtml(uri)}</div>
+                    <div class="search-result__title">${escapeHtml(R.title(data.shard.titles, currentLanguage))} ${escapeHtml(data.suffix)}</div>
                     <div class="search-result__section">
-                        <span class="search-result__section-icon">${getSectionIcon(section)}</span>
-                        ${sectionLabel(section)}
+                        <span class="search-result__section-icon">${getSectionIcon("Library")}</span>
+                        ${escapeHtml(ref)}
                     </div>
                 </div>
                 <div class="search-result__right">
-                    <div class="search-result__body">${highlightedBody}</div>
+                    <div class="search-result__body">${escapeHtml(cut(text, 0, 180))}</div>
                 </div>
-            </a>
-        `;
-    }).join('');
-
-    container.innerHTML = `
-        ${createFilterChips()}
-        ${createResultsCount(results.length, query)}
-        ${resultsHTML}
-    `;
+            </a>`;
+        const count = container.querySelector(".search-results-count");
+        const empty = container.querySelector(".search-modal__empty-state");
+        if (count) count.insertAdjacentHTML("beforebegin", html);
+        else if (empty) empty.outerHTML = html;
+    }).catch(() => {});
 }
 
 // Debounce function
@@ -625,16 +827,13 @@ function debounce(func, wait) {
 
 // Search function
 function performSearch(query) {
-    if (!fuse || !query.trim() || query.trim().length < 2) {
+    if (!ready || query.trim().length < 2 && !CJK.test(query)) {
         renderSearchResults([]);
         return;
     }
 
-    const term = foldAccents(query);
-    let filteredResults = filterResults(fuse.search(term));
-    // Nothing in this language: the English pages may have it.
-    if (!filteredResults.length && currentLanguage !== "en") filteredResults = filterResults(fuseFor("en").search(term));
-    renderSearchResults(filteredResults, query);
+    const found = find(currentLanguage, query);
+    renderSearchResults(filterResults(found), query, found.query);
 
     // Save to recent searches (debounced separately to avoid saving partial queries)
     if (query.trim().length >= 3) {
@@ -768,13 +967,10 @@ function initSearchUI() {
     // re-runs once it does.
     const runQuery = (query) => {
         debouncedSearch(query);
-        if (!fuse) {
-            initSearch().then(() => {
-                if (navbarSearchInput && navbarSearchInput.value === query) {
-                    debouncedSearch(query);
-                }
-            });
-        }
+        // Once for this language, again when the English pages are there too.
+        const again = () => { if (navbarSearchInput?.value === query) debouncedSearch(query); };
+        if (!ready) loadLang(currentLanguage).then(again, () => {});
+        if (!records.en) initSearch().then(again, () => {});
     };
 
     if (navbarSearchInput) {
@@ -799,21 +995,16 @@ function initSearchUI() {
         });
 
         navbarSearchInput.addEventListener("keydown", e => {
-            if (e.key === "Enter") {
+            // Enter opens the first result of what is in the field.
+            if (e.key === "Enter" && !e.isComposing) {
                 e.preventDefault();
+                if (shown.query === e.target.value || !ready) modal.querySelector(".search-result:not(.search-result--nav)")?.click();
             }
         });
     }
 
-    // Index fetch deliberately NOT prefetched at idle. Even after
-    // truncating the per-record body via Zola's `truncate_content_length`,
-    // the EN search index is a few MB — meaningful network and
-    // main-thread cost. Lighthouse's headless browser fires
-    // requestIdleCallback within ~1s of paint, so prefetching here
-    // destroyed mobile LCP for the (large) majority of visitors who
-    // never use search. Index now loads only on real user intent
-    // (focus / click / typing / ⌘+/) via initSearch() above. First
-    // query waits on the fetch (~1–2s mobile); subsequent are instant.
+    // The index is not prefetched at idle: it is a few hundred KB that most
+    // visits never need. It loads when the reader reaches for the search.
 
     const closeButton = modal.querySelector(".search-modal__close");
     const backdrop = modal.querySelector(".search-modal__backdrop");
@@ -822,6 +1013,8 @@ function initSearchUI() {
     backdrop.addEventListener("click", hideSearchModal);
 
     modal.addEventListener("click", e => {
+        const more = e.target.closest("[data-search-more]");
+        if (more) { showMore(more); return; }
         const resultLink = e.target.closest(".search-result");
         if (resultLink && resultLink.href) {
             hideSearchModal();
@@ -882,39 +1075,33 @@ document.addEventListener("keydown", e => {
     }
 });
 
-// Programmatic API for other modules — webmcp.js exposes it to in-browser
-// agents as the `search_site` tool. Same index and Fuse options as the
-// modal, so an agent and a reader get identical rankings. `ready()`
-// resolves once the index is loaded; `query()` is synchronous after that.
+// Programmatic API for other modules: webmcp.js exposes it to in-browser
+// agents as the `search_site` tool. Same data and ranking as the dialog, so
+// an agent and a reader get the same order. `ready(lang)` resolves once that
+// language (or "all") is loaded; `query()` is synchronous after that.
 window.wohSearch = {
     ready: initSearch,
     query: function (query, opts) {
         opts = opts || {};
-        if (!fuse || !query || !query.trim()) return [];
+        if (!query || !query.trim()) return [];
         const limit = Math.max(1, Math.min(opts.limit || 8, 25));
-        const wantLang = opts.lang === "all" ? null : (opts.lang || "en");
+        const wantLang = opts.lang || "en";
         const wantSection = opts.section ? String(opts.section).toLowerCase() : null;
         const out = [];
-        for (const result of fuseFor(wantLang || "all").search(foldAccents(query.trim()))) {
-            const item = result.item;
-            const uri = extractUri(item.url);
-            const langMatch = uri.match(/^\/(de|fr|es|he|ru|ja|zh-Hant|zh|ko)(?=\/|$)/);
-            const lang = langMatch ? langMatch[1] : "en";
-            if (wantLang && lang !== wantLang) continue;
-            const pathNoLang = uri.replace(/^\/(?:de|fr|es|he|ru|ja|zh-Hant|zh|ko)\//, "/");
-            const sectionKey = pathNoLang.split("/").filter(Boolean)[0] || "home";
+        const hits = find(wantLang, query);
+        for (const { item, score, head } of hits) {
+            const uri = item.url;
+            const sectionKey = uri.replace(LANG_PREFIX, "").split(/[/#]/).filter(Boolean)[0] || "home";
             if (wantSection && sectionKey !== wantSection) continue;
-            let body = item.body || "";
-            if (item.title && body.indexOf(item.title) === 0) body = body.slice(item.title.length);
-            body = body.replace(/\s+/g, " ").trim();
+            const path = uri + (head ? "#" + head[1] : "");
             out.push({
                 title: item.title,
-                url: item.url,
-                path: uri,
-                section: extractSection(item.url),
-                lang: lang,
-                snippet: body.length > 240 ? body.slice(0, 240) + "…" : body,
-                score: typeof result.score === "number" ? Math.round((1 - result.score) * 1000) / 1000 : null
+                url: location.origin + path,
+                path: path,
+                section: item.section,
+                lang: langOf(uri),
+                snippet: excerpt(item, hits.query, 240),
+                score: Math.round(score / hits[0].score * 1000) / 1000
             });
             if (out.length >= limit) break;
         }

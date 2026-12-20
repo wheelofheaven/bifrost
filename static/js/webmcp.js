@@ -144,7 +144,7 @@
         return Object.assign({ error: message }, extra || {});
     }
 
-    // ---- site search (reuses the site's own Fuse index) --------------------
+    // ---- site search (reuses the site's own index)    --------------------
 
     function loadSiteSearch() {
         if (window.wohSearch) return Promise.resolve(window.wohSearch);
@@ -340,7 +340,7 @@
         {
             name: "search_site",
             title: "Search this site",
-            description: "Search this website's own index (the same one behind the search box) and get page URLs you can open with open_page. Covers every section in the reader's current language by default; the index holds each page's title and opening paragraphs. For ranked search over the full English corpus with slugs for get_entry / get_passage, use search_corpus instead.",
+            description: "Search this website's own index (the same one behind the search box) and get page URLs you can open with open_page. Covers every section in the reader's current language by default; the index holds each page's title, headings, description and opening paragraphs, the FAQ questions and the bibliography. For ranked search over the full English corpus with slugs for get_entry / get_passage, use search_corpus instead.",
             inputSchema: {
                 type: "object",
                 properties: {
@@ -355,8 +355,8 @@
             annotations: { readOnlyHint: true },
             execute: async function (input) {
                 const search = await loadSiteSearch();
-                await search.ready();
                 const lang = input.lang || currentLang();
+                await search.ready(lang);
                 const results = search.query(input.query, {
                     limit: input.limit || 8,
                     section: input.section || null,

@@ -7,6 +7,11 @@
 {% import "macros/i18n-url.html" as i18n_url %}
 
 {% block content %}
+{#- The reader's own words in this language. The English words are the keys:
+    L["Licensing"] | default(value="Licensing"). -#}
+{% set reader_labels = load_data(path="data/reader-labels.json", required=false) %}
+{% if reader_labels and reader_labels[detected_lang] %}{% set_global L = reader_labels[detected_lang] %}{% endif %}
+
 {% set book_slug = page.slug %}
 {% set catalog = load_data(path="data/library/catalog.json") %}
 {% set portrait_registry = load_data(path="data/personality_portraits.json", required=false) %}
@@ -169,7 +174,7 @@
                         </button>{% endif %}
                     </div>
                     {% if book_version_title %}
-                    <p class="library-book__version" aria-label="Translation / edition">{{ book_version_title }}</p>
+                    <p class="library-book__version" aria-label="{{ L["Translation / edition"] | default(value="Translation / edition") }}">{{ book_version_title }}</p>
                     {% endif %}
                     {% if book_subtitle %}
                     <p class="library-book__subtitle">{{ book_subtitle }}</p>
@@ -227,7 +232,7 @@
                    it varies with the source text, so it is never assumed. #}
                 {% if page.extra.hf_dataset or page.extra.kaggle_dataset %}
                 <p class="library-book__dataset">
-                    Available as a {% if page.extra.dataset_license %}{{ page.extra.dataset_license }} {% endif %}dataset on
+                    {% if page.extra.dataset_license %}{{ L["Available as a {license} dataset on"] | default(value="Available as a {license} dataset on") | replace(from="{license}", to=page.extra.dataset_license) }}{% else %}Available as a dataset on{% endif %}
                     {% if page.extra.hf_dataset %}<a href="{{ page.extra.hf_dataset | escape_xml | safe }}" rel="external nofollow" class="library-book__dataset-link">Hugging Face</a>{% endif %}{% if page.extra.hf_dataset and page.extra.kaggle_dataset %} &middot; {% endif %}{% if page.extra.kaggle_dataset %}<a href="{{ page.extra.kaggle_dataset | escape_xml | safe }}" rel="external nofollow" class="library-book__dataset-link">Kaggle</a>{% endif %} &rarr;
                 </p>
                 {% endif %}
@@ -293,7 +298,7 @@
                                 {% endfor %}
                                 {% for segment in chapter.segments | default(value=chapter.tablets) %}
                                     {% if segment.preceding_lacuna %}
-                                    <div class="library-book__lacuna" role="note" aria-label="Lacuna in the source text">
+                                    <div class="library-book__lacuna" role="note" aria-label="{{ L["Lacuna in the source text"] | default(value="Lacuna in the source text") }}">
                                         {% if segment.preceding_lacuna.i18n and segment.preceding_lacuna.i18n[detected_lang] %}{{ segment.preceding_lacuna.i18n[detected_lang] }}{% else %}{{ segment.preceding_lacuna.text }}{% endif %}
                                     </div>
                                     {% endif %}
@@ -388,7 +393,7 @@
                 {% endfor %}
 
                 {% if related_books | length > 0 %}
-                <section class="library-book__related" role="complementary" aria-label="Related books">
+                <section class="library-book__related" role="complementary" aria-label="{{ L["Related books"] | default(value="Related books") }}">
                     <h2 class="library-book__section-title">{{ trans(key="libraryRelatedBooks", lang=detected_lang) }}</h2>
                     <ul class="library-book__link-list">
                         {% for related in related_books | slice(end=6) %}
@@ -418,7 +423,7 @@
                    versions, sign-off logistics) kept for transparency but
                    collapsed at the foot of the page, out of the reader's way. #}
                 {% if reader_status and page.extra.editorial_history %}
-                <section class="library-book__provenance-section library-book__history" aria-label="Editorial history">
+                <section class="library-book__provenance-section library-book__history" aria-label="{{ L["Editorial history"] | default(value="Editorial history") }}">
                     <details class="library-book__provenance-details">
                         <summary>Editorial history</summary>
                         {{ page.extra.editorial_history | markdown | safe }}
@@ -434,7 +439,7 @@
                        href="{{ history_url | safe }}"
                        target="_blank"
                        rel="noopener noreferrer"
-                       aria-label="View edit history on GitHub">
+                       aria-label="{{ L["View edit history on GitHub"] | default(value="View edit history on GitHub") }}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M3 3v5h5"></path>
                             <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
@@ -446,7 +451,7 @@
                        href="{{ edit_url | safe }}"
                        target="_blank"
                        rel="noopener noreferrer"
-                       aria-label="Edit this book's source on GitHub">
+                       aria-label="{{ L["Edit this book's source on GitHub"] | default(value="Edit this book's source on GitHub") }}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -475,8 +480,8 @@
                 {% endif %}
 
                 {% if portrait_registry and book_data.portraits %}
-                <section class="library-book__portraits" aria-label="People and figures in this book">
-                    <div class="library-book__meta-label">People</div>
+                <section class="library-book__portraits" aria-label="{{ L["People and figures in this book"] | default(value="People and figures in this book") }}">
+                    <div class="library-book__meta-label">{{ L["People"] | default(value="People") }}</div>
                     <div class="library-book__portrait-list">
                         {% for portrait_ref in book_data.portraits %}
                         {% if portrait_ref.id and portrait_registry.portraits and portrait_registry.portraits[portrait_ref.id] %}
@@ -521,7 +526,7 @@
 
                     {% if book_version_title %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">Version</span>
+                        <span class="library-book__meta-label">{{ L["Version"] | default(value="Version") }}</span>
                         <span class="library-book__meta-value">{{ book_version_title }}</span>
                     </div>
                     {% endif %}
@@ -533,7 +538,7 @@
                        Quran, ANE compositions, etc.) have it. #}
                     {% if current_book_entry and current_book_entry.originalLang %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">Original</span>
+                        <span class="library-book__meta-label">{{ L["Original"] | default(value="Original") }}</span>
                         <span class="library-book__meta-value" lang="{{ current_book_entry.originalLang }}">{{ library_macros::lang_name(code=current_book_entry.originalLang) }}</span>
                     </div>
                     {% endif %}
@@ -546,7 +551,7 @@
                     {# Hidden when the page states its own edition (reader_status). #}
                     {% if not reader_status and current_book_entry and (current_book_entry.versionSource or current_book_entry.translationNote) %}
                     <div class="library-book__meta-row library-book__meta-row--source">
-                        <span class="library-book__meta-label">Source</span>
+                        <span class="library-book__meta-label">{{ L["Source"] | default(value="Source") }}</span>
                         <span class="library-book__meta-value">
                             {% if current_book_entry.versionSource %}
                                 {% if current_book_entry.versionSource is starting_with("http") %}
@@ -617,7 +622,7 @@
                         {% set_global src_title = src_record.title %}
                     {% endif %}
                     <div class="library-book__meta-row">
-                        <span class="library-book__meta-label">Source</span>
+                        <span class="library-book__meta-label">{{ L["Source"] | default(value="Source") }}</span>
                         <span class="library-book__meta-value">
                             <a href="{{ get_url(path='sources/' ~ current_book_entry.source_id, lang=detected_lang, trailing_slash=true) }}">{{ src_title }}</a>
                         </span>
@@ -657,15 +662,15 @@
                 {% include "partials/cite-book.html" %}
 
                 <section class="library-book__licensing" aria-labelledby="book-licensing-heading" data-ai-cite="true">
-                    <h2 class="library-book__licensing-title" id="book-licensing-heading">Licensing</h2>
+                    <h2 class="library-book__licensing-title" id="book-licensing-heading">{{ L["Licensing"] | default(value="Licensing") }}</h2>
                     <dl class="library-book__licensing-list">
                         <div class="library-book__licensing-item">
-                            <dt class="library-book__provenance-term">This text</dt>
+                            <dt class="library-book__provenance-term">{{ L["This text"] | default(value="This text") }}</dt>
                             <dd class="library-book__licensing-value">{{ library_macros::license_badge(label=out_label, url=out_url) }}</dd>
                         </div>
                         {% if lic and lic.source %}
                         <div class="library-book__licensing-item">
-                            <dt class="library-book__provenance-term">Source text</dt>
+                            <dt class="library-book__provenance-term">{{ L["Source text"] | default(value="Source text") }}</dt>
                             <dd class="library-book__licensing-value">
                                 {{ library_macros::license_badge(label=lic.source.label | default(value=lic.source.spdx | default(value="—")), url=lic.source.url | default(value="")) }}
                                 {% if lic.source.attribution %}<span class="library-book__license-attribution">{{ lic.source.attribution }}</span>{% endif %}
@@ -678,7 +683,7 @@
                         {% if book_data.originalText %}
                         {% set ot = book_data.originalText %}
                         <div class="library-book__licensing-item">
-                            <dt class="library-book__provenance-term">Original text (interlinear)</dt>
+                            <dt class="library-book__provenance-term">{{ L["Original text (interlinear)"] | default(value="Original text (interlinear)") }}</dt>
                             <dd class="library-book__licensing-value">
                                 {{ library_macros::license_badge(label=ot.license, url=ot.licenseUrl | default(value="")) }}
                                 <span class="library-book__license-attribution">{% if ot.url %}<a href="{{ ot.url | safe }}" target="_blank" rel="noopener noreferrer">{{ ot.edition }}</a>{% else %}{{ ot.edition }}{% endif %}</span>
@@ -688,7 +693,7 @@
                     </dl>
                     {% if lic and lic.note %}
                     <details class="library-book__licensing-note">
-                        <summary>About this licence</summary>
+                        <summary>{{ L["About this licence"] | default(value="About this licence") }}</summary>
                         <p>{{ lic.note }}</p>
                     </details>
                     {% endif %}
@@ -700,32 +705,32 @@
                 {% set version_provenance = book_version_meta.provenance | default(value=false) %}
                 {% set version_responsibility = book_version_meta.responsibility | default(value=false) %}
                 <section class="library-book__provenance-section" aria-labelledby="book-provenance-heading" data-ai-cite="true">
-                    <h2 class="library-book__provenance-title" id="book-provenance-heading">Version provenance</h2>
+                    <h2 class="library-book__provenance-title" id="book-provenance-heading">{{ L["Version provenance"] | default(value="Version provenance") }}</h2>
                     <dl class="library-book__provenance-list">
                         {% if book_version_meta.title %}
                         <div class="library-book__provenance-item">
-                            <dt class="library-book__provenance-term">Title</dt>
+                            <dt class="library-book__provenance-term">{{ L["Title"] | default(value="Title") }}</dt>
                             <dd class="library-book__provenance-description">{{ book_version_meta.title }}</dd>
                         </div>
                         {% endif %}
 
                         {% if book_version_meta.type %}
                         <div class="library-book__provenance-item">
-                            <dt class="library-book__provenance-term">Type</dt>
+                            <dt class="library-book__provenance-term">{{ L["Type"] | default(value="Type") }}</dt>
                             <dd class="library-book__provenance-description">{{ book_version_meta.type | replace(from="-", to=" ") }}</dd>
                         </div>
                         {% endif %}
 
                         {% if book_version_meta.scope %}
                         <div class="library-book__provenance-item">
-                            <dt class="library-book__provenance-term">Scope</dt>
+                            <dt class="library-book__provenance-term">{{ L["Scope"] | default(value="Scope") }}</dt>
                             <dd class="library-book__provenance-description">{{ book_version_meta.scope }}</dd>
                         </div>
                         {% endif %}
 
                         {% if book_version_meta.sourceLanguage %}
                         <div class="library-book__provenance-item">
-                            <dt class="library-book__provenance-term">Source language</dt>
+                            <dt class="library-book__provenance-term">{{ L["Source language"] | default(value="Source language") }}</dt>
                             <dd class="library-book__provenance-description" lang="{{ book_version_meta.sourceLanguage }}">{{ library_macros::lang_name(code=book_version_meta.sourceLanguage) }}</dd>
                         </div>
                         {% endif %}
@@ -733,7 +738,7 @@
                         {% if version_provenance and version_provenance.sourceRecordId %}
                         {% set source_record_matches = catalog.books | filter(attribute="slug", value=version_provenance.sourceRecordId) %}
                         <div class="library-book__provenance-item">
-                            <dt class="library-book__provenance-term">Source record</dt>
+                            <dt class="library-book__provenance-term">{{ L["Source record"] | default(value="Source record") }}</dt>
                             <dd class="library-book__provenance-description">
                                 {% if source_record_matches | length > 0 %}
                                 <a href="{{ i18n_url::content(path='library/' ~ version_provenance.sourceRecordId, lang=detected_lang) | safe }}"><code>{{ version_provenance.sourceRecordId }}</code></a>
@@ -746,7 +751,7 @@
 
                         {% if version_provenance and version_provenance.sourceUrl %}
                         <div class="library-book__provenance-item library-book__provenance-item--stack">
-                            <dt class="library-book__provenance-term">Source URL</dt>
+                            <dt class="library-book__provenance-term">{{ L["Source URL"] | default(value="Source URL") }}</dt>
                             <dd class="library-book__provenance-description">
                                 {% if version_provenance.sourceUrl is starting_with("http") %}
                                 <a href="{{ version_provenance.sourceUrl | safe }}" target="_blank" rel="noopener noreferrer">{{ version_provenance.sourceUrl | truncate(length=72, end="...") }}</a>
@@ -759,14 +764,14 @@
 
                         {% if version_provenance and version_provenance.baseText %}
                         <div class="library-book__provenance-item library-book__provenance-item--stack">
-                            <dt class="library-book__provenance-term">Base text</dt>
+                            <dt class="library-book__provenance-term">{{ L["Base text"] | default(value="Base text") }}</dt>
                             <dd class="library-book__provenance-description">{{ version_provenance.baseText }}</dd>
                         </div>
                         {% endif %}
 
                         {% if version_provenance and version_provenance.method %}
                         <div class="library-book__provenance-item library-book__provenance-item--stack">
-                            <dt class="library-book__provenance-term">Method</dt>
+                            <dt class="library-book__provenance-term">{{ L["Method"] | default(value="Method") }}</dt>
                             <dd class="library-book__provenance-description">{{ version_provenance.method }}</dd>
                         </div>
                         {% endif %}
@@ -774,14 +779,14 @@
                         {% set show_version_citation = version_provenance and version_provenance.citation and version_provenance.citation != "See sourceCitation for bibliography." %}
                         {% if show_version_citation or book_data.sourceCitation %}
                         <div class="library-book__provenance-item library-book__provenance-item--stack">
-                            <dt class="library-book__provenance-term">Citation</dt>
+                            <dt class="library-book__provenance-term">{{ L["Citation"] | default(value="Citation") }}</dt>
                             <dd class="library-book__provenance-description">
                                 {% if show_version_citation %}
                                 <span>{{ version_provenance.citation }}</span>
                                 {% endif %}
                                 {% if book_data.sourceCitation %}
                                 <details class="library-book__provenance-details">
-                                    <summary>Bibliography</summary>
+                                    <summary>{{ L["Bibliography"] | default(value="Bibliography") }}</summary>
                                     <p>{{ book_data.sourceCitation }}</p>
                                 </details>
                                 {% endif %}
@@ -791,7 +796,7 @@
 
                         {% if version_responsibility and (version_responsibility.translator or version_responsibility.editor or version_responsibility.reviewer) %}
                         <div class="library-book__provenance-item library-book__provenance-item--stack">
-                            <dt class="library-book__provenance-term">Responsibility</dt>
+                            <dt class="library-book__provenance-term">{{ L["Responsibility"] | default(value="Responsibility") }}</dt>
                             <dd class="library-book__provenance-description library-book__provenance-roles">
                                 {% if version_responsibility.translator %}<span>Translator: {{ version_responsibility.translator }}</span>{% endif %}
                                 {% if version_responsibility.editor %}<span>Editor: {{ version_responsibility.editor }}</span>{% endif %}
@@ -803,7 +808,7 @@
 
                     {% if version_provenance and version_provenance.witnesses %}
                     <div class="library-book__witnesses">
-                        <div class="library-book__provenance-term">Witnesses</div>
+                        <div class="library-book__provenance-term">{{ L["Witnesses"] | default(value="Witnesses") }}</div>
                         <ol class="library-book__witness-list">
                             {% for witness in version_provenance.witnesses %}
                             <li class="library-book__witness">
@@ -928,21 +933,21 @@
 
                     <div class="library-book__actions">
                         <div class="library-book__interlinear" data-default-source="original">
-                            <button onclick="toggleInterlinear()" id="interlinear-toggle" class="library-book__btn library-book__btn--secondary library-book__interlinear-main" title="Show the selected interlinear source below each translated paragraph" aria-pressed="false" aria-label="Toggle interlinear view">
+                            <button onclick="toggleInterlinear()" id="interlinear-toggle" class="library-book__btn library-book__btn--secondary library-book__interlinear-main" title="{{ L["Show the selected interlinear source below each translated paragraph"] | default(value="Show the selected interlinear source below each translated paragraph") }}" aria-pressed="false" aria-label="{{ L["Toggle interlinear view"] | default(value="Toggle interlinear view") }}">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <line x1="3" y1="6" x2="21" y2="6"></line>
                                     <line x1="3" y1="12" x2="21" y2="12"></line>
                                     <line x1="3" y1="18" x2="21" y2="18"></line>
                                 </svg>
-                                <span>Interlinear</span>
+                                <span>{{ L["Interlinear"] | default(value="Interlinear") }}</span>
                             </button>
                             {% if show_reference_toggle %}
-                            <button type="button" id="interlinear-menu-toggle" class="library-book__btn library-book__btn--ghost library-book__interlinear-caret" onclick="toggleInterlinearMenu(event)" aria-haspopup="listbox" aria-expanded="false" aria-controls="interlinear-menu" aria-label="Choose interlinear source">
+                            <button type="button" id="interlinear-menu-toggle" class="library-book__btn library-book__btn--ghost library-book__interlinear-caret" onclick="toggleInterlinearMenu(event)" aria-haspopup="listbox" aria-expanded="false" aria-controls="interlinear-menu" aria-label="{{ L["Choose interlinear source"] | default(value="Choose interlinear source") }}">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <polyline points="6 9 12 15 18 9"></polyline>
                                 </svg>
                             </button>
-                            <ul id="interlinear-menu" class="library-book__interlinear-menu" role="listbox" aria-label="Interlinear source" hidden>
+                            <ul id="interlinear-menu" class="library-book__interlinear-menu" role="listbox" aria-label="{{ L["Interlinear source"] | default(value="Interlinear source") }}" hidden>
                                 <li role="option" data-source="original" aria-selected="true" tabindex="-1">{{ interlinear_original_label }}</li>
                                 <li role="option" data-source="reference" aria-selected="false" tabindex="-1">{{ ref_button_label }}</li>
                             </ul>
@@ -988,7 +993,7 @@
                     </summary>
                     <div id="reader-settings-panel" class="library-book__settings-panel">
                         <div class="library-book__settings-section">
-                            <h4 class="library-book__settings-title">{{ trans(key="libraryFontSize", lang=detected_lang) }}</h4>
+                            <h3 class="library-book__settings-title">{{ trans(key="libraryFontSize", lang=detected_lang) }}</h3>
                             <div class="library-book__settings-options">
                                 <button data-font-size="small" class="library-book__settings-btn">A</button>
                                 <button data-font-size="medium" class="library-book__settings-btn active">A</button>
@@ -997,16 +1002,16 @@
                             </div>
                         </div>
                         <div class="library-book__settings-section">
-                            <h4 class="library-book__settings-title">{{ trans(key="libraryReaderTheme", lang=detected_lang) }}</h4>
+                            <h3 class="library-book__settings-title">{{ trans(key="libraryReaderTheme", lang=detected_lang) }}</h3>
                             <div class="library-book__settings-options">
-                                <button data-reader-theme="auto" class="library-book__settings-btn active">Auto</button>
-                                <button data-reader-theme="light" class="library-book__settings-btn">Light</button>
-                                <button data-reader-theme="sepia" class="library-book__settings-btn">Sepia</button>
-                                <button data-reader-theme="dark" class="library-book__settings-btn">Dark</button>
+                                <button data-reader-theme="auto" class="library-book__settings-btn active">{{ L["Auto"] | default(value="Auto") }}</button>
+                                <button data-reader-theme="light" class="library-book__settings-btn">{{ L["Light"] | default(value="Light") }}</button>
+                                <button data-reader-theme="sepia" class="library-book__settings-btn">{{ L["Sepia"] | default(value="Sepia") }}</button>
+                                <button data-reader-theme="dark" class="library-book__settings-btn">{{ L["Dark"] | default(value="Dark") }}</button>
                             </div>
                         </div>
                         <div class="library-book__settings-section">
-                            <p class="library-book__settings-hint">Press <kbd>?</kbd> for keyboard shortcuts</p>
+                            <p class="library-book__settings-hint">{{ L["Press {key} for keyboard shortcuts"] | default(value="Press {key} for keyboard shortcuts") | replace(from="{key}", to="<kbd>?</kbd>") | safe }}</p>
                         </div>
                     </div>
                 </details>
@@ -1022,7 +1027,7 @@
                                 class="library-book__agent-btn"
                                 data-md-url="{{ raw_url | safe }}"
                                 data-action="copy-md"
-                                aria-label="Copy this book as JSON for an LLM">
+                                aria-label="{{ L["Copy this book as JSON for an LLM"] | default(value="Copy this book as JSON for an LLM") }}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -1033,7 +1038,7 @@
                            href="{{ raw_url | safe }}"
                            target="_blank"
                            rel="noopener noreferrer"
-                           aria-label="Open the raw JSON in a new tab">
+                           aria-label="{{ L["Open the raw JSON in a new tab"] | default(value="Open the raw JSON in a new tab") }}">
                             <svg width="18" height="11" viewBox="0 0 208 128" fill="none" aria-hidden="true">
                                 <rect x="5" y="5" width="198" height="118" rx="10" ry="10" stroke="currentColor" stroke-width="10" fill="none"></rect>
                                 <path fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"
@@ -1100,12 +1105,12 @@
        prerecorded audio play exists for this book + language (CSS keyed
        on body.woh-audio-available). Starts/seeks the player to this
        paragraph. #}
-    <button class="library-book__para-listen-btn" onclick="event.stopPropagation(); listenFromParagraph(this.closest('.library-book__paragraph').id)" title="Play from here" aria-label="Play the audio from this paragraph">
+    <button class="library-book__para-listen-btn" onclick="event.stopPropagation(); listenFromParagraph(this.closest('.library-book__paragraph').id)" title="{{ L["Play from here"] | default(value="Play from here") }}" aria-label="{{ L["Play the audio from this paragraph"] | default(value="Play the audio from this paragraph") }}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M8 5v14l11-7z"></path>
         </svg>
     </button>
-    <button class="library-book__share-btn" onclick="event.stopPropagation(); shareParagraph(this.closest('.library-book__paragraph').id)" title="Share this paragraph" aria-label="Share this paragraph">
+    <button class="library-book__share-btn" onclick="event.stopPropagation(); shareParagraph(this.closest('.library-book__paragraph').id)" title="{{ L["Share this paragraph"] | default(value="Share this paragraph") }}" aria-label="{{ L["Share this paragraph"] | default(value="Share this paragraph") }}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
             <polyline points="16,6 12,2 8,6"></polyline>
@@ -1117,12 +1122,12 @@
        once the paragraph is selected. The primary, always-visible
        trigger is the bracketed `.library-book__commentary-link`
        marker at the end of the translated line. #}
-    <button class="library-book__para-commentary-btn" onclick="event.stopPropagation(); toggleCommentary(this.closest('.library-book__paragraph').id, this)" title="Open notes" aria-label="Open notes" aria-expanded="false">
+    <button class="library-book__para-commentary-btn" onclick="event.stopPropagation(); toggleCommentary(this.closest('.library-book__paragraph').id, this)" title="{{ L["Open notes"] | default(value="Open notes") }}" aria-label="{{ L["Open notes"] | default(value="Open notes") }}" aria-expanded="false">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
         </svg>
     </button>
-    <button class="library-book__para-close-btn" onclick="event.stopPropagation(); deselectParagraph()" title="Close" aria-label="Close paragraph actions">
+    <button class="library-book__para-close-btn" onclick="event.stopPropagation(); deselectParagraph()" title="{{ L["Close"] | default(value="Close") }}" aria-label="{{ L["Close paragraph actions"] | default(value="Close paragraph actions") }}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1356,7 +1361,7 @@ function fillParagraphActions(paragraph) {
     if (!actions || actions.firstElementChild) return;
     actions.append(document.getElementById('library-para-actions').content.cloneNode(true));
     const notes = actions.querySelector('.library-book__para-commentary-btn');
-    if (actions.dataset.notes) notes.setAttribute('aria-label', 'Open notes for verse ' + actions.dataset.notes);
+    if (actions.dataset.notes) notes.setAttribute('aria-label', `${wohLabel('Open notes')} · ${wohLabel('Verse {n}', actions.dataset.notes)}`);
     else notes.remove();
     document.dispatchEvent(new CustomEvent('woh:para-actions', { detail: paragraph }));
     // Lay the buttons out folded once, so that they unfold.
@@ -1715,6 +1720,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (MQ.addEventListener) MQ.addEventListener('change', place);
 })();
 </script>
+{#- For the notes, bookmark and connection tools (static/js/library-labels.js). -#}
+{% if detected_lang != "en" and L %}
+<script>window.__readerLabels = {{ L | json_encode | safe }};</script>
+{% endif %}
 <script src="{{ get_url(path='js/dist/library.bundle.js', cachebust=true) | safe }}"></script>
 
 {% endblock content %}
