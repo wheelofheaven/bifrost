@@ -48,6 +48,7 @@ const bundles = {
     'to-top.js',
     // Hides the floating buttons while the page scrolls down.
     'fab-tuck.js',
+    'print.js',
     'reader-fab.js',
     'back-fab.js',
     'prefetch.js',

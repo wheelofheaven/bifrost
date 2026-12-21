@@ -103,7 +103,7 @@
     }
 
     &__updated {
-        white-space: nowrap;
+        display: inline-block; // moves to the next line whole, breaks only if it must
     }
 
     // Body

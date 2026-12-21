@@ -1023,7 +1023,7 @@ body:has(.map-page) .to-top {
 }
 
 @media print {
-    @page {
+    @page map {
         size: A4 portrait;
         margin: 0.4in;
     }
@@ -1033,13 +1033,13 @@ body:has(.map-page) .to-top {
         background: #fff !important;
     }
 
-    header,
-    footer,
-    nav,
-    .breadcrumbs,
-    .map-hero,
-    .to-top,
-    .search-fab {
+    .map-page {
+        page: map;
+    }
+
+    // Everything outside the map is hidden for all pages in
+    // components/_print.scss.
+    .map-hero {
         display: none !important;
     }
 

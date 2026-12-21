@@ -6,6 +6,7 @@
 {% import "macros/cite.html" as cite %}
 {% import "macros/i18n-url.html" as i18n_url %}
 {% import "macros/dates.html" as dates %}
+{% import "macros/fallback.html" as fallback %}
 
 {% block content %}
 {#- The reader's own words in this language. The English words are the keys:
@@ -175,10 +176,10 @@
                         </button>{% endif %}
                     </div>
                     {% if book_version_title %}
-                    <p class="library-book__version" aria-label="{{ L["Translation / edition"] | default(value="Translation / edition") }}">{{ book_version_title }}</p>
+                    <p class="library-book__version"{{ fallback::attrs(map=book_data.versionTitles | default(value=false), lang=detected_lang) }} aria-label="{{ L["Translation / edition"] | default(value="Translation / edition") }}">{{ book_version_title }}</p>
                     {% endif %}
                     {% if book_subtitle %}
-                    <p class="library-book__subtitle">{{ book_subtitle }}</p>
+                    <p class="library-book__subtitle"{{ fallback::attrs(map=book_data.subtitles | default(value=false), lang=detected_lang) }}>{{ book_subtitle }}</p>
                     {% endif %}
                     {% if has_lenses %}
                     <p class="library-book__lenses">
@@ -224,7 +225,7 @@
                 </section>
                 {% elif book_description %}
                 <div class="library-book__lede" data-ai-summary="true">
-                    <p>{{ book_description | markdown(inline=true) | safe }}</p>
+                    <p{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang) }}>{{ book_description | markdown(inline=true) | safe }}</p>
                 </div>
                 {% endif %}
 

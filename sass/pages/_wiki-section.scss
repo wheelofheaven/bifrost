@@ -658,7 +658,8 @@
         border-radius: 0.25rem;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        white-space: nowrap;
+        max-width: 100%;
+        white-space: normal; // wraps only when the card is narrower than the name
 
         // Tradition variant — used on planned ("Coming Soon") cards
         // where the chip displays a tradition name ("Hittite & Hurrian

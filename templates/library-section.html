@@ -2,6 +2,7 @@
 {% import "macros/library.html" as library_macros %}
 {% import "macros/section-icons.html" as section_icons %}
 {% import "macros/i18n-url.html" as i18n_url %}
+{% import "macros/fallback.html" as fallback %}
 
 {% block content %}
 {# Load catalog for auto-discovery #}
@@ -194,7 +195,7 @@
                     {% endif %}
                     {% if f_desc %}
                     {# `| safe` keeps autoescape from re-escaping the entities markdown emits (Q&amp;A → Q&amp;amp;A). #}
-                    <p class="wiki-featured__card-desc">{{ f_desc | markdown(inline=true) | striptags | safe }}</p>
+                    <p class="wiki-featured__card-desc"{{ fallback::attrs(map=f_book_data.descriptions | default(value=false), lang=detected_lang) }}>{{ f_desc | markdown(inline=true) | striptags | safe }}</p>
                     {% endif %}
                     <span class="wiki-featured__card-arrow" aria-hidden="true">{% include "partials/icons/arrow-right.html" %}</span>
                 </a>
@@ -505,7 +506,7 @@
                                         {% endif %}
                                     {% endif %}
                                     {% if card_text %}
-                                    <div class="wiki-card__summary">
+                                    <div class="wiki-card__summary"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang) }}>
                                         {{ card_text | markdown(inline=true) | striptags | safe }}
                                     </div>
                                     {% endif %}

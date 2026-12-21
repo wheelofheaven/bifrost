@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "macros/library.html" as library_macros %}
 {% import "macros/section-icons.html" as section_icons %}
+{% import "macros/fallback.html" as fallback %}
 
 {#
    /listen/ landing — directory of every prerecorded ElevenLabs audio play.
@@ -68,7 +69,7 @@
                 {% endif %}
                 <h2 class="listen__card-title">{{ title }}</h2>
                 {% if desc %}
-                <p class="listen__card-desc">{{ desc | markdown(inline=true) | striptags | safe }}</p>
+                <p class="listen__card-desc"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang) }}>{{ desc | markdown(inline=true) | striptags | safe }}</p>
                 {% endif %}
                 <div class="listen__card-meta">
                     <span class="listen__card-langs-label">{{ trans(key="listenAvailableIn", lang=detected_lang) }}</span>

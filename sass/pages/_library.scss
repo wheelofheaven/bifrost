@@ -53,7 +53,8 @@
     }
 
     &__title-text {
-        // wraps the title label inside the flex row.
+        min-width: 0; // the label wraps, the count and arrow stay in the row
+        overflow-wrap: anywhere;
     }
 
     &__chevron {
@@ -1568,7 +1569,7 @@
         font-variant-numeric: tabular-nums;
         letter-spacing: 0.01em;
         line-height: 1.5;
-        white-space: nowrap;
+        max-width: 100%;
         text-decoration: none;
         vertical-align: 0.05em;
         transition: color vars.$transition-base ease, background-color vars.$transition-base ease;

@@ -67,6 +67,23 @@ ol {
     margin-bottom: 1rem;
 }
 
+// At large text sizes a long word breaks rather than leaving the screen.
+:where(h1, h2, h3, h4, p, li, dd, a) {
+    overflow-wrap: break-word;
+}
+
+// Page titles stand in flexible rows, where only `anywhere` lets them shrink.
+:where(main h1) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+// English text on a right-to-left page (macros/fallback.html) reads left to
+// right but stays on the page's own edge.
+[dir="rtl"] [data-fallback] {
+    text-align: right;
+}
+
 // A link nobody styled keeps its underline but takes the colour of the text:
 // the browser's own blue is unreadable on the dark theme.
 :where(a) {
