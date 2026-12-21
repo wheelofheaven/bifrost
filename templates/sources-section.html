@@ -80,14 +80,18 @@
             </button>
         </div>
 
+        {# Filled by sources-index.js: the letters that have a visible row. #}
+        <nav class="sources__letters wiki-alphabet" id="sources-letters" aria-label="{{ trans(key='sourcesLetters', lang=detected_lang) }}" hidden></nav>
+
         <ul class="sources__list" id="sources-list">
             {% for src in data.sources %}
-            <li class="source-card"{% if src.medium %} data-medium="{{ src.medium }}"{% endif %}{% if src.cite_count > 0 %} data-cited="{{ src.cite_count }}"{% endif %}>
+            <li class="source-card" data-letter="{{ src.letter | default(value='') }}"{% if src.medium %} data-medium="{{ src.medium }}"{% endif %}{% if src.cite_count > 0 %} data-cited="{{ src.cite_count }}"{% endif %}>
                 <details class="source-card__details">
                     <summary class="source-card__summary">
-                        <h2 class="source-card__title"><a href="{{ get_url(path="sources/" ~ src.id, lang=detected_lang, trailing_slash=true) | escape_xml | safe }}" class="source-card__title-link">{{ src.title }}</a></h2>
+                        <h2 class="source-card__title"><a href="{{ get_url(path="sources/" ~ src.id, lang=detected_lang, trailing_slash=true) | escape_xml | safe }}" class="source-card__title-link">{{ src.name | default(value=src.title) }}</a></h2>
                         <span class="source-card__date">{{ src.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% if src.authored_by and src.publish_date %} · {% endif %}<span>{{ src.publish_date }}</span></span>
                         <span class="source-card__category">{% if src.cite_count > 0 %}<span class="source-card__cite-badge">{{ src.cite_count }}×</span> {% endif %}{% if src.medium %}{{ trans(key="sourcesMedium-" ~ src.medium, lang=detected_lang) }}{% endif %}</span>
+                        {% if src.note %}<span class="source-card__note">{{ src.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
                     </summary>
                 </details>
             </li>

@@ -4,7 +4,8 @@
  * The rows come without their details; opening one fetches the source's own
  * page and shows its text and its "Cited by" list. Kind, order and "only
  * cited" are kept in the address, like the search term (section-filter.js),
- * so Back from a source returns to the same list.
+ * so Back from a source returns to the same list. In A–Z order a bar of
+ * letters stays in reach above the list.
  */
 (function () {
     'use strict';
@@ -35,6 +36,8 @@
         const date = el.querySelector('.source-card__date');
         return {
             el, place,
+            letter: el.dataset.letter || '',
+            note: el.querySelector('.source-card__note')?.textContent || '',
             title: el.querySelector('.source-card__title').textContent.trim(),
             byline: date.textContent.trim(),
             medium: el.dataset.medium || '',
@@ -52,11 +55,75 @@
     };
     let order = '';
 
+    // ---- Letters ------------------------------------------------------------
+    const bar = document.getElementById('sources-letters');
+    const letters = new Map();
+    if (bar) {
+        for (const letter of new Set(rows.map((r) => r.letter).filter(Boolean))) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'wiki-alphabet__link wiki-alphabet__link--active';
+            button.textContent = letter;
+            button.addEventListener('click', () => jump(letter));
+            bar.append(button);
+            letters.set(letter, button);
+        }
+    }
+
+    function showLetters() {
+        if (!bar) return;
+        const seen = new Set(rows.filter((r) => !r.el.hidden).map((r) => r.letter));
+        letters.forEach((button, letter) => { button.disabled = !seen.has(letter); });
+        // Only the A–Z order has letters to jump to, and only a long list needs them.
+        bar.hidden = Boolean(sort.value) || seen.size < 4;
+        mark();
+    }
+
+    function jump(letter) {
+        const row = rows.find((r) => r.letter === letter && !r.el.hidden);
+        if (!row) return;
+        // Rows off screen have an estimated height, and on a phone the site's bar
+        // slides in or out: hold the row in place until both have settled, or
+        // until the reader scrolls.
+        const off = () => row.el.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 8;
+        const end = performance.now() + 500;
+        let held = true;
+        const free = () => { held = false; };
+        ['wheel', 'touchstart', 'keydown'].forEach((type) => window.addEventListener(type, free, { once: true, passive: true }));
+        (function hold() {
+            const top = off();
+            if (Math.abs(top) > 1) window.scrollBy({ top, behavior: 'instant' });
+            if (held && performance.now() < end) requestAnimationFrame(hold);
+            else mark();
+        })();
+        row.el.querySelector('summary').focus({ preventScroll: true });
+    }
+
+    let current = null;
+    function mark() {
+        if (!bar || bar.hidden) return;
+        const box = bar.getBoundingClientRect();
+        const at = document.elementFromPoint(box.left + box.width / 2, box.bottom + 24)?.closest('.source-card');
+        const button = at ? letters.get(at.dataset.letter) : null;
+        if (button === current) return;
+        current?.removeAttribute('aria-current');
+        button?.setAttribute('aria-current', 'true');
+        current = button || null;
+        if (button) {
+            const b = button.getBoundingClientRect();
+            if (b.left < box.left || b.right > box.right) bar.scrollLeft += b.left - box.left - box.width / 2;
+        }
+    }
+    let due = 0;
+    window.addEventListener('scroll', () => {
+        if (!due) due = requestAnimationFrame(() => { due = 0; mark(); });
+    }, { passive: true });
+
     function apply() {
         const onlyCited = cited.getAttribute('aria-pressed') === 'true';
         let visible = 0;
         for (const row of rows) {
-            const show = (!field || field.matches(row.title, row.byline)) &&
+            const show = (!field || field.matches(row.title, row.byline, row.note)) &&
                 (!medium.value || row.medium === medium.value) && (!onlyCited || row.cited > 0);
             if (row.el.hidden === show) row.el.hidden = !show;
             if (show) visible++;
@@ -67,6 +134,7 @@
         }
         if (count) count.textContent = visible === rows.length ? String(rows.length) : `${visible} / ${rows.length}`;
         none?.classList.toggle('hidden', visible > 0);
+        showLetters();
     }
 
     function remember() {

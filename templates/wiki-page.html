@@ -283,7 +283,7 @@
                     <div class="wiki__alternative-label">{{ trans(key="wikiAlsoKnownAs", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     <div class="wiki__alternative-list" role="button" tabindex="0" aria-label="Show all alternative names">
                         {% for name in page.extra.alternative_names %}
-                        <span class="wiki__alternative-name">{{ name | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+                        <bdi class="wiki__alternative-name">{{ name | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</bdi>
                         {% endfor %}
                     </div>
                 </div>

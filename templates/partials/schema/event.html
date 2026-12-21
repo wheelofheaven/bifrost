@@ -35,7 +35,7 @@
   "about": {
     "@type": "Thing",
     "name": {{ gi_name | json_encode | safe }},
-    "description": {{ page.extra.genesis_interpretation | truncate(length=300) | json_encode | safe }}
+    "description": {{ page.extra.genesis_interpretation | markdown | striptags | trim | truncate(length=300) | json_encode | safe }}
   },
   {% endif %}
   {% if page.extra.genesis_day %}

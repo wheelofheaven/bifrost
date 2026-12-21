@@ -42,7 +42,9 @@
 {% endif %}
 
 {% set source_title = page.title %}
-{% if source and source.title %}
+{% if source and source.name %}
+    {% set source_title = source.name %}
+{% elif source and source.title %}
     {% set source_title = source.title %}
 {% endif %}
 {% set source_description = page.description | default(value="") %}
@@ -55,9 +57,9 @@
         <header class="source-page__header">
             <div class="source-page__kind-row">
                 <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="sources") }}</span>
-                <span class="source-page__kind">{{ trans(key="sourcesKind", lang=detected_lang) }}</span>
+                <a class="source-page__kind source-page__back" href="{{ get_url(path='sources', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="navbarSources", lang=detected_lang) }}</a>
                 {% if source and source.cite_count > 0 %}
-                <span class="source-page__kind">{{ trans(key="sourcesCites", lang=detected_lang) | replace(from="{count}", to=source.cite_count ~ "") }}</span>
+                <span class="source-page__kind">{% if source.cite_count == 1 %}{{ trans(key="sourcesCiteOne", lang=detected_lang) }}{% else %}{{ trans(key="sourcesCites", lang=detected_lang) | replace(from="{count}", to=source.cite_count ~ "") }}{% endif %}</span>
                 {% endif %}
             </div>
             <h1 class="source-page__title" id="page-title">{{ source_title }}</h1>
@@ -76,6 +78,9 @@
             <article class="source-page__article" role="article" aria-labelledby="page-title">
                 {% if source_description or page.content %}
                 <div class="source-page__content">
+                    {% if source and source.note and source.note != source_description %}
+                    <p class="source-page__note">{{ source.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+                    {% endif %}
                     {% if source_description %}
                     {# Harvested blurbs may carry markdown links/emphasis;
                        render them rather than printing the raw syntax. #}
@@ -143,6 +148,23 @@
                         {% for topic in source.topics %}
                         <li class="source-page__chip">{{ topic }}</li>
                         {% endfor %}
+                    </ul>
+                </section>
+                {% endif %}
+
+                {# Editions of this work we publish: read it here. A collection of
+                   many books links to the library instead of listing them. #}
+                {% if source and source.library and source.library | length > 0 %}
+                <section class="source-page__aside-block">
+                    <h2 class="source-page__aside-title">{{ trans(key="sourcesInLibrary", lang=detected_lang) }}</h2>
+                    <ul class="source-page__library">
+                        {% if source.library | length > 15 %}
+                        <li><a class="source-page__library-link" href="{{ get_url(path='library', lang=detected_lang, trailing_slash=true) }}">{{ source.library | length }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</a></li>
+                        {% else %}
+                        {% for book in source.library %}
+                        <li><a class="source-page__library-link" href="{{ i18n_url::content(path='library/' ~ book.slug, lang=detected_lang) | safe }}">{{ book.titles[detected_lang] | default(value=book.titles.en) }}{% if book.edition %} <span class="source-page__library-edition">{{ book.edition }}</span>{% endif %}</a></li>
+                        {% endfor %}
+                        {% endif %}
                     </ul>
                 </section>
                 {% endif %}

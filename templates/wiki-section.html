@@ -229,7 +229,7 @@
             {% for letter in alphabet %}
             {% if letter in first_letters %}
             <a href="#letter-{{ letter }}" class="wiki-alphabet__link wiki-alphabet__link--active" data-letter="{{ letter }}">{{ letter }}</a>
-            {% elif show_inactive %}
+            {% elif show_inactive and letter %}
             <span class="wiki-alphabet__link wiki-alphabet__link--inactive">{{ letter }}</span>
             {% endif %}
             {% endfor %}
@@ -293,7 +293,7 @@
                             <div class="wiki-card__alternatives">
                                 <span class="wiki-card__alternatives-label">{{ trans(key="wikiCardAlsoLabel", lang=detected_lang) }}</span>
                                 {% for name in page.extra.alternative_names | slice(end=3) %}
-                                <span class="wiki-card__alternative-name">{{ name | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% if not loop.last %}, {% endif %}
+                                <bdi class="wiki-card__alternative-name">{{ name | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</bdi>{% if not loop.last %}, {% endif %}
                                 {% endfor %}
                                 {% if page.extra.alternative_names | length > 3 %}
                                 <span class="wiki-card__alternatives-more">+{{ page.extra.alternative_names | length - 3 }} {{ trans(key="wikiCardMore", lang=detected_lang) }}</span>

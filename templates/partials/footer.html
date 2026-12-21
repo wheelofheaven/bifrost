@@ -31,6 +31,10 @@
                     <li class="breadcrumbs__item"><a href="{{ _s.permalink }}" class="breadcrumbs__link">{{ _s.title }}</a></li>
                     {% endif %}
                     {% endfor %}
+                    {# The generated source records have no section above them. #}
+                    {% if page is defined and page.extra.source_id %}
+                    <li class="breadcrumbs__item"><a href="{{ get_url(path='sources', lang=detected_lang, trailing_slash=true) }}" class="breadcrumbs__link">{{ trans(key="navbarSources", lang=detected_lang) }}</a></li>
+                    {% endif %}
                     <li class="breadcrumbs__item"><span class="breadcrumbs__current">{{ _tr_title }}</span></li>
                 </ol>
             </nav>

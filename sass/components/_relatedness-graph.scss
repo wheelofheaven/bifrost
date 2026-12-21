@@ -141,6 +141,7 @@
 
         &:hover .relatedness-graph__label {
             fill: var(--color-text);
+            visibility: visible;
         }
     }
 }

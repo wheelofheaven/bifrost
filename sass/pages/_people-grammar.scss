@@ -322,6 +322,10 @@
         > * {
             grid-column: 1;
         }
+
+        @media (max-width: 600px) {
+            grid-template-columns: 1fr;
+        }
     }
 
     &__name {
@@ -344,6 +348,14 @@
         align-self: center;
         margin: 0;
         @include grammar.grammar-eyebrow;
+
+        // Beside the name it left the text a column of three words.
+        @media (max-width: 600px) {
+            grid-row: auto;
+            grid-column: 1;
+            justify-self: start;
+            margin-bottom: 0.5rem;
+        }
     }
 
     &__bio {

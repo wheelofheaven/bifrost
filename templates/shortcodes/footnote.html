@@ -32,5 +32,7 @@
     {%- else -%}
         {%- set display = ref_id -%}
     {%- endif -%}
-<sup class="wiki-footnote" id="fnref-{{ ref_id }}"><a href="#fn-{{ ref_id }}" class="wiki-footnote__link" title="Footnote {{ display }}">[{{ display }}]</a></sup>
+    {%- set site_lang = page.path | default(value="/") | regex_replace(pattern=`^/(de|es|fr|he|ja|ko|ru|zh-Hant|zh)/.*$`, rep="$1") -%}
+    {%- if site_lang is starting_with("/") -%}{%- set site_lang = "en" -%}{%- endif -%}
+<sup class="wiki-footnote" id="fnref-{{ ref_id }}"><a href="#fn-{{ ref_id }}" class="wiki-footnote__link" aria-label="{{ trans(key='footnoteLabel', lang=site_lang) }} {{ display }}">[{{ display }}]</a></sup>
 {%- endif -%}

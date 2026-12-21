@@ -1,0 +1,50 @@
+<!-- Schema.org BreadcrumbList - the trail in the footer, for search engines -->
+{#- The home page of the reader's language, the sections above the page, the
+    page. Zola lists the English home, and on a translated page also the
+    language's home, among the ancestors: both are left out, since the trail
+    starts at home already. A home page has no trail: Zola renders the
+    translated ones twice, in random order, and only one of the two has
+    ancestors. -#}
+{% set _bc_home = get_url(path='', lang=detected_lang, trailing_slash=true) %}
+{% set _bc_root = config.base_url ~ '/' %}
+{% set _bc_title = "" %}{% set _bc_anc = [] %}
+{% if page is defined and page.title %}{% set _bc_title = page.title %}{% set _bc_anc = page.ancestors | default(value=[]) %}
+{% elif section is defined and section.title %}{% set _bc_title = section.title %}{% set _bc_anc = section.ancestors | default(value=[]) %}{% endif %}
+{% if _bc_title and current_url is defined and current_url != _bc_home and current_url != _bc_root %}
+{% set_global _bc_names = [trans(key="footerHome", lang=detected_lang)] %}
+{% set_global _bc_urls = [_bc_home] %}
+{% for _a in _bc_anc %}
+    {%- set _s = get_section(path=_a, metadata_only=true) -%}
+    {%- if _s.permalink != _bc_home and _s.permalink != _bc_root and _s.title -%}
+        {%- set_global _bc_names = _bc_names | concat(with=_s.title) -%}
+        {%- set_global _bc_urls = _bc_urls | concat(with=_s.permalink) -%}
+    {%- endif -%}
+{% endfor %}
+{# The generated source records have no section above them. #}
+{% if page is defined and page.extra.source_id %}
+    {%- set_global _bc_names = _bc_names | concat(with=trans(key="navbarSources", lang=detected_lang)) -%}
+    {%- set_global _bc_urls = _bc_urls | concat(with=get_url(path='sources', lang=detected_lang, trailing_slash=true)) -%}
+{% endif %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "@id": "{{ current_url | safe }}#breadcrumb",
+  "itemListElement": [
+    {% for _n in _bc_names %}
+    {
+      "@type": "ListItem",
+      "position": {{ loop.index }},
+      "name": {{ _n | json_encode | safe }},
+      "item": {{ _bc_urls | nth(n=loop.index0) | json_encode | safe }}
+    },
+    {% endfor %}
+    {
+      "@type": "ListItem",
+      "position": {{ _bc_names | length + 1 }},
+      "name": {{ _bc_title | json_encode | safe }}
+    }
+  ]
+}
+</script>
+{% endif %}

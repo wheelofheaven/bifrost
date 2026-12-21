@@ -81,6 +81,59 @@
             color: var(--color-text);
         }
     }
+
+    // The letter bar of the wiki index, kept in reach: the list is long.
+    &__letters {
+        position: sticky;
+        z-index: 40; // below the navbar
+        top: 5.75rem;
+        padding: 0.5rem 0;
+        border-top: 0;
+        background: var(--color-background);
+
+        &[hidden] {
+            display: none;
+        }
+
+        .wiki-alphabet__link {
+            border: 0;
+            cursor: pointer;
+
+            &[aria-current] {
+                background: var(--color-text);
+                color: var(--color-background);
+            }
+
+            &:disabled {
+                background: transparent;
+                color: var(--color-text-subtle);
+                cursor: default;
+                opacity: 0.5;
+            }
+        }
+
+        @media (max-width: 767px) {
+            // Below the site's bar while that shows, at the edge when it hides.
+            top: 5.25rem;
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+            scrollbar-width: none;
+
+            .wiki-alphabet__link {
+                flex: none;
+                min-width: 2.25rem;
+                height: 2.25rem;
+            }
+        }
+    }
+}
+
+@media (max-width: 767px) {
+    body:has(.navbar--hidden) .sources__letters {
+        top: 0;
+    }
 }
 
 // One row: title and kind, then the byline; the arrow says it opens.
@@ -164,6 +217,21 @@
         color: var(--color-text-muted);
     }
 
+    // What the reference said about the work, one line until the row is open.
+    &__note {
+        grid-area: 3 / 1 / auto / 3;
+        overflow: hidden;
+        color: var(--color-text-muted);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__details[open] &__note {
+        display: none;
+    }
+
     &__category {
         @include grammar.grammar-eyebrow;
         grid-area: 1 / 2;
@@ -217,6 +285,13 @@
             }
         }
 
+        // The coloured line between two parts belongs to the record page; here
+        // it was printed over the "Cited by" label.
+        .source-page__content::after,
+        .source-page__cited::before {
+            content: none;
+        }
+
         .source-page__visit {
             align-self: flex-start;
         }
@@ -243,6 +318,14 @@
             grid-template-columns: minmax(0, 1fr) 1rem;
 
             &::after { grid-area: 1 / 2; }
+        }
+
+        &__note {
+            display: -webkit-box;
+            grid-area: 4 / 1;
+            white-space: normal;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
         }
 
         &__category {
@@ -281,8 +364,46 @@
         @include grammar.grammar-eyebrow;
     }
 
+    &__back {
+        text-decoration: none;
+
+        &:hover {
+            color: var(--color-text);
+            text-decoration: underline;
+            text-underline-offset: 0.3em;
+        }
+    }
+
+    &__library {
+        display: grid;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__library-link {
+        display: inline-block;
+        color: var(--color-text);
+        font-size: 0.9375rem;
+        text-decoration: underline;
+        text-decoration-color: var(--color-hairline);
+        text-underline-offset: 0.3em;
+
+        &:hover {
+            text-decoration-color: currentColor;
+        }
+    }
+
+    &__library-edition {
+        color: var(--color-text-muted);
+        font-family: typo.$font-family-tech;
+        font-size: 0.75rem;
+    }
+
     &__title {
-        max-width: 18ch;
+        max-width: 24ch;
+        text-wrap: balance;
         font-size: clamp(2.25rem, 4vw, 3.25rem);
         font-weight: 500;
         line-height: 1.04;

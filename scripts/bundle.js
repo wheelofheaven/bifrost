@@ -64,6 +64,8 @@ const bundles = {
     'summary-fold.js',
     // Question search, open/close all and deep links on /faq/.
     'faq.js',
+    // Places the labels of the small graphs so that none overlap.
+    'graph-labels.js',
     // The footer's rainbow strip as a WebGL aurora; builds nothing until
     // the footer nears the viewport.
     'footer-aurora.js',

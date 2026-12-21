@@ -15,7 +15,7 @@
         const path = decodeURIComponent(location.pathname.replace(/^\/(?:[a-z]{2}(?:-Hant)?\/)?ref\/?/, '').replace(/\/$/, ''));
         if (path) return path;
         const q = new URLSearchParams(location.search);
-        if (q.get('r')) return q.get('r');
+        if (q.get('r') || q.get('q')) return q.get('r') || q.get('q');
         const bare = decodeURIComponent(location.search.replace(/^\?/, ''));
         if (bare && !bare.includes('=')) return bare;
         return decodeURIComponent(location.hash.replace(/^#/, ''));
