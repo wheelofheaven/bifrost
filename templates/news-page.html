@@ -18,7 +18,7 @@
                    event-date / published / reading-time provenance moves to the
                    byline under the headline, parallel to the article byline
                    (dispatches carry no author). #}
-                <div class="dispatch__meta" aria-label="Dispatch classification">
+                <div class="dispatch__meta">
                     {{ dispatch::chip(event_type=page.extra.event_type | default(value=""), lang=detected_lang) }}
                 </div>
 
@@ -51,7 +51,7 @@
             {% endif %}
 
             {% if page.extra.canon_links %}
-            <section class="dispatch__canon" role="complementary" aria-label="Canon links">
+            <section class="dispatch__canon" role="complementary" aria-label="{{ trans(key='dispatchCanonTouched', lang=detected_lang) }}">
                 <h2 class="dispatch__section-title">{{ trans(key="dispatchCanonTouched", lang=detected_lang) }}</h2>
                 <ul class="dispatch__link-list">
                     {% for item in page.extra.canon_links %}
@@ -72,7 +72,7 @@
             {% endif %}
 
             {% if page.extra.sources %}
-            <section class="dispatch__sources" role="doc-bibliography" aria-label="Source material">
+            <section class="dispatch__sources" role="doc-bibliography" aria-label="{{ trans(key='dispatchSources', lang=detected_lang) }}">
                 <h2 class="dispatch__section-title">{{ trans(key="dispatchSources", lang=detected_lang) }}</h2>
                 <ol class="dispatch__source-list">
                     {% for src in page.extra.sources %}

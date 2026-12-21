@@ -206,7 +206,8 @@ body:has(.map-page) .to-top {
         cursor: pointer;
 
         &:focus-visible {
-            outline: none;
+            outline: 2px solid var(--map-text);
+            outline-offset: 4px;
         }
     }
 
@@ -289,8 +290,9 @@ body:has(.map-page) .to-top {
         }
     }
 
-    // On a phone the top belongs to the title: the controls go to the thumb.
-    @media (max-width: 768px) {
+    // Up to tablet width the top belongs to the title, which the controls
+    // would cover: they go to the thumb.
+    @media (max-width: 1100px) {
         top: auto;
         bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
         right: 1rem;

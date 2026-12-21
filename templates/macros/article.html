@@ -11,6 +11,7 @@
 
    See .claude/rules/content-editing.md ("Articles (Explainers)"). #}
 {% import "macros/dates.html" as dates %}
+{% import "macros/category.html" as category_name %}
 
 {# Chip — small pill naming the article's type (Explainer, Comparison).
    The section-type sibling of the Dispatch chip. It is a link: clicking it
@@ -66,7 +67,7 @@
          data-date="{{ page.date | default(value='') }}">
     <div class="article-card__meta">
         {% if page.extra.category %}
-        <span class="article-card__category">{{ page.extra.category }}</span>
+        <span class="article-card__category">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span>
         {% endif %}
         {% if page.date %}
         <time class="article-card__date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">
@@ -109,7 +110,7 @@
     <div class="article-card__meta">
         <span class="article-card__lead-kicker">{{ trans(key="articleFeaturedKicker", lang=lang) }}</span>
         {% if page.extra.category %}
-        <span class="article-card__category">{{ page.extra.category }}</span>
+        <span class="article-card__category">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span>
         {% endif %}
         {% if page.date %}
         <time class="article-card__date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">

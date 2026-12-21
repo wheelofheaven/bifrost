@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "macros/article.html" as article %}
 {% import "macros/section-icons.html" as section_icons %}
+{% import "macros/category.html" as category_name %}
 
 {% block content %}
 {# Mirror the Newsroom pattern: re-fetch the full section explicitly so
@@ -94,7 +95,7 @@
                         {% for cat in cats %}
                         {% set matches = all_pages | filter(attribute="extra.category", value=cat) %}
                         <li class="articles-feed__filter-item" data-cat="{{ cat | lower }}">
-                            <a class="articles-feed__filter-label" href="{{ get_url(path='articles/', lang=detected_lang, trailing_slash=true) }}?category={{ cat | urlencode | escape_xml | safe }}">{{ cat }}</a>
+                            <a class="articles-feed__filter-label" href="{{ get_url(path='articles/', lang=detected_lang, trailing_slash=true) }}?category={{ cat | urlencode | escape_xml | safe }}">{{ category_name::name(cat=cat, lang=detected_lang) }}</a>
                             <span class="articles-feed__filter-count">{{ matches | length }}</span>
                         </li>
                         {% endfor %}

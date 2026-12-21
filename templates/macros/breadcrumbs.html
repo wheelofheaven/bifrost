@@ -1,3 +1,4 @@
+{% import "macros/category.html" as category_name %}
 {# Breadcrumbs Macros
 
    Renders breadcrumb navigation with proper accessibility and SEO markup.
@@ -33,7 +34,7 @@
         {% if page.extra.category and page.extra.category | lower | trim != page.title | lower | trim %}
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='wiki/', lang=lang, trailing_slash=true) }}#category-{{ page.extra.category | slugify | escape_xml | safe }}" class="breadcrumbs__link" itemprop="item">
-                <span itemprop="name">{{ page.extra.category }}</span>
+                <span itemprop="name">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span>
             </a>
             <meta itemprop="position" content="3" />
         </li>
@@ -71,7 +72,7 @@
         </li>
         {% if page.extra.category %}
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-            <a href="{{ get_url(path='articles/', lang=lang, trailing_slash=true) }}?category={{ page.extra.category | urlencode | escape_xml | safe }}" class="breadcrumbs__link" itemprop="item"><span itemprop="name">{{ page.extra.category }}</span></a>
+            <a href="{{ get_url(path='articles/', lang=lang, trailing_slash=true) }}?category={{ page.extra.category | urlencode | escape_xml | safe }}" class="breadcrumbs__link" itemprop="item"><span itemprop="name">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span></a>
             <meta itemprop="position" content="3" />
         </li>
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">

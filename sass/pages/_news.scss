@@ -366,11 +366,13 @@
         align-items: center;
         padding: 0.125rem 0.5rem;
         border: 1px solid var(--color-hairline);
-        border-radius: v.$border-radius-full;
+        border-radius: v.$border-radius-xl;
         font-size: v.$font-size-xs;
         color: var(--color-text-muted);
         background: var(--color-background-secondary);
-        white-space: nowrap;
+        // A long outlet name wraps inside its pill on a phone.
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
 
     &__canon-pill {

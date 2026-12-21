@@ -2,19 +2,38 @@
    library cards + book pages to surface the original language of a
    translated work. Falls back to the upper-case code for unknown
    codes so the field never goes silent. #}
-{% macro lang_name(code) %}
-{%- if code == "he" -%}Ancient Hebrew
+{% macro lang_name(code, lang="en") %}
+{#- Other languages come from the site's [extra.language_names] table; the
+    English name below stands in for a missing row. -#}
+{%- set _names = config.extra.language_names | default(value=false) -%}
+{%- set _local = "" -%}
+{%- if _names and lang != "en" and code in _names -%}
+    {%- set _row = _names | get(key=code) -%}
+    {%- set_global _local = _row | get(key=lang, default="") -%}
+{%- endif -%}
+{%- if _local -%}{{ _local }}
+{%- elif code == "he" -%}Ancient Hebrew
 {%- elif code == "grc" -%}Ancient Greek
 {%- elif code == "akk" -%}Akkadian
 {%- elif code == "sux" -%}Sumerian
 {%- elif code == "uga" -%}Ugaritic
+{%- elif code == "hit" -%}Hittite
 {%- elif code == "arc" -%}Aramaic
+{%- elif code == "syc" -%}Syriac
 {%- elif code == "ar" or code == "arb" -%}Classical Arabic
+{%- elif code == "fa" -%}Persian
+{%- elif code == "pal" -%}Middle Persian
+{%- elif code == "ave" -%}Avestan
 {%- elif code == "gez" -%}Geʿez
 {%- elif code == "cop" -%}Coptic
-{%- elif code == "ave" -%}Avestan
 {%- elif code == "egy" -%}Ancient Egyptian
 {%- elif code == "sa" -%}Sanskrit
+{%- elif code == "pli" -%}Pali
+{%- elif code == "pka" -%}Ardhamagadhi
+{%- elif code == "chu" -%}Church Slavonic
+{%- elif code == "la" -%}Latin
+{%- elif code == "lzh" -%}Classical Chinese
+{%- elif code == "vi" -%}Vietnamese
 {%- elif code == "fr" -%}French
 {%- elif code == "en" -%}English
 {%- elif code == "de" -%}German

@@ -100,7 +100,7 @@
                     {% set l_chapters = l_index.chapters | filter(attribute="status", value="stable") | map(attribute="chapter") | sort %}
                     {% set l_first = l_chapters | first %}
                     {% set l_last = l_chapters | last %}
-                    {% set l_lang = library_macros::lang_name(code=lens_book.originalLang | default(value="")) | trim | replace(from="Ancient ", to="") %}
+                    {% set l_lang = library_macros::lang_name(code=lens_book.originalLang | default(value=""), lang=detected_lang) | trim | replace(from="Ancient ", to="") %}
                     <li class="library-lenses__item">
                         <a class="library-lenses__link" href="{{ i18n_url::content(path='library/' ~ lens_book.slug ~ '/lenses', lang=detected_lang) | safe }}">
                             <span class="library-lenses__text">
@@ -214,13 +214,15 @@
                     <h2 class="category-rail__title" id="library-tradition-rail-heading">{{ trans(key="libraryTraditionRailTitle", lang=detected_lang) }}</h2>
                     <p class="category-rail__lede">{{ trans(key="libraryTraditionRailLede", lang=detected_lang) }}</p>
                 </div>
-                <div class="category-rail__nav" aria-label="Rail navigation">
-                    <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="Scroll left">{% include "partials/icons/arrow-left.html" %}</button>
-                    <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="Scroll right">{% include "partials/icons/arrow-right.html" %}</button>
+                <div class="category-rail__nav" role="group" aria-label="{{ trans(key='railNavLabel', lang=detected_lang) }}">
+                    <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="{{ trans(key='railPrev', lang=detected_lang) }}">{% include "partials/icons/arrow-left.html" %}</button>
+                    <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="{{ trans(key='railNext', lang=detected_lang) }}">{% include "partials/icons/arrow-right.html" %}</button>
                 </div>
             </header>
             <div class="category-rail__track">
                 {% for tradition in catalog.traditions %}
+                {# Hoisted: `default()` in output position escapes "&" twice. #}
+                {% set t_name = tradition.name[detected_lang] | default(value=tradition.name.en) %}
                 {% set t_all = catalog.books | filter(attribute="tradition", value=tradition.id) %}
                 {% set t_published = t_all | filter(attribute="status", value="complete") | length %}
                 {% set t_partial = t_all | filter(attribute="status", value="partial") | length %}
@@ -236,9 +238,9 @@
                         class="category-rail__tile category-rail__tile--filter"
                         data-tradition="{{ tradition.id }}"
                         data-rail-jump="tradition-{{ tradition.id }}"
-                        aria-label="Jump to {{ tradition.name[detected_lang] | default(value=tradition.name.en) }}">
+                        aria-label="{{ t_name }}">
                     <span class="category-rail__tile-icon" aria-hidden="true">{{ section_icons::tradition(slug=tradition.id) }}</span>
-                    <h3 class="category-rail__tile-title">{{ tradition.name[detected_lang] | default(value=tradition.name.en) }}</h3>
+                    <h3 class="category-rail__tile-title">{{ t_name }}</h3>
                     <span class="category-rail__tile-count">{{ t_count }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</span>
                     {% if t_peek | length > 0 %}
                     <ul class="category-rail__tile-entries">
@@ -271,7 +273,9 @@
                     <select class="wiki-filters__select" id="library-tradition-filter" aria-label="{{ trans(key='libraryFilterAllTraditions', lang=detected_lang) }}">
                         <option value="">{{ trans(key="libraryFilterAllTraditions", lang=detected_lang) }}</option>
                         {% for tradition in catalog.traditions %}
-                        <option value="{{ tradition.id }}">{{ tradition.name[detected_lang] | default(value=tradition.name.en) }}</option>
+                        {# Hoisted: `default()` in output position escapes "&" twice. #}
+                        {% set t_name = tradition.name[detected_lang] | default(value=tradition.name.en) %}
+                        <option value="{{ tradition.id }}">{{ t_name }}</option>
                         {% endfor %}
                     </select>
 
@@ -282,9 +286,9 @@
                             class="library-curation-toggle"
                             id="library-curation-toggle"
                             aria-pressed="false"
-                            title="Show only Wheel of Heaven editions">
+                            title="{{ trans(key='libraryCurationTitle', lang=detected_lang) }}">
                         <span class="library-curation-toggle__icon" aria-hidden="true">{% include "partials/brand/logomark.html" %}</span>
-                        <span class="library-curation-toggle__label">Wheel of Heaven curation</span>
+                        <span class="library-curation-toggle__label">{{ trans(key='libraryCurationLabel', lang=detected_lang) }}</span>
                     </button>
 
                     <!-- Audio-play toggle (v4.5): filters the listing down
@@ -310,7 +314,7 @@
 
                 <div class="wiki-filters__right">
                     <!-- Random Book -->
-                    <button class="wiki-filters__random" id="random-book-btn" title="Random text">
+                    <button class="wiki-filters__random" id="random-book-btn" title="{{ trans(key='filterRandom', lang=detected_lang) }}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M16 3h5v5"></path>
                             <path d="M4 20L21 3"></path>
@@ -329,8 +333,8 @@
                             class="wiki-filters__expand-toggle"
                             id="library-expand-toggle"
                             aria-pressed="false"
-                            title="Expand all traditions"
-                            aria-label="Expand all traditions">
+                            title="{{ trans(key='faqExpandAll', lang=detected_lang) }}"
+                            aria-label="{{ trans(key='faqExpandAll', lang=detected_lang) }}">
                         <svg class="wiki-filters__expand-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polyline points="7 13 12 18 17 13"></polyline>
                             <polyline points="7 6 12 11 17 6"></polyline>
@@ -339,7 +343,7 @@
 
                     <!-- View Toggle -->
                     <div class="wiki-view-toggle">
-                        <button class="wiki-view-toggle__btn wiki-view-toggle__btn--active" data-view="grid" title="Grid view">
+                        <button class="wiki-view-toggle__btn wiki-view-toggle__btn--active" data-view="grid" title="{{ trans(key='resourcesGridView', lang=detected_lang) }}" aria-label="{{ trans(key='resourcesGridView', lang=detected_lang) }}">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7"></rect>
                                 <rect x="14" y="3" width="7" height="7"></rect>
@@ -347,7 +351,7 @@
                                 <rect x="3" y="14" width="7" height="7"></rect>
                             </svg>
                         </button>
-                        <button class="wiki-view-toggle__btn" data-view="list" title="List view">
+                        <button class="wiki-view-toggle__btn" data-view="list" title="{{ trans(key='resourcesListView', lang=detected_lang) }}" aria-label="{{ trans(key='resourcesListView', lang=detected_lang) }}">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <line x1="8" y1="6" x2="21" y2="6"></line>
                                 <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -369,6 +373,8 @@
              persisted to localStorage. -->
         <div class="wiki-section__pages" id="library-books">
             {% for tradition in catalog.traditions %}
+            {# Hoisted: `default()` in output position escapes "&" twice. #}
+            {% set t_name = tradition.name[detected_lang] | default(value=tradition.name.en) %}
                 {% set tradition_all = catalog.books | filter(attribute="tradition", value=tradition.id) %}
                 {% set complete_count = tradition_all | filter(attribute="status", value="complete") | length %}
                 {% set partial_count = tradition_all | filter(attribute="status", value="partial") | length %}
@@ -401,14 +407,15 @@
                             <div class="category-group__header">
                                 <h2 class="category-group__title">
                                     <span class="section-mark section-mark--chip category-group__icon" aria-hidden="true">{{ section_icons::tradition(slug=tradition.id) }}</span>
-                                    <span class="category-group__title-text">{{ tradition.name[detected_lang] | default(value=tradition.name.en) }}</span>
+                                    <span class="category-group__title-text">{{ t_name }}</span>
                                     <span class="category-group__count">{{ complete_count + partial_count }}</span>
                                     <svg class="category-group__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <polyline points="6 9 12 15 18 9"></polyline>
                                     </svg>
                                 </h2>
                                 {% if tradition.description %}
-                                <p class="category-group__description">{{ tradition.description[detected_lang] | default(value=tradition.description.en) }}</p>
+                                {% set t_description = tradition.description[detected_lang] | default(value=tradition.description.en) %}
+                                <p class="category-group__description"{% if not tradition.description[detected_lang] %} lang="en" dir="ltr"{% endif %}>{{ t_description }}</p>
                                 {% endif %}
                             </div>
                         </summary>
@@ -451,7 +458,7 @@
 
                                     <div class="wiki-card__header">
                                         <h3 class="wiki-card__title">
-                                            <a href="{{ i18n_url::content(path='library/' ~ book_data.slug, lang=detected_lang) | safe }}" class="wiki-card__link">{{ title }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="Wheel of Heaven preferred edition" title="Wheel of Heaven preferred edition">{% include "partials/brand/logomark.html" %}</span>{% endif %}</a>
+                                            <a href="{{ i18n_url::content(path='library/' ~ book_data.slug, lang=detected_lang) | safe }}" class="wiki-card__link">{{ title }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}" title="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}">{% include "partials/brand/logomark.html" %}</span>{% endif %}</a>
                                         </h3>
                                         {% if book_entry.code %}
                                         <span class="wiki-card__category">{{ book_entry.code }}</span>
@@ -463,7 +470,7 @@
                                            books written in their own original language (Raëlian
                                            originals in French, the Bible book in its native script). #}
                                         {% if book_entry.originalLang and book_entry.primaryLang != book_entry.originalLang %}
-                                        <span class="wiki-card__lang" lang="{{ book_entry.originalLang }}" title="Translated from {{ library_macros::lang_name(code=book_entry.originalLang) }}">{{ library_macros::lang_name(code=book_entry.originalLang) }}</span>
+                                        <span class="wiki-card__lang" title="{{ trans(key='libraryOriginalLanguage', lang=detected_lang) }}">{{ library_macros::lang_name(code=book_entry.originalLang, lang=detected_lang) }}</span>
                                         {% endif %}
                                     </div>
 
@@ -481,7 +488,7 @@
 
                                     {% set card_version = library_macros::get_book_short_version_title(book_data=book_data, lang=detected_lang) | trim %}
                                     {% if card_version %}
-                                    <div class="wiki-card__version" aria-label="Translation / edition">{{ card_version }}</div>
+                                    <div class="wiki-card__version">{{ card_version }}</div>
                                     {% endif %}
 
                                     {% set card_text = library_macros::get_book_description(book_data=book_data, lang=detected_lang) | trim %}
@@ -593,7 +600,7 @@
                 <article class="wiki-card wiki-card--planned{% if is_preferred %} wiki-card--preferred{% endif %}{% if is_translation_program %} wiki-card--translation-program{% endif %}"
                          data-tradition="{{ entry.tradition }}">
                     <div class="wiki-card__header">
-                        <h3 class="wiki-card__title">{{ entry.originalTitle }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="Wheel of Heaven preferred edition" title="Wheel of Heaven preferred edition">{% include "partials/brand/logomark.html" %}</span>{% endif %}</h3>
+                        <h3 class="wiki-card__title">{{ entry.originalTitle }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}" title="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}">{% include "partials/brand/logomark.html" %}</span>{% endif %}</h3>
                         {% if tradition_name %}
                         <span class="wiki-card__category wiki-card__category--tradition" data-tradition="{{ entry.tradition }}">
                             <span class="section-mark section-mark--inline wiki-card__category-icon" aria-hidden="true">{{ section_icons::tradition(slug=entry.tradition) }}</span>
@@ -837,8 +844,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const openCount = groupDetails.filter(d => d.open).length;
             const allOpen = openCount === total;
             expandToggle.setAttribute('aria-pressed', allOpen ? 'true' : 'false');
-            expandToggle.setAttribute('title', allOpen ? 'Collapse all traditions' : 'Expand all traditions');
-            expandToggle.setAttribute('aria-label', allOpen ? 'Collapse all traditions' : 'Expand all traditions');
+            expandToggle.setAttribute('title', allOpen ? {{ trans(key="faqCollapseAll", lang=detected_lang) | json_encode | safe }} : {{ trans(key="faqExpandAll", lang=detected_lang) | json_encode | safe }});
+            expandToggle.setAttribute('aria-label', allOpen ? {{ trans(key="faqCollapseAll", lang=detected_lang) | json_encode | safe }} : {{ trans(key="faqExpandAll", lang=detected_lang) | json_encode | safe }});
         }
         reflectExpandState();
         // Keep button state in sync when other things (rail accordion,

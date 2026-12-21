@@ -43,14 +43,14 @@
              view. The animated rainbow border invites the tap. Revealed
              only once the chapter's cinematic timeline has loaded. Keeps
              the id `audioCinematicToggle` so the existing wiring drives it. -->
-        <button class="audio-player__cinematic-preview" id="audioCinematicToggle" type="button" aria-label="Open cinematic view" title="Cinematic view" hidden>
+        <button class="audio-player__cinematic-preview" id="audioCinematicToggle" type="button" aria-label="{{ trans(key='audioCinematic', lang=detected_lang) }}" title="{{ trans(key='audioCinematic', lang=detected_lang) }}" hidden>
             <span class="audio-player__cinematic-scene" id="audioCinematicScene" aria-hidden="true"></span>
             <span class="audio-player__cinematic-hint">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="2" y="4" width="20" height="16" rx="2"/>
                     <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/>
                 </svg>
-                <span class="audio-player__cinematic-hint-label">Cinematic view</span>
+                <span class="audio-player__cinematic-hint-label">{{ trans(key='audioCinematic', lang=detected_lang) }}</span>
             </span>
         </button>
 
@@ -67,7 +67,7 @@
         <!-- Chapter list — now part of the panel itself (no separate
              button/popover). Populated from the manifest; the current
              chapter is highlighted and the list scrolls if it's long. -->
-        <div class="audio-player__chapters" id="audioChapterMenu" role="menu" aria-label="Chapters" hidden></div>
+        <div class="audio-player__chapters" id="audioChapterMenu" role="menu" aria-label="{{ trans(key='audioChapters', lang=detected_lang) }}" hidden></div>
     </div>
 
     <!-- Compact bar — always visible. -->
@@ -94,7 +94,7 @@
 
         <!-- Meta — title over subtitle, both visible. The whole area is the
              expand/collapse toggle; the chevron flips when open. -->
-        <button class="audio-player__meta" id="audioExpandToggle" type="button" aria-expanded="false" aria-controls="audioPanel" aria-label="Expand player">
+        <button class="audio-player__meta" id="audioExpandToggle" type="button" aria-expanded="false" aria-controls="audioPanel" aria-label="{{ trans(key='audioExpand', lang=detected_lang) }}">
             <span class="audio-player__title-stack">
                 <span class="audio-player__title-row audio-player__title-row--book is-active">
                     <span class="audio-player__title-text"></span>
@@ -122,7 +122,7 @@
     <!-- Loading overlay (shown while studio model downloads / warms up) -->
     <div class="audio-player__loading" id="audioLoading" aria-live="polite">
         <span class="audio-player__loading-spinner" aria-hidden="true"></span>
-        <span class="audio-player__loading-label" id="audioLoadingLabel">Loading…</span>
+        <span class="audio-player__loading-label" id="audioLoadingLabel">{{ trans(key='audioLoading', lang=detected_lang) }}</span>
     </div>
 </div>
 
@@ -130,7 +130,7 @@
      sentence as a caption, driven by listen-button.js against the
      c{n}.cinematic.json sidecar. Hidden until opened from the player bar.
      Two stacked background layers crossfade between scenes. -->
-<div class="cinematic" id="cinematicView" aria-hidden="true" inert role="dialog" aria-label="Cinematic view">
+<div class="cinematic" id="cinematicView" aria-hidden="true" inert role="dialog" aria-label="{{ trans(key='audioCinematic', lang=detected_lang) }}">
     <div class="cinematic__stage" aria-hidden="true">
         <div class="cinematic__bg cinematic__bg--fallback" data-layer="a"></div>
         <div class="cinematic__bg cinematic__bg--fallback" data-layer="b"></div>
@@ -152,7 +152,7 @@
 
     <!-- Top bar — exit only. Auto-hides with the play bar on inactivity. -->
     <div class="cinematic__topbar">
-        <button class="cinematic__btn cinematic__btn--exit" id="cinematicExit" type="button" aria-label="Exit cinematic view">
+        <button class="cinematic__btn cinematic__btn--exit" id="cinematicExit" type="button" aria-label="{{ trans(key='audioCinematicExit', lang=detected_lang) }}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -163,7 +163,7 @@
     <!-- Play bar — play/pause + seekable progress. Revealed on pointer move
          or touch, auto-hidden after inactivity while playing. -->
     <div class="cinematic__bar" id="cinematicBar">
-        <button class="cinematic__btn cinematic__btn--play" id="cinematicPlayPause" type="button" aria-label="Play">
+        <button class="cinematic__btn cinematic__btn--play" id="cinematicPlayPause" type="button" aria-label="{{ trans(key='audioPlay', lang=detected_lang) }}">
             <span class="cinematic__icon cinematic__icon--play">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             </span>
@@ -172,7 +172,7 @@
             </span>
         </button>
         <span class="cinematic__time" id="cinematicTimeCurrent">0:00</span>
-        <div class="cinematic__progress" id="cinematicProgress" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="cinematic__progress" id="cinematicProgress" role="slider" aria-label="{{ trans(key='audioSeek', lang=detected_lang) }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
             <div class="cinematic__progress-bg"></div>
             <div class="cinematic__progress-fill" id="cinematicProgressFill"></div>
             <div class="cinematic__progress-handle" id="cinematicProgressHandle"></div>

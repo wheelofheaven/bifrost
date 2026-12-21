@@ -540,7 +540,7 @@
                     {% if current_book_entry and current_book_entry.originalLang %}
                     <div class="library-book__meta-row">
                         <span class="library-book__meta-label">{{ L["Original"] | default(value="Original") }}</span>
-                        <span class="library-book__meta-value" lang="{{ current_book_entry.originalLang }}">{{ library_macros::lang_name(code=current_book_entry.originalLang) }}</span>
+                        <span class="library-book__meta-value">{{ library_macros::lang_name(code=current_book_entry.originalLang, lang=detected_lang) }}</span>
                     </div>
                     {% endif %}
 
@@ -732,7 +732,7 @@
                         {% if book_version_meta.sourceLanguage %}
                         <div class="library-book__provenance-item">
                             <dt class="library-book__provenance-term">{{ L["Source language"] | default(value="Source language") }}</dt>
-                            <dd class="library-book__provenance-description" lang="{{ book_version_meta.sourceLanguage }}">{{ library_macros::lang_name(code=book_version_meta.sourceLanguage) }}</dd>
+                            <dd class="library-book__provenance-description">{{ library_macros::lang_name(code=book_version_meta.sourceLanguage, lang=detected_lang) }}</dd>
                         </div>
                         {% endif %}
 
@@ -815,7 +815,7 @@
                             <li class="library-book__witness">
                                 {% if witness.role %}<span class="library-book__witness-role">{{ witness.role }}</span>{% endif %}
                                 <span class="library-book__witness-body">
-                                    {% if witness.language %}<span class="library-book__witness-language" lang="{{ witness.language }}">{{ library_macros::lang_name(code=witness.language) }}</span>{% endif %}
+                                    {% if witness.language %}<span class="library-book__witness-language">{{ library_macros::lang_name(code=witness.language, lang=detected_lang) }}</span>{% endif %}
                                     {% if witness.label %}<span class="library-book__witness-label">{{ witness.label }}</span>{% endif %}
                                 </span>
                             </li>

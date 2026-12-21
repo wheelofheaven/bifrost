@@ -7,6 +7,7 @@
 {% import "macros/i18n-url.html" as i18n_url %}
 {% import "macros/topics.html" as topics %}
 {% import "macros/dates.html" as dates %}
+{% import "macros/category.html" as category_name %}
 
 {% block content %}
 <!-- DefinedTerm Schema for Wiki Pages -->
@@ -319,7 +320,7 @@
                         <span class="wiki__meta-value">
                             <a href="{{ get_url(path='wiki', lang=detected_lang, trailing_slash=true) }}#category-{{ page.extra.category | slugify | escape_xml | safe }}"
                                class="wiki__category"
-                               title="{{ trans(key='wikiBrowseCategory', lang=detected_lang) }}">{{ page.extra.category }}</a>
+                               title="{{ trans(key='wikiBrowseCategory', lang=detected_lang) }}">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</a>
                         </span>
                     </div>
                     {% endif %}

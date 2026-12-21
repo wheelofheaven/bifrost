@@ -165,8 +165,8 @@
 
         {% if _final_path %}
         <div class="library-quote__link">
-            <a href="{{ _final_path | safe }}" class="library-quote__button" title="Read full text in {{ _final_title }}">
-                <span class="library-quote__button-text">Read</span>
+            <a href="{{ _final_path | safe }}" class="library-quote__button" title="{{ trans(key='quoteReadIn', lang=_detected) | replace(from='{title}', to=_final_title) }}">
+                <span class="library-quote__button-text">{{ trans(key="quoteRead", lang=_detected) }}</span>
                 <svg class="library-quote__arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M5 12h14"></path>
                     <path d="M12 5l7 7-7 7"></path>

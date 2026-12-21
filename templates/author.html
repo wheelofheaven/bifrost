@@ -33,23 +33,23 @@
 
             {% set has_card = page.extra.location or page.extra.profession or page.extra.languages_read or page.extra.on_the_corpus %}
             {% if has_card %}
-            <aside class="author__card" aria-label="At a glance">
-                <h2 class="author__card-title">At a glance</h2>
+            <aside class="author__card" aria-label="{{ trans(key='authorAtAGlance', lang=detected_lang) }}">
+                <h2 class="author__card-title">{{ trans(key='authorAtAGlance', lang=detected_lang) }}</h2>
                 <dl class="author__card-list">
                     {% if page.extra.location %}
-                    <dt>Location</dt>
+                    <dt>{{ trans(key='authorLocation', lang=detected_lang) }}</dt>
                     <dd>{{ page.extra.location }}</dd>
                     {% endif %}
                     {% if page.extra.profession %}
-                    <dt>Profession</dt>
+                    <dt>{{ trans(key='authorProfession', lang=detected_lang) }}</dt>
                     <dd>{{ page.extra.profession }}</dd>
                     {% endif %}
                     {% if page.extra.languages_read %}
-                    <dt>Languages</dt>
+                    <dt>{{ trans(key='authorLanguages', lang=detected_lang) }}</dt>
                     <dd>{{ page.extra.languages_read | join(sep="; ") }}</dd>
                     {% endif %}
                     {% if page.extra.on_the_corpus %}
-                    <dt>On the corpus</dt>
+                    <dt>{{ trans(key='authorOnCorpus', lang=detected_lang) }}</dt>
                     <dd>{{ page.extra.on_the_corpus }}</dd>
                     {% endif %}
                 </dl>

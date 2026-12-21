@@ -2,6 +2,7 @@
 {% import "macros/section-icons.html" as section_icons %}
 {% import "macros/zodiac.html" as zodiac %}
 {% import "macros/years.html" as years %}
+{% import "macros/category.html" as category_name %}
 
 {% block content %}
 {% set catalog = load_data(path="data/library/catalog.json") %}
@@ -161,7 +162,7 @@
                     {% for page in featured_wiki %}
                     <a class="category-rail__tile category-rail__tile--wiki" href="{{ page.permalink | escape_xml | safe }}">
                         {% if page.extra.category %}
-                        <span class="category-rail__tile-badge">{{ page.extra.category }}</span>
+                        <span class="category-rail__tile-badge">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
                         {% endif %}
                         <h3 class="category-rail__tile-title">{{ page.title }}</h3>
                         {% if page.description %}

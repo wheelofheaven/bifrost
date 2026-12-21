@@ -115,7 +115,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:hover,
         &:focus-visible {
             color: var(--color-text);
-            outline: none;
 
             &::before {
                 opacity: 1;
@@ -325,7 +324,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:focus-visible {
             color: var(--color-accent-primary);
             border-color: var(--color-accent-primary);
-            outline: none;
 
             svg {
                 transform: translateX(3px);
@@ -360,7 +358,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:hover,
         &:focus-visible {
             opacity: 1;
-            outline: none;
 
             svg {
                 animation-duration: 1.2s;
@@ -764,7 +761,6 @@ html[data-theme="light"]:has(.landing-section--video.is-active) {
             &:hover,
             &:focus-visible {
                 opacity: 1;
-                outline: none;
                 transform: scale(1.15);
             }
         }
@@ -989,7 +985,6 @@ main:has(> .landing) ~ .footer {
         border-color: var(--color-accent-primary);
         color: var(--color-accent-primary);
         background: var(--color-hover);
-        outline: none;
     }
 }
 
@@ -1064,7 +1059,6 @@ main:has(> .landing) ~ .footer {
         &:hover,
         &:focus-visible {
             color: var(--color-accent-primary);
-            outline: none;
         }
     }
 }

@@ -7,6 +7,7 @@
 {% import "macros/i18n-url.html" as i18n_url %}
 {% import "macros/translation-badge.html" as translation_badge %}
 {% import "macros/dates.html" as dates %}
+{% import "macros/category.html" as category_name %}
 
 {% block content %}
 {% include "partials/schema/scholarly-article.html" %}
@@ -22,7 +23,7 @@
                 <div class="article__meta">
                     {{ article::chip(type=page.extra.article_type | default(value="explainer"), lang=detected_lang) }}
                     {% if page.extra.category %}
-                    <span class="article__category">{{ page.extra.category }}</span>
+                    <span class="article__category">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
                     {% endif %}
                 </div>
 
@@ -141,7 +142,7 @@
                bibliographic references below. Rendered as lettered notes (a, b,
                c, …) to match the `footnote` shortcode's superscript markers. #}
             {% if page.extra.footnotes %}
-            <section class="article__footnotes" role="doc-endnotes" aria-label="Footnotes" data-ai-cite="true">
+            <section class="article__footnotes" role="doc-endnotes" aria-label="{{ trans(key='footnotesLabel', lang=detected_lang) }}" data-ai-cite="true">
                 <h2 class="article__section-title" id="notes">{{ trans(key="sectionFootnotes", lang=detected_lang) }}</h2>
                 <ol class="article__footnote-list">
                     {% set letters = "a b c d e f g h i j k l m n o p q r s t u v w x y z" | split(pat=" ") %}

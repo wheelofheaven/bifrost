@@ -1,6 +1,7 @@
 {% extends "base.html" %} {% import "macros/wiki.html" as wiki_macros %}
 {% import "macros/section-icons.html" as section_icons %}
 {% import "macros/dates.html" as dates %}
+{% import "macros/category.html" as category_name %}
 {% block content %}
 <div class="wiki-section">
     <div class="wiki-section__container">
@@ -77,7 +78,7 @@
                 {% for page in featured_pages %}
                 <a class="wiki-featured__card" href="{{ page.permalink | escape_xml | safe }}" data-featured-order="{{ page.extra.featured_order }}">
                     {% if page.extra.category and page.extra.category != page.title %}
-                    <span class="wiki-featured__card-eyebrow">{{ page.extra.category }}</span>
+                    <span class="wiki-featured__card-eyebrow">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
                     {% endif %}
                     <h3 class="wiki-featured__card-title">{{ page.title }}</h3>
                     {% if page.extra.summary or page.description %}
@@ -136,9 +137,9 @@
                         class="category-rail__tile category-rail__tile--filter"
                         data-rail-filter="wiki-category-filter"
                         data-rail-filter-value="{{ category }}"
-                        aria-label="Filter to {{ category }}">
+                        aria-label="{{ category_name::name(cat=category, lang=detected_lang) }}">
                     <span class="category-rail__tile-icon" aria-hidden="true">{{ section_icons::wiki_category(slug=category) }}</span>
-                    <h3 class="category-rail__tile-title">{{ category }}</h3>
+                    <h3 class="category-rail__tile-title">{{ category_name::name(cat=category, lang=detected_lang) }}</h3>
                     <span class="category-rail__tile-count">{{ c_count }} {{ trans(key="wikiCountSuffix", lang=detected_lang) }}</span>
                     {# Peek of up to 4 entry titles in this category so each
                        tile reads as a category card, not just a filter chip. #}
@@ -170,7 +171,7 @@
                         <option value="">{{ trans(key="wikiFilterAllTopics", lang=detected_lang) }}</option>
                         {% for category in all_categories %}
                         {% if category %}
-                        <option value="{{ category }}">{{ category }}</option>
+                        <option value="{{ category }}">{{ category_name::name(cat=category, lang=detected_lang) }}</option>
                         {% endif %}
                         {% endfor %}
                     </select>
@@ -265,6 +266,7 @@
                                  {% if page.extra.alternative_names %}data-names="{{ page.extra.alternative_names | join(sep=' | ') }}"{% endif %}
                                  data-category="{{ page.extra.category | default(value="") | lower }}"
                                  data-category-display="{{ page.extra.category | default(value="") }}"
+                                 {% if page.extra.category %}data-category-label="{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}"{% endif %}
                                  data-pass="{{ page.extra.editorial_pass | default(value="") }}"
                                  data-letter="{{ page.title | truncate(length=1, end="") | upper }}">
 
@@ -275,7 +277,7 @@
                                 {% if page.extra.category %}
                                 <span class="wiki-card__category">
                                     <span class="wiki-card__category-icon" aria-hidden="true">{{ section_icons::wiki_category(slug=page.extra.category) }}</span>
-                                    <span class="wiki-card__category-text">{{ page.extra.category }}</span>
+                                    <span class="wiki-card__category-text">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
                                 </span>
                                 {% endif %}
                             </div>
@@ -458,16 +460,24 @@ document.addEventListener('DOMContentLoaded', function() {
 
     let currentView = 'grid';
 
-    const MONTH_NAMES = ['January','February','March','April','May','June',
-                         'July','August','September','October','November','December'];
+    // The template sorts the topics by their English names.
+    if (categoryFilter) {
+        const lang = document.documentElement.lang || 'en';
+        Array.from(categoryFilter.options).slice(1)
+            .sort((a, b) => a.text.localeCompare(b.text, lang))
+            .forEach(o => categoryFilter.appendChild(o));
+    }
+
+    // Month and year in the page's language ("Dezember 2026", "2026年12月").
+    const monthYear = new Intl.DateTimeFormat(document.documentElement.lang || 'en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
     function formatPass(pass) {
         // pass is "YYYY-MM" or empty
-        if (!pass || !/^\d{4}-\d{2}$/.test(pass)) return 'Older entries';
+        if (!pass || !/^\d{4}-\d{2}$/.test(pass)) return {{ trans(key="wikiOlderEntries", lang=detected_lang) | json_encode | safe }};
         const [y, m] = pass.split('-');
         const idx = parseInt(m, 10) - 1;
         if (idx < 0 || idx > 11) return pass;
-        return MONTH_NAMES[idx] + ' ' + y;
+        return monthYear.format(new Date(Date.UTC(+y, idx, 1)));
     }
 
     // Lowercase, hyphenated slug. Mirrors Tera's `slugify` for the
@@ -516,7 +526,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return (a.dataset.title || '').localeCompare(b.dataset.title || '');
             };
             groupKeyFn = card => card.dataset.categoryDisplay || 'Uncategorized';
-            groupLabelFn = key => key;
+            groupLabelFn = (key, card) => (card && card.dataset.categoryLabel) || key;
         }
 
         cards.sort(sortFn);
@@ -556,7 +566,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     const titleText = document.createElement('span');
                     titleText.className = 'category-group__title-text';
-                    titleText.textContent = groupLabelFn(key);
+                    titleText.textContent = groupLabelFn(key, card);
                     title.appendChild(titleText);
                 } else {
                     title.textContent = groupLabelFn(key);

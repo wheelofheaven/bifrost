@@ -20,7 +20,6 @@
     &__summary {
         list-style: none;
         cursor: pointer;
-        outline: none;
         // Strip default WebKit/Safari disclosure triangle.
         &::-webkit-details-marker { display: none; }
         &::marker { content: ""; }

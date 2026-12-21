@@ -11,38 +11,11 @@
     margin: 0 auto;
 
     // ---------- Hero ----------
+    // Holds the two actions only: title and summary come from the page header.
     &__hero {
-        padding: v.$spacing-3xl 0 v.$spacing-2xl;
+        padding: 0 0 v.$spacing-xl;
         border-bottom: 1px solid var(--color-border);
         margin-bottom: v.$spacing-xl;
-    }
-
-    &__eyebrow {
-        font-family: var(--font-mono, ui-monospace, monospace);
-        font-size: v.$font-size-xs;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.18em;
-        color: var(--color-accent-primary);
-        margin-bottom: v.$spacing-md;
-    }
-
-    &__title {
-        font-family: var(--font-display, 'Space Grotesk'), system-ui, sans-serif;
-        font-weight: 700;
-        font-size: clamp(2.5rem, 5vw, 4rem);
-        line-height: 1.05;
-        letter-spacing: -0.02em;
-        margin: 0 0 v.$spacing-lg;
-        color: var(--color-text);
-    }
-
-    &__lede {
-        font-size: v.$font-size-lg;
-        line-height: 1.7;
-        color: var(--color-text-muted);
-        max-width: 720px;
-        margin: 0 0 v.$spacing-2xl;
     }
 
     &__cta {
@@ -50,6 +23,10 @@
         flex-wrap: wrap;
         gap: v.$spacing-md;
         margin: 0;
+
+        > * {
+            max-width: 100%;
+        }
     }
 
     &__btn {
@@ -78,6 +55,7 @@
         &--primary {
             @include gcc-btn.glass-cloud-button;
             padding: v.$spacing-sm v.$spacing-lg;
+            white-space: normal; // a long translated label wraps
             border-radius: v.$border-radius-full;
             font-size: v.$font-size-sm;
             --cloud-a: #{c.$yellow-300};
@@ -133,6 +111,10 @@
     padding: v.$spacing-xl;
     margin: v.$spacing-lg 0;
 
+    @media (max-width: 640px) {
+        padding: v.$spacing-md;
+    }
+
     &__head {
         display: flex;
         align-items: center;
@@ -146,8 +128,9 @@
             margin: 0;
             font-size: v.$font-size-lg;
             display: flex;
+            flex-wrap: wrap;
             align-items: baseline;
-            gap: v.$spacing-sm;
+            gap: 0 v.$spacing-sm;
         }
     }
 
@@ -289,12 +272,14 @@
             border-color: color-mix(in srgb, c.$cyan 40%, var(--color-border));
 
             h3 { color: c.$cyan-800; }
+            [data-theme="dark"] & h3 { color: c.$cyan-300; }
         }
 
         &--dont {
             border-color: color-mix(in srgb, c.$soft-pink 40%, var(--color-border));
 
             h3 { color: c.$soft-pink-800; }
+            [data-theme="dark"] & h3 { color: c.$soft-pink-300; }
 
             s {
                 font-family: var(--font-mono, monospace);
@@ -355,6 +340,13 @@
 
     &--dark &__preview {
         background: #0a0e1a;
+    }
+
+    // The logo files draw in currentColor, which an <img> renders as black:
+    // on the dark previews they were invisible.
+    &--checker &__preview img[src$=".svg"],
+    &--dark &__preview img[src$=".svg"] {
+        filter: invert(1);
     }
 
     &--light &__preview {
@@ -457,14 +449,13 @@
         code {
             font-family: var(--font-mono, monospace);
             font-size: v.$font-size-xs;
-            opacity: 0.85;
+            color: inherit;
         }
     }
 
     &__use {
         font-family: var(--font-mono, monospace);
         font-size: v.$font-size-xs;
-        opacity: 0.75;
         margin-top: v.$spacing-xs;
         line-height: 1.4;
     }

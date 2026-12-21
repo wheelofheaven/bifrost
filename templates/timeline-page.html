@@ -8,6 +8,7 @@
 {% import "macros/translation-badge.html" as translation_badge %}
 {% import "macros/dates.html" as dates %}
 {% import "macros/years.html" as years %}
+{% import "macros/category.html" as category_name %}
 
 {% block content %}
 <!-- Event Schema for Timeline Pages -->
@@ -220,7 +221,7 @@
                         {% else %}{% set rel_title = related.title %}{% set rel_desc = related.description | default(value="") %}{% endif %}
                         <a href="{{ rel_href | escape_xml | safe }}" class="related-content__card">
                             {% if related.extra.category %}
-                            <span class="related-content__card-category">{{ related.extra.category }}</span>
+                            <span class="related-content__card-category">{{ category_name::name(cat=related.extra.category, lang=detected_lang) }}</span>
                             {% endif %}
                             <h3 class="related-content__card-title">{{ rel_title }}</h3>
                             {% if rel_desc %}
@@ -287,7 +288,7 @@
                         {% set rel_title = related.title %}{% set rel_desc = related.description | default(value="") %}
                         <a href="{{ rel_href | escape_xml | safe }}" class="related-content__card">
                             {% if related.extra.category %}
-                            <span class="related-content__card-category">{{ related.extra.category }}</span>
+                            <span class="related-content__card-category">{{ category_name::name(cat=related.extra.category, lang=detected_lang) }}</span>
                             {% endif %}
                             <h3 class="related-content__card-title">{{ rel_title }}</h3>
                             {% if rel_desc %}
