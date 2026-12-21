@@ -5397,6 +5397,30 @@
     text-transform: uppercase;
 }
 
+// A segment with a title: the place in the source as an eyebrow, the title below.
+.library-book__segment-heading {
+    margin: vars.$spacing-2xl 0 vars.$spacing-md;
+    font-size: vars.$font-size-base;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-text);
+
+    .library-book__segment-label {
+        display: block;
+        margin: 0 0 vars.$spacing-2xs;
+        // "B i 13′" is a column reference: capitals would change it.
+        text-transform: none;
+    }
+}
+
+.library-book__segment-title {
+    display: block;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
+}
+
 // =====================================================
 // Interlinear word-column layout (cuneiform + transliteration aligned)
 // Used by `__para-original--interlinear` (Sumerian / future Akkadian

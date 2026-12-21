@@ -304,7 +304,16 @@
                                         {% if segment.preceding_lacuna.i18n and segment.preceding_lacuna.i18n[detected_lang] %}{{ segment.preceding_lacuna.i18n[detected_lang] }}{% else %}{{ segment.preceding_lacuna.text }}{% endif %}
                                     </div>
                                     {% endif %}
-                                    {% if segment.id %}
+                                    {# `label` is the segment's title, often "place — title" ("§ 10, B i 13′ – 16′ —
+                                       Hupashiya binds the serpent"): the place goes above as an eyebrow. Labels are
+                                       English only. Without a label the bare id is shown. #}
+                                    {% if segment.label %}
+                                    {% set seg_parts = segment.label | split(pat=" — ") %}
+                                    <h3 class="library-book__segment-heading"{% if detected_lang != "en" %} lang="en"{% endif %}>
+                                        {% if seg_parts | length > 1 %}<span class="library-book__segment-label">{{ seg_parts | first }}</span>{% endif %}
+                                        <span class="library-book__segment-title">{% if seg_parts | length > 1 %}{{ seg_parts | slice(start=1) | join(sep=" — ") }}{% else %}{{ segment.label }}{% endif %}</span>
+                                    </h3>
+                                    {% elif segment.id %}
                                     <div class="library-book__segment-label" aria-label="Segment {{ segment.id }}">Segment {{ segment.id }}</div>
                                     {% endif %}
                                     {% for verse in segment.lines %}
