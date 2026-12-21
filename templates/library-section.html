@@ -168,7 +168,7 @@
                     {% endif %}
                     {% if f_book_data %}
                         {% set f_title = library_macros::get_book_title(book_data=f_book_data, lang=detected_lang) %}
-                        {% set f_desc = library_macros::get_book_description(book_data=f_book_data, lang=detected_lang) | trim %}
+                        {% set f_desc = library_macros::get_book_blurb(book_data=f_book_data, lang=detected_lang) | trim %}
                         {# In-house translations whose page sets review_status carry a
                            plain reader description; prefer it over the _meta.json
                            wording, which holds production notes. #}
@@ -195,7 +195,7 @@
                     {% endif %}
                     {% if f_desc %}
                     {# `| safe` keeps autoescape from re-escaping the entities markdown emits (Q&amp;A → Q&amp;amp;A). #}
-                    <p class="wiki-featured__card-desc"{{ fallback::attrs(map=f_book_data.descriptions | default(value=false), lang=detected_lang) }}>{{ f_desc | markdown(inline=true) | striptags | safe }}</p>
+                    <p class="wiki-featured__card-desc"{{ fallback::attrs(map=f_book_data.descriptions | default(value=false), lang=detected_lang, instead=f_book_data.subtitles | default(value=false)) }}>{{ f_desc | markdown(inline=true) | striptags | safe }}</p>
                     {% endif %}
                     <span class="wiki-featured__card-arrow" aria-hidden="true">{% include "partials/icons/arrow-right.html" %}</span>
                 </a>
@@ -246,7 +246,12 @@
                     {% if t_peek | length > 0 %}
                     <ul class="category-rail__tile-entries">
                         {% for book in t_peek | slice(end=3) %}
-                        <li class="category-rail__tile-entry" title="{{ book.originalTitle | default(value=book.slug) }}">{{ book.originalTitle | default(value=book.slug) }}</li>
+                        {# An edition without an original-language title carries the English
+                           one here; show its title in the reader's language instead. #}
+                        {% set peek_title = book.originalTitle | default(value=book.slug) %}
+                        {% set peek_meta = load_data(path="data/library/" ~ book.slug ~ "/_meta.json", required=false) %}
+                        {% if peek_meta and peek_meta.titles and peek_meta.titles.en == peek_title and peek_meta.titles[detected_lang] %}{% set peek_title = peek_meta.titles[detected_lang] %}{% endif %}
+                        <li class="category-rail__tile-entry" title="{{ peek_title }}">{{ peek_title }}</li>
                         {% endfor %}
                     </ul>
                     {% endif %}
@@ -492,7 +497,7 @@
                                     <div class="wiki-card__version">{{ card_version }}</div>
                                     {% endif %}
 
-                                    {% set card_text = library_macros::get_book_description(book_data=book_data, lang=detected_lang) | trim %}
+                                    {% set card_text = library_macros::get_book_blurb(book_data=book_data, lang=detected_lang) | trim %}
                                     {% if not card_text and first_chapter and first_chapter.paragraphs and first_chapter.paragraphs[0] %}
                                         {% set card_text = library_macros::get_paragraph_text(paragraph=first_chapter.paragraphs[0], lang=detected_lang) %}
                                     {% endif %}
@@ -506,7 +511,7 @@
                                         {% endif %}
                                     {% endif %}
                                     {% if card_text %}
-                                    <div class="wiki-card__summary"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang) }}>
+                                    <div class="wiki-card__summary"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang, instead=book_data.subtitles | default(value=false)) }}>
                                         {{ card_text | markdown(inline=true) | striptags | safe }}
                                     </div>
                                     {% endif %}

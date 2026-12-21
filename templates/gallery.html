@@ -10,13 +10,13 @@
         <p class="gallery__desc">{{ page.description }}</p>
 
         {# Category filter chips — "All" + one per populated category. #}
-        <div class="gallery__filters" role="tablist" aria-label="Filter by category">
-            <button class="gallery__chip is-active" type="button" role="tab" aria-selected="true" data-filter="all">
+        <div class="gallery__filters" role="group" aria-label="Filter by category">
+            <button class="gallery__chip is-active" type="button" aria-pressed="true" data-filter="all">
                 All
                 <span class="gallery__chip-count">{{ gallery.total }}</span>
             </button>
             {% for cat in gallery.categories %}
-            <button class="gallery__chip" type="button" role="tab" aria-selected="false" data-filter="{{ cat.key }}">
+            <button class="gallery__chip" type="button" aria-pressed="false" data-filter="{{ cat.key }}">
                 {{ cat.label }}
                 <span class="gallery__chip-count">{{ cat.count }}</span>
             </button>
@@ -48,13 +48,11 @@
         {% endfor %}
     </ul>
 
-    {# Lightbox — hidden until a tile is clicked; populated by gallery.js. #}
+    {# Viewer — hidden until a tile is clicked; populated by gallery.js. #}
     <div class="gallery__lightbox" id="galleryLightbox" role="dialog" aria-modal="true" aria-labelledby="galleryLbTitle" hidden>
         <div class="gallery__lightbox-scrim" data-lb-close></div>
+        <span class="gallery__lightbox-count" id="galleryLbCount" aria-live="polite"></span>
         <div class="gallery__lightbox-panel">
-            <button class="gallery__lightbox-close" type="button" data-lb-close aria-label="{{ trans(key='close', lang=detected_lang) | default(value='Close') }}">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
             <figure class="gallery__lightbox-figure">
                 <picture class="gallery__lightbox-picture">
                     <source id="galleryLbAvif" type="image/avif">
@@ -67,6 +65,15 @@
                 </figcaption>
             </figure>
         </div>
+        <button class="gallery__lightbox-step gallery__lightbox-step--previous" type="button" data-lb-step="-1" aria-label="Previous image">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="gallery__lightbox-step gallery__lightbox-step--next" type="button" data-lb-step="1" aria-label="Next image">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="gallery__lightbox-close" type="button" data-lb-close aria-label="{{ trans(key='close', lang=detected_lang) | default(value='Close') }}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
     </div>
 </div>
 

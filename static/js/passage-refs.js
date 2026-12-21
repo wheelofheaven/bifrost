@@ -83,16 +83,61 @@
         return { ref, code: p.code, suffix: p.suffix, slug: book.slug, book, anchor, chapter: ch ? Number(ch[1]) : null };
     }
 
-    /** A citation such as "Genesis 6:2" or "1 Kings 18:38" to an address. */
-    async function fromCitation(text) {
-        const idx = await index();
-        const m = /^\s*((?:[1-3]\s*)?[A-Za-zʾ' .]+?)\.?\s+(\d+)\s*[:.]\s*(\d+)\s*$/.exec(text || '');
-        if (!idx || !m) return null;
-        const codes = idx.aliases[m[1].toLowerCase().replace(/\s+/g, ' ')] || [];
-        for (const code of codes) {
-            if ((idx.codes[code].chapters || []).map(String).includes(m[2])) return `${code}-${m[2]}:${m[3]}`;
+    const fold = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05c7]/g, '').toLowerCase()
+        .replace(/[.’']/g, '').replace(/^(the|das|le|la|el) (book of |buch )?/, '').replace(/\s+/g, ' ').trim();
+
+    /**
+     * Name of a book -> its codes: the abbreviations of the index and the
+     * titles in every language, so that "Genèse 1:26" and "創世記 1:26" work.
+     */
+    let names = null;
+    function bookCodes(idx, name) {
+        if (!names) {
+            names = new Map();
+            const add = (key, codes) => {
+                key = fold(key);
+                if (key) names.set(key, [...new Set([...(names.get(key) || []), ...codes])]);
+            };
+            Object.entries(idx.aliases || {}).forEach(([key, codes]) => add(key, codes));
+            ['genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy'].forEach((key, i) => add(`${i + 1} Mose`, idx.aliases[key] || []));
+            // our own translations first
+            Object.entries(idx.codes).sort((a, b) => (b[1].kind === 'woh') - (a[1].kind === 'woh')).forEach(([code, book]) => {
+                Object.values(book.titles || {}).forEach(title => {
+                    add(title, [code]);
+                    add(title.replace(/\s*\(.*\)\s*$/, ''), [code]);
+                });
+                add(code, [code]);
+            });
         }
-        return null;
+        return names.get(fold(name)) || [];
+    }
+
+    const CITATION_RE = /^\s*((?:[1-5]\.?\s*)?[\p{L}\p{M}ʾ'’\- .]*[\p{L}\p{M}.])\s*(\d+)(?:\s*[:.,]\s*(\d+))?\s*$/u;
+
+    // `has(slug)`: is there a page of the book in the reader's language? Such an
+    // edition is preferred to one that is not there.
+    async function cited(text, has) {
+        const idx = await index();
+        const m = CITATION_RE.exec(text || '');
+        if (!idx || !m) return null;
+        const codes = bookCodes(idx, m[1]).filter(c => (idx.codes[c].chapters || []).map(String).includes(m[2]));
+        const code = (has && codes.find(c => has(idx.codes[c].slug))) || codes[0];
+        return code ? { code, book: idx.codes[code], chapter: m[2], n: m[3] || null } : null;
+    }
+
+    /** A citation such as "Genesis 6:2" or "1 Kings 18:38" to an address. */
+    async function fromCitation(text, has) {
+        const c = await cited(text, has);
+        return c && c.n ? `${c.code}-${c.chapter}:${c.n}` : null;
+    }
+
+    /** "Ezekiel 1": the chapter, with its first unit, or null. */
+    async function chapter(text, has) {
+        const c = await cited(text, has);
+        if (!c || c.n) return null;
+        const shard = await getJSON(`${API}/v1/passages/${c.book.slug}/${c.chapter}.json`);
+        if (!shard || !shard.units || !shard.units.length) return null;
+        return { ref: `${c.code}-${c.chapter}`, code: c.code, suffix: c.chapter, slug: c.book.slug, book: c.book, anchor: `chapter-${c.chapter}`, chapter: Number(c.chapter), shard, unit: shard.units[0] };
     }
 
     async function passage(ref) {
@@ -194,7 +239,9 @@
             const book = at && doc.books[at[0]];
             const suffix = book && book.code && r.startsWith(book.code + '-') ? r.slice(book.code.length + 1) : r;
             const label = `${esc(title(book && book.titles, l))} ${esc(suffix)}`;
-            const href = at ? `${langPrefix(l)}/library/${at[0]}/#${at[1]}` : refUrl(r);
+            // not every book has a page in every language
+            const own = book && (book.langs || []).includes(l);
+            const href = at ? `${own ? langPrefix(l) : ''}/library/${at[0]}/#${at[1]}` : refUrl(r);
             return `<a class="passage-connections__ref" href="${href}">${label}</a>`;
         };
         const pageLink = p => {
@@ -242,7 +289,7 @@
     }
 
     window.WohRefs = {
-        API, parse, canonical, index, resolve, fromCitation, passage, connections,
+        API, parse, canonical, index, resolve, fromCitation, chapter, passage, connections,
         renderConnections, title, lang, langPrefix, refUrl, esc, line, md, copy,
     };
 })();

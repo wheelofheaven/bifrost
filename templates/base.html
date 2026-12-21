@@ -64,7 +64,7 @@
         </title>
         <meta
             name="description"
-            content="{% if page.description %}{{ page.description }}{% elif section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}"
+            content="{% if page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description }}{% endif %}"
         />
         <!-- SEO Meta Tags -->
         {% include "partials/seo.html" %}

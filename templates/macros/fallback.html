@@ -2,7 +2,10 @@
    so that screen readers switch voice and right-to-left pages keep its
    punctuation in place. `map` is a table of languages ({ en = "…", de = "…" }).
 
-     <p{{ fallback::attrs(map=book.descriptions, lang=detected_lang) }}>…</p> #}
-{% macro attrs(map, lang) %}
-{%- if lang != "en" and map and not map[lang] %} lang="en" dir="ltr" data-fallback{% endif -%}
+     <p{{ fallback::attrs(map=book.descriptions, lang=detected_lang) }}>…</p>
+
+   `instead` is a second table, used where the first has nothing. #}
+{% macro attrs(map, lang, instead=false) %}
+{%- if instead and instead[lang] -%}
+{%- elif lang != "en" and map and not map[lang] %} lang="en" dir="ltr" data-fallback{% endif -%}
 {% endmacro attrs %}

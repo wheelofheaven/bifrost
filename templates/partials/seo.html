@@ -74,13 +74,13 @@
 {% endif %}
 
 <!-- Search snippet -->
-<meta name="description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description }}{% elif page.description %}{{ page.description }}{% elif page.extra.tldr %}{{ page.extra.tldr }}{% elif section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}">
+<meta name="description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.extra.tldr %}{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}">
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="{% if page %}article{% else %}website{% endif %}">
 <meta property="og:url" content="{{ current_url | safe }}">
 <meta property="og:title" content="{% if page.title %}{{ page.title }}{% elif section.title %}{{ section.title }}{% else %}{{ config.title }}{% endif %}">
-<meta property="og:description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description }}{% elif page.extra.tldr %}{{ page.extra.tldr }}{% elif page.description %}{{ page.description }}{% elif section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}">
+<meta property="og:description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.extra.tldr %}{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}">
 <meta property="og:image" content="{{ og_image_url | safe }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -124,7 +124,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="{{ current_url | safe }}">
 <meta name="twitter:title" content="{% if page.title %}{{ page.title }}{% elif section.title %}{{ section.title }}{% else %}{{ config.title }}{% endif %}">
-<meta name="twitter:description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description }}{% elif page.extra.tldr %}{{ page.extra.tldr }}{% elif page.description %}{{ page.description }}{% elif section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}">
+<meta name="twitter:description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.extra.tldr %}{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}">
 <meta name="twitter:image" content="{{ og_image_url | safe }}">
 {% if config.extra.twitter_username %}
 <meta name="twitter:site" content="@{{ config.extra.twitter_username }}">
@@ -172,7 +172,7 @@
 <meta name="ai.topic" content="{{ page.extra.category }}">
 {% endif %}
 {% if page.extra.tldr %}
-<meta name="ai.summary" content="{{ page.extra.tldr }}">
+<meta name="ai.summary" content="{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">
 {% endif %}
 {% if page.reading_time %}
 <meta name="reading_time" content="{{ page.reading_time }} minutes">
@@ -191,7 +191,7 @@
 <meta name="ai.related_content" content="{% for item in page.extra.see_also %}{{ item.title }}{% if not loop.last %}, {% endif %}{% endfor %}">
 {% endif %}
 {% if page.extra.references %}
-<meta name="ai.citations" content="{% for ref in page.extra.references %}{% if ref.title %}{{ ref.title }}{% elif ref.id %}{{ ref.id }}{% endif %}{% if ref.author %} by {{ ref.author }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}">
+<meta name="ai.citations" content="{% for ref in page.extra.references %}{% if ref.title %}{{ ref.title | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif ref.id %}{{ ref.id }}{% endif %}{% if ref.author %} by {{ ref.author | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}">
 {% endif %}
 <meta name="ai.language" content="{{ detected_lang | default(value='en') }}">
 <meta name="ai.publisher" content="{{ config.title }}">
@@ -208,9 +208,9 @@
 <meta name="ai.questions_answered" content="What is {{ page.title }}?; What does {{ page.title }} mean?">
 {% endif %}
 {% if page.extra.keywords %}
-<meta name="ai.key_concepts" content="{{ page.extra.keywords | join(sep=', ') }}">
+<meta name="ai.key_concepts" content="{{ page.extra.keywords | join(sep=', ') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">
 {% elif page.extra.alternative_names %}
-<meta name="ai.key_concepts" content="{{ page.title }}, {{ page.extra.alternative_names | join(sep=', ') }}">
+<meta name="ai.key_concepts" content="{{ page.title }}, {{ page.extra.alternative_names | join(sep=', ') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">
 {% endif %}
 {% endif %}
 <meta name="ai.reading_level" content="{% if current_path is containing('/wiki/') %}intermediate{% elif current_path is containing('/articles/') %}advanced{% else %}general{% endif %}">
@@ -288,9 +288,9 @@
   "@id": {{ webpage_id | json_encode | safe }},
   "headline": {{ page.title | default(value="") | json_encode | safe }},
   "name": {{ page.title | default(value="") | json_encode | safe }},
-  "description": {{ page.description | default(value=config.description) | default(value="") | json_encode | safe }},
+  "description": {{ page.description | default(value=config.description) | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
   {% if page.extra.tldr %}
-  "abstract": {{ page.extra.tldr | json_encode | safe }},
+  "abstract": {{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
   {% endif %}
   "url": "{{ current_url | safe }}",
   {% if page.date %}
@@ -307,7 +307,7 @@
   {% if image_object_url is starting_with("http") %}{% set image_object_full = image_object_url %}{% endif %}
   {% set image_title = page.title | default(value='') %}
   {% set image_desc = 'Featured image for ' ~ image_title %}
-  {% if page.extra.image_alt %}{% set image_desc = page.extra.image_alt %}{% elif page.description %}{% set image_desc = page.description | truncate(length=150) %}{% endif %}
+  {% if page.extra.image_alt %}{% set image_desc = page.extra.image_alt %}{% elif page.description %}{% set image_desc = page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | truncate(length=150) %}{% endif %}
   {% set image_name = image_title ~ ' - Featured Image' %}
   "image": {
     "@type": "ImageObject",

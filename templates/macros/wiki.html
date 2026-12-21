@@ -31,7 +31,7 @@
         {% endif %}
 
         {% if ref.publication %}
-            <span class="wiki__reference-publication">{{ ref.publication }}</span>
+            <span class="wiki__reference-publication">{{ ref.publication | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
         {% endif %}
 
         {% if ref.date %}
@@ -39,7 +39,7 @@
         {% endif %}
 
         {% if ref.description %}
-            <p class="wiki__reference-description">{{ ref.description }}</p>
+            <p class="wiki__reference-description">{{ ref.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
         {% endif %}
     </li>
 {% endmacro reference_entry %}
@@ -54,7 +54,7 @@
             <a href="{{ i18n_url::content(path=item_path, lang=lang) | safe }}" class="wiki__link">{{ item.title }}</a>
         {% endif %}
         {% if item.description %}
-            <span class="wiki__link-description">{{ item.description }}</span>
+            <span class="wiki__link-description">{{ item.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
         {% endif %}
     </li>
 {% endmacro see_also_item %}
@@ -71,7 +71,7 @@
             </svg>
         </a>
         {% if link.description %}
-            <span class="wiki__link-description">{{ link.description }}</span>
+            <span class="wiki__link-description">{{ link.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
         {% endif %}
     </li>
 {% endmacro external_link_item %}

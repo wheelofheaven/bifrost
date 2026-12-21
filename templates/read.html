@@ -133,7 +133,7 @@
                         <span class="category-rail__tile-count">{{ years::span(from=age_page.extra.start_year, to=age_page.extra.end_year, lang=detected_lang) }}</span>
                         {% endif %}
                         {% set age_desc = ages_strings[age_key].event | default(value=age_page.description) %}
-                        <p class="category-rail__tile-desc">{{ age_desc | striptags }}</p>
+                        <p class="category-rail__tile-desc">{{ age_desc | striptags | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                     </a>
                     {% endif %}
                     {% endfor %}
@@ -166,7 +166,7 @@
                         {% endif %}
                         <h3 class="category-rail__tile-title">{{ page.title }}</h3>
                         {% if page.description %}
-                        <p class="category-rail__tile-desc">{{ page.description | striptags }}</p>
+                        <p class="category-rail__tile-desc">{{ page.description | striptags | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                         {% endif %}
                     </a>
                     {% endfor %}
@@ -206,7 +206,12 @@
                         {% if t_peek | length > 0 %}
                         <ul class="category-rail__tile-entries">
                             {% for book in t_peek | slice(end=3) %}
-                            <li class="category-rail__tile-entry" title="{{ book.originalTitle | default(value=book.slug) }}">{{ book.originalTitle | default(value=book.slug) }}</li>
+                            {# An edition without an original-language title carries the English
+                               one here; show its title in the reader's language instead. #}
+                            {% set peek_title = book.originalTitle | default(value=book.slug) %}
+                            {% set peek_meta = load_data(path="data/library/" ~ book.slug ~ "/_meta.json", required=false) %}
+                            {% if peek_meta and peek_meta.titles and peek_meta.titles.en == peek_title and peek_meta.titles[detected_lang] %}{% set peek_title = peek_meta.titles[detected_lang] %}{% endif %}
+                            <li class="category-rail__tile-entry" title="{{ peek_title }}">{{ peek_title }}</li>
                             {% endfor %}
                         </ul>
                         {% endif %}

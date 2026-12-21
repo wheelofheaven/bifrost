@@ -46,7 +46,7 @@
         {% endif %}
         {% if book_data %}
         {% set title = library_macros::get_book_title(book_data=book_data, lang=detected_lang) %}
-        {% set desc = library_macros::get_book_description(book_data=book_data, lang=detected_lang) | trim %}
+        {% set desc = library_macros::get_book_blurb(book_data=book_data, lang=detected_lang) | trim %}
         {% set langs = ab.languages | default(value=[]) %}
         {% set page_lang_has = detected_lang in langs %}
         {% if page_lang_has %}
@@ -69,7 +69,7 @@
                 {% endif %}
                 <h2 class="listen__card-title">{{ title }}</h2>
                 {% if desc %}
-                <p class="listen__card-desc"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang) }}>{{ desc | markdown(inline=true) | striptags | safe }}</p>
+                <p class="listen__card-desc"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang, instead=book_data.subtitles | default(value=false)) }}>{{ desc | markdown(inline=true) | striptags | safe }}</p>
                 {% endif %}
                 <div class="listen__card-meta">
                     <span class="listen__card-langs-label">{{ trans(key="listenAvailableIn", lang=detected_lang) }}</span>

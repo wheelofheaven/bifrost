@@ -1107,6 +1107,11 @@
         line-height: 1.6;
         color: var(--color-text-muted);
         font-style: italic;
+
+        // A title inside a slanted note stands upright.
+        em {
+            font-style: normal;
+        }
     }
 
     // Link Lists

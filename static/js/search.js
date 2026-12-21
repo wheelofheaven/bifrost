@@ -91,11 +91,14 @@ const vocabularies = {}; // pool → its words, for misspellings
 
 // Adds what the matching needs: text folded once, not on every keystroke.
 function prepare(r) {
-    const item = { url: r.u, title: r.t, desc: r.d || "", year: r.y || "", heads: r.h || [], body: r.b || "", section: extractSection(r.u) };
+    const item = { url: r.u, title: r.t, desc: r.d || "", year: r.y || "", heads: r.h || [], names: (r.a || []).map(name => name.replace(/\*/g, "")), body: r.b || "", section: extractSection(r.u) };
     item.ft = foldAccents(item.title).toLowerCase();
     item.fd = foldAccents(`${item.desc} ${item.year}`).toLowerCase();
     item.fh = item.heads.map(h => foldAccents(h[0]).toLowerCase());
     item.fb = foldAccents(item.body).toLowerCase();
+    // "Avraham (Hebrew)" answers to "avraham" as well as to the whole.
+    item.fa = item.names.map(name => foldAccents(name).toLowerCase());
+    item.bare = item.fa.map(name => name.replace(/\s*\([^)]*\)\s*$/, "").replace(/^the /, ""));
     return item;
 }
 
@@ -142,6 +145,8 @@ function place(text, word) {
 // bibliography record that names it.
 const SECTION_WEIGHT = { Wiki: 1.1, Timeline: 1.05, Library: 1, Articles: 1, Faq: 1, Topics: 0.95, Newsroom: 0.9, Datasets: 0.8, Sources: 0.55 };
 
+// The other names of an entry count for less than its title, except when one
+// of them is exactly what was typed.
 // `weights` add up to 1: in "what is the flood" only the last word says
 // much, so it decides.
 function scoreItem(item, words, weights, phrase, partial) {
@@ -149,9 +154,14 @@ function scoreItem(item, words, weights, phrase, partial) {
     let titled = 0;
     let missing = 0;
     item.head = null;
+    item.via = null;
     words.forEach((word, n) => {
         const title = place(item.ft, word);
         let best = title === 2 ? 40 : title ? 18 : 0;
+        if (!title && item.fa.length) {
+            const name = Math.max(...item.fa.map(n => place(n, word)));
+            best = name === 2 ? 22 : name ? 6 : 0;
+        }
         if (title) titled += weights[n];
         if (item.fh.some(h => place(h, word) === 2)) best += 9;
         const desc = place(item.fd, word);
@@ -162,7 +172,11 @@ function scoreItem(item, words, weights, phrase, partial) {
         score += best * weights[n];
     });
     // Every word must occur; if no page has them all, most of what matters.
-    if (missing > (partial ? 0.5 : 0)) return 0;
+    // The entry named by one of the words stays: "raelian embassy" is about
+    // the Embassy, whether or not its first lines say "Raëlian".
+    const named = words.some((word, n) => item.ft === word && weights[n] >= 0.4);
+    if (missing > (partial || named ? 0.5 : 0)) return 0;
+    if (missing && named) score += 25;
     score *= 1 - missing;
     if (item.ft === phrase) score += 120;
     else if (titled > 0.8) score += 25 + 30 * Math.min(1, phrase.length / item.ft.length) + (item.ft.startsWith(phrase) ? 15 : 0);
@@ -171,8 +185,18 @@ function scoreItem(item, words, weights, phrase, partial) {
         else if (item.fd.includes(phrase)) score += 8;
         else if (item.fb.includes(phrase)) score += 6;
     }
+    // Another name that answers: the result shows it.
+    if (titled < 0.8 && item.fa.length) {
+        let i = item.bare.indexOf(phrase.replace(/^the /, ""));
+        if (i >= 0) score += 90;
+        else {
+            i = item.fa.findIndex(name => words.every(word => place(name, word) === 2));
+            if (i >= 0) score += 20;
+        }
+        if (i >= 0) item.via = item.names[i];
+    }
     // The heading that answers best, if the title does not already.
-    if (titled < 0.8) {
+    if (titled < 0.8 && !item.via) {
         const i = item.fh.findIndex(h => words.every(word => place(h, word)));
         if (i >= 0) { item.head = item.heads[i]; score += 14; }
     }
@@ -213,6 +237,27 @@ function distance(a, b, max) {
     return row[b.length];
 }
 
+// One name, spelled as in different languages and transliterations. The site
+// uses one of them; the others are read as that one.
+const SPELLINGS = [
+    "yahweh yahwe yahve yahveh jahwe jahweh jahve jahveh jehova jehovah yave",
+    "quran qur'an koran coran alcoran",
+    "enoch henoch henoc enoc hanokh",
+    "muhammad mohammed mohammad muhammed mahomet mahoma",
+    "gilgamesh gilgamesch gilgames",
+    "noah noe noach",
+    "moses mose moise moises moshe",
+    "elohim eloim ielohim",
+    "raelian raelien raeliano raelianisch",
+    "atrahasis atra-hasis atramhasis"
+].map(line => line.split(" "));
+
+function respell(word, pool) {
+    const same = SPELLINGS.find(group => group.includes(word));
+    const titled = spelling => pool.some(item => item.section !== "Sources" && place(item.ft, spelling) === 2);
+    return !same || titled(word) ? word : same.find(titled) || word;
+}
+
 // The word of the site closest to one that occurs nowhere, or null.
 function correct(word, pool, key) {
     if (word.length < 4 || CJK.test(word) || /\d/.test(word)) return null;
@@ -220,7 +265,7 @@ function correct(word, pool, key) {
     if (!words) {
         words = vocabularies[key] = new Map();
         for (const item of pool) {
-            for (const w of `${item.ft} ${item.fh.join(" ")} ${item.fd} ${item.fb}`.match(/\p{L}{4,}/gu) || []) words.set(w, (words.get(w) || 0) + 1);
+            for (const w of `${item.ft} ${item.fa.join(" ")} ${item.fh.join(" ")} ${item.fd} ${item.fb}`.match(/\p{L}{4,}/gu) || []) words.set(w, (words.get(w) || 0) + 1);
         }
     }
     const max = word.length > 6 ? 2 : 1;
@@ -245,19 +290,32 @@ function find(lang, query) {
     hits.query = query;
     if (!words.length) return hits;
     const pool = recordsFor(lang);
+    const typed = words;
+    const spelled = words.map(word => respell(word, pool));
+    const other = spelled.some((w, i) => w !== words[i]);
+    if (other) { words = spelled; query = words.join(" "); }
     const run = partial => {
         const phrase = words.join(" ");
         const weights = weigh(words, pool);
         hits = [];
         for (const item of pool) {
             const score = scoreItem(item, words, weights, phrase, partial);
-            if (score) hits.push({ item, score, head: item.head });
+            if (score) hits.push({ item, score, head: item.head, via: item.via });
         }
     };
     run(false);
+    // Pages that use the other spelling follow, with what they scored.
+    if (other) {
+        const first = hits;
+        const have = new Set(first.map(hit => hit.item));
+        words = typed;
+        run(false);
+        if (!first.length && hits.length) query = words.join(" "); else words = spelled;
+        hits = first.concat(hits.filter(hit => !have.has(hit.item)));
+    }
     if (!hits.length) {
         const key = `${lang}:${pool.length}`;
-        const known = word => pool.some(({ ft, fd, fb, fh }) => ft.includes(word) || fb.includes(word) || fd.includes(word) || fh.some(h => h.includes(word)));
+        const known = word => pool.some(({ ft, fa, fd, fb, fh }) => ft.includes(word) || fa.some(n => n.includes(word)) || fb.includes(word) || fd.includes(word) || fh.some(h => h.includes(word)));
         const better = words.map(word => known(word) ? word : correct(word, pool, key) || word);
         const changed = better.some((w, i) => w !== words[i]);
         if (changed) { words = better; run(false); }
@@ -710,13 +768,13 @@ function resultUrl(item) {
     return item.url;
 }
 
-function resultHTML({ item, head }, query) {
+function resultHTML({ item, head, via }, query) {
     const url = resultUrl(item);
     return `
         <a href="${escapeHtml(url + (head ? "#" + head[1] : ""))}" class="search-result">
             <div class="search-result__left">
                 <div class="search-result__title">${highlightText(item.title, query)}</div>
-                <div class="search-result__url">${head ? highlightText(head[0], query) : escapeHtml(url)}</div>
+                <div class="search-result__url">${head || via ? highlightText(via || head[0], query) : escapeHtml(url)}</div>
                 <div class="search-result__section">
                     <span class="search-result__section-icon">${getSectionIcon(item.section)}</span>
                     ${escapeHtml(sectionLabel(item.section))}
@@ -767,15 +825,16 @@ function showMore(button) {
     last?.nextElementSibling?.focus({ preventScroll: true });
 }
 
-// "Genesis 1:26", "1 Kings 18:38", "TBWTT-2:58": offer the passage itself.
-// The library's own address resolver answers, so only real passages appear.
-const PASSAGE = /^\s*(?:(?:[1-3]\s*)?[\p{L}ʾ'’ .]+\s+\d+\s*[:.]\s*\d+|[A-Za-z][A-Za-z0-9]*(?:-woh)?-[\w.]*:?[\w]+)\s*$/iu;
+// "Genesis 1:26", "1. Mose 1,26", "創世記 1:26", "TBWTT-2:58": offer the
+// passage itself; "Ezekiel 1": the chapter. The library's own address
+// resolver answers, so only real passages appear.
+const PASSAGE = /^\s*(?:(?:[1-5]\.?\s*)?[\p{L}\p{M}ʾ'’\- .]*[\p{L}\p{M}.]\s*\d+(?:\s*[:.,]\s*\d+)?|[A-Za-z0-9]+(?:-woh)?-[\w.]*:?[\w]+)\s*$/iu;
 let refsLoading = null;
 function loadRefs() {
     if (window.WohRefs) return Promise.resolve(window.WohRefs);
     return refsLoading = refsLoading || new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "/js/passage-refs.js";
+        s.src = "/js/passage-refs.js?v=2"; // served for long: advance it with the file
         s.onload = () => resolve(window.WohRefs);
         s.onerror = () => { refsLoading = null; reject(); };
         document.head.appendChild(s);
@@ -786,19 +845,23 @@ function offerPassage(query) {
     if (!PASSAGE.test(query)) return;
     loadRefs().then(async R => {
         const typed = query.trim();
-        const ref = await R.fromCitation(typed) || (typed.includes("-") ? typed.toUpperCase() : null);
-        const data = ref && await R.passage(ref);
+        // Not every book has a page in every language: one that has comes
+        // first, and the link to one that has not is the English one.
+        const has = slug => (records[currentLanguage] || []).some(item => item.url === `${R.langPrefix(currentLanguage)}/library/${slug}/`);
+        const ref = await R.fromCitation(typed, has) || (typed.includes("-") ? typed.toUpperCase() : null);
+        const data = ref && await R.passage(ref) || await R.chapter(typed, has);
         const container = document.getElementById("search-results");
         if (!data || shown.query !== query || !container || container.querySelector(".search-result--passage")) return;
         const texts = data.unit.i18n || {};
         const text = String(texts[currentLanguage] || texts.en || Object.values(texts)[0] || "").replace(/[*_]/g, "");
+        const prefix = has(data.slug) ? R.langPrefix(currentLanguage) : "";
         const html = `
-            <a href="${R.langPrefix(currentLanguage)}/library/${escapeHtml(data.slug)}/#${escapeHtml(data.anchor)}" class="search-result search-result--passage">
+            <a href="${prefix}/library/${escapeHtml(data.slug)}/#${escapeHtml(data.anchor)}" class="search-result search-result--passage">
                 <div class="search-result__left">
-                    <div class="search-result__title">${escapeHtml(R.title(data.shard.titles, currentLanguage))} ${escapeHtml(data.suffix)}</div>
+                    <div class="search-result__title">${escapeHtml(R.title(data.shard.titles || data.book.titles, currentLanguage))} ${escapeHtml(data.suffix)}</div>
                     <div class="search-result__section">
                         <span class="search-result__section-icon">${getSectionIcon("Library")}</span>
-                        ${escapeHtml(ref)}
+                        ${escapeHtml(data.ref)}
                     </div>
                 </div>
                 <div class="search-result__right">

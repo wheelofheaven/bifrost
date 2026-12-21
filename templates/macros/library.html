@@ -81,6 +81,19 @@
     {%- endif -%}
 {% endmacro %}
 
+{# The text of a book's card: its description; in a language without one the
+   subtitle, which is translated for every book, rather than an English
+   paragraph. Mark it with fallback::attrs(map=descriptions, instead=subtitles). #}
+{% macro get_book_blurb(book_data, lang) %}
+    {%- if book_data.descriptions and book_data.descriptions[lang] -%}
+        {{ book_data.descriptions[lang] }}
+    {%- elif lang != "en" and book_data.subtitles and book_data.subtitles[lang] -%}
+        {{ book_data.subtitles[lang] }}
+    {%- elif book_data.descriptions and book_data.descriptions.en -%}
+        {{ book_data.descriptions.en }}
+    {%- endif -%}
+{% endmacro %}
+
 {# Macro to get the description of a book in the current language.
    Returns empty string if no descriptions dict or no usable entry. #}
 {% macro get_book_description(book_data, lang) %}
@@ -500,7 +513,9 @@
             <div class="library-book__commentary-popover-body">
                 {% if official_note | trim != "" %}
                 <div class="library-book__note library-book__note--official">
-                    {{ official_note | markdown | safe }}
+                    {#- Emphasis goes in as tags: Markdown does not close "**…。**" before
+                        a letter, which is how Chinese, Japanese and Korean write. #}
+                    {{ official_note | regex_replace(pattern=`\*\*([^*\s]|[^*\s][^*\n]*[^*\s])\*\*`, rep=`<strong>$1</strong>`) | regex_replace(pattern=`\*([^*\s]|[^*\s][^*\n]*[^*\s])\*`, rep=`<em>$1</em>`) | markdown | safe }}
                 </div>
                 {% endif %}
                 {% if community_notes | length > 0 %}
@@ -508,7 +523,7 @@
                     <h4 class="library-book__community-notes-title">Community notes</h4>
                     {% for note in community_notes %}
                     <div class="library-book__note library-book__note--community">
-                        {{ note.body | default(value="") | markdown | safe }}
+                        {{ note.body | default(value="") | regex_replace(pattern=`\*\*([^*\s]|[^*\s][^*\n]*[^*\s])\*\*`, rep=`<strong>$1</strong>`) | regex_replace(pattern=`\*([^*\s]|[^*\s][^*\n]*[^*\s])\*`, rep=`<em>$1</em>`) | markdown | safe }}
                         {% if note.author %}<cite class="library-book__note-author">— {{ note.author }}</cite>{% endif %}
                     </div>
                     {% endfor %}

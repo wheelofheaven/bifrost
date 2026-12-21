@@ -8,7 +8,15 @@
 {%- macro record(entry) -%}
 {%- if not entry.extra.noindex and not entry.extra.source_id and not entry.draft %}
 ,{"u":{{ entry.path | json_encode | safe }},"t":{{ entry.title | default(value="") | json_encode | safe }}
-{%- if entry.description %},"d":{{ entry.description | json_encode | safe }}{% endif -%}
+{%- if entry.description %},"d":{{ entry.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }}{% endif -%}
+{%- set names = entry.extra.alternative_names | default(value=[]) -%}
+{%- if "/library/" in entry.path -%}
+{%- set catalog = load_data(path="data/library/catalog.json", required=false) -%}
+{%- if catalog -%}{%- for b in catalog.books | filter(attribute="slug", value=entry.slug | default(value="")) -%}
+{%- if b.code %}{% set_global names = [b.code] %}{% endif -%}
+{%- endfor -%}{%- endif -%}
+{%- endif -%}
+{%- if names %},"a":{{ names | json_encode | safe }}{% endif -%}
 {%- if entry.toc %},"h":[{% for h in entry.toc %}{% if not loop.first %},{% endif %}[{{ h.title | json_encode | safe }},{{ h.id | json_encode | safe }}]{% for c in h.children %},[{{ c.title | json_encode | safe }},{{ c.id | json_encode | safe }}]{% endfor %}{% endfor %}]{% endif -%}
 {%- if entry.content %},"b":{{ self::text(html=entry.content, length=1800) }}{% endif -%}
 }

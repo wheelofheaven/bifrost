@@ -56,6 +56,15 @@
                 }
             }
 
+            // Not every page is translated. An address in another language
+            // whose page exists in English leads there, not here.
+            if (lang !== "en") {
+                const english = path.slice(lang.length + 1).replace(/\/?$/, "/");
+                if (english !== "/") fetch(english, { method: "HEAD" }).then((r) => {
+                    if (r.ok && new URL(r.url).pathname === english) location.replace(english + location.search + location.hash);
+                }).catch(() => {});
+            }
+
             const t = I18N[lang] || I18N.en;
 
             // Swap lang attribute and text nodes.

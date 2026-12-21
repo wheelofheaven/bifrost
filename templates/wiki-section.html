@@ -263,7 +263,7 @@
                         <article class="wiki-card"
                                  data-title="{{ page.title | lower }}"
                                  data-title-display="{{ page.title }}"
-                                 {% if page.extra.alternative_names %}data-names="{{ page.extra.alternative_names | join(sep=' | ') }}"{% endif %}
+                                 {% if page.extra.alternative_names %}data-names="{{ page.extra.alternative_names | join(sep=' | ') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"{% endif %}
                                  data-category="{{ page.extra.category | default(value="") | lower }}"
                                  data-category-display="{{ page.extra.category | default(value="") }}"
                                  {% if page.extra.category %}data-category-label="{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}"{% endif %}
@@ -293,7 +293,7 @@
                             <div class="wiki-card__alternatives">
                                 <span class="wiki-card__alternatives-label">{{ trans(key="wikiCardAlsoLabel", lang=detected_lang) }}</span>
                                 {% for name in page.extra.alternative_names | slice(end=3) %}
-                                <span class="wiki-card__alternative-name">{{ name }}</span>{% if not loop.last %}, {% endif %}
+                                <span class="wiki-card__alternative-name">{{ name | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% if not loop.last %}, {% endif %}
                                 {% endfor %}
                                 {% if page.extra.alternative_names | length > 3 %}
                                 <span class="wiki-card__alternatives-more">+{{ page.extra.alternative_names | length - 3 }} {{ trans(key="wikiCardMore", lang=detected_lang) }}</span>

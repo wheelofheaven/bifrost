@@ -11,7 +11,7 @@
   "@type": "WebPage",
   "@id": {{ webpage_id | json_encode | safe }},
   "name": {{ speak_name | json_encode | safe }},
-  "description": {{ speak_desc | json_encode | safe }},
+  "description": {{ speak_desc | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "speakable": {
     "@type": "SpeakableSpecification",
     "cssSelector": [

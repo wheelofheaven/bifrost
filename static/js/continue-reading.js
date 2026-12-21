@@ -88,6 +88,16 @@
     }
 
     /**
+     * The prefix for a link to a page of which `langs` are the languages it
+     * exists in. Not everything is translated; records from before `langs`
+     * was kept get the prefix, and the 404 page sends them on.
+     */
+    function prefixFor(langs) {
+        const prefix = localePrefix();
+        return Array.isArray(langs) && langs.length && !langs.includes(prefix.slice(1)) ? '' : prefix;
+    }
+
+    /**
      * This page's path with any locale prefix stripped — the same identity
      * page-progress.js and listen-button.js store under. Derived locally
      * rather than borrowed from window.PageProgress so this module carries
@@ -176,7 +186,6 @@
         if (!progress || typeof progress !== 'object') return [];
 
         const titles = historyTitles();
-        const prefix = localePrefix();
 
         return Object.keys(progress)
             .map(slug => {
@@ -198,7 +207,7 @@
                         .filter(Boolean).join(' · '),
                     lastRead: record.lastRead || '',
                     updatedAt: record.lastRead || '',
-                    url: `${prefix}/library/${slug}/#c${record.chapter}p${record.paragraph}`
+                    url: `${prefixFor(record.langs)}/library/${slug}/#c${record.chapter}p${record.paragraph}`
                 };
             })
             .filter(Boolean)
@@ -213,8 +222,6 @@
         const store = read(KEYS.PAGES);
         if (!store || typeof store !== 'object') return [];
 
-        const prefix = localePrefix();
-
         return Object.keys(store)
             .map(path => {
                 const record = store[path] || {};
@@ -228,7 +235,7 @@
                     percent: typeof record.percent === 'number' ? record.percent : null,
                     meta: sectionLabel(record.section),
                     updatedAt: record.updatedAt || '',
-                    url: `${prefix}${record.path}${record.anchor ? `#${record.anchor}` : ''}`
+                    url: `${prefixFor(record.langs)}${record.path}${record.anchor ? `#${record.anchor}` : ''}`
                 };
             })
             .filter(Boolean)
@@ -294,10 +301,11 @@
         if (!all || typeof all !== 'object') return [];
 
         const titles = historyTitles();
-        const prefix = localePrefix();
+        const progress = read(KEYS.PROGRESS) || {};
         const out = [];
 
         Object.keys(all).forEach(slug => {
+            const prefix = prefixFor(progress[slug]?.langs);
             (all[slug] || []).forEach(note => {
                 if (!note || !note.content) return;
                 const chapter = note.chapter != null ? note.chapter : parseChapter(note.refId);

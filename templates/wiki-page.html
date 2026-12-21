@@ -58,7 +58,7 @@
                 {% if page.content %}
                 <div class="wiki__content" data-ai-definition="true" itemscope itemtype="https://schema.org/DefinedTerm">
                     <meta itemprop="name" content="{{ page.title }}">
-                    <meta itemprop="description" content="{{ page.description | default(value='') }}">
+                    <meta itemprop="description" content="{{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">
                     {{ page.content | safe }}
                 </div>
                 {% endif %}
@@ -78,7 +78,7 @@
                             <a href="{{ i18n_url::content(path=item_path, lang=detected_lang) | safe }}" class="wiki__link">{{ item.title }}</a>
                             {% endif %}
                             {% if item.description %}
-                            <span class="wiki__link-description">{{ item.description }}</span>
+                            <span class="wiki__link-description">{{ item.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
                             {% endif %}
                         </li>
                         {% endfor %}
@@ -102,7 +102,7 @@
                                 </svg>
                             </a>
                             {% if link.description %}
-                            <span class="wiki__link-description">{{ link.description }}</span>
+                            <span class="wiki__link-description">{{ link.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
                             {% endif %}
                         </li>
                         {% endfor %}
@@ -157,12 +157,12 @@
                             {% else %}
                             <span class="wiki__reference-title">{{ ref.title }}</span>
                             {% endif %}
-                            {% if ref.locator %}<span class="wiki__reference-publication">{{ ref.locator }}</span>{% endif %}
+                            {% if ref.locator %}<span class="wiki__reference-publication">{{ ref.locator | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
                             {% if ref.author %}<span class="wiki__reference-author">{{ trans(key="referenceBy", lang=detected_lang) }} {{ ref.author }}</span>{% endif %}
-                            {% if ref.publication %}<span class="wiki__reference-publication">{{ ref.publication }}</span>{% endif %}
+                            {% if ref.publication %}<span class="wiki__reference-publication">{{ ref.publication | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
                             {% if ref.date %}<span class="wiki__reference-date">({{ ref.date }})</span>{% endif %}
-                            {% if ref.note %}<p class="wiki__reference-description">{{ ref.note }}</p>{% endif %}
-                            {% if ref.description %}<p class="wiki__reference-description">{{ ref.description }}</p>{% endif %}
+                            {% if ref.note %}<p class="wiki__reference-description">{{ ref.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
+                            {% if ref.description %}<p class="wiki__reference-description">{{ ref.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
                         </li>
                         {% endfor %}
                     </ol>
@@ -283,7 +283,7 @@
                     <div class="wiki__alternative-label">{{ trans(key="wikiAlsoKnownAs", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
                     <div class="wiki__alternative-list" role="button" tabindex="0" aria-label="Show all alternative names">
                         {% for name in page.extra.alternative_names %}
-                        <span class="wiki__alternative-name">{{ name }}</span>
+                        <span class="wiki__alternative-name">{{ name | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
                         {% endfor %}
                     </div>
                 </div>

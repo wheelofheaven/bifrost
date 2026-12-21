@@ -179,7 +179,7 @@
                     <p class="library-book__version"{{ fallback::attrs(map=book_data.versionTitles | default(value=false), lang=detected_lang) }} aria-label="{{ L["Translation / edition"] | default(value="Translation / edition") }}">{{ book_version_title }}</p>
                     {% endif %}
                     {% if book_subtitle %}
-                    <p class="library-book__subtitle"{{ fallback::attrs(map=book_data.subtitles | default(value=false), lang=detected_lang) }}>{{ book_subtitle }}</p>
+                    <p class="library-book__subtitle"{{ fallback::attrs(map=book_data.subtitles | default(value=false), lang=detected_lang) }}>{{ book_subtitle | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                     {% endif %}
                     {% if has_lenses %}
                     <p class="library-book__lenses">
@@ -274,7 +274,7 @@
                             <span class="library-book__chapter-number">{{ chap_label }}</span>
                             {% endif %}
                             {% if show_chap_title %}
-                            <h2 class="library-book__chapter-title">{{ chap_title }}</h2>
+                            <h2 class="library-book__chapter-title">{{ chap_title | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</h2>
                             {% endif %}
                             {% if has_lenses and chapter.n in lens_chapters %}
                             {% set lens_chapter_n = chapter.n | as_str %}
@@ -311,7 +311,7 @@
                                     {% set seg_parts = segment.label | split(pat=" — ") %}
                                     <h3 class="library-book__segment-heading"{% if detected_lang != "en" %} lang="en"{% endif %}>
                                         {% if seg_parts | length > 1 %}<span class="library-book__segment-label">{{ seg_parts | first }}</span>{% endif %}
-                                        <span class="library-book__segment-title">{% if seg_parts | length > 1 %}{{ seg_parts | slice(start=1) | join(sep=" — ") }}{% else %}{{ segment.label }}{% endif %}</span>
+                                        <span class="library-book__segment-title">{% if seg_parts | length > 1 %}{{ seg_parts | slice(start=1) | join(sep=" — ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% else %}{{ segment.label | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% endif %}</span>
                                     </h3>
                                     {% elif segment.id %}
                                     <div class="library-book__segment-label" aria-label="Segment {{ segment.id }}">Segment {{ segment.id }}</div>
@@ -1081,7 +1081,7 @@
                         <li class="library-book__toc-item" data-chapter="{{ chapter.n }}">
                             <a href="#chapter-{{ chapter.n }}" class="library-book__toc-link" onclick="scrollToChapter({{ chapter.n }})">
                                 <span class="library-book__toc-chapter-number">{{ chapter.n }}</span>
-                                <span class="library-book__toc-chapter-title">{% if show_chap_title %}{{ chap_title }}{% else %}{{ chap_label }}{% endif %}</span>
+                                <span class="library-book__toc-chapter-title">{% if show_chap_title %}{{ chap_title | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% else %}{{ chap_label }}{% endif %}</span>
                             </a>
                         </li>
                         {% endfor %}

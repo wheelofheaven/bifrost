@@ -24,14 +24,14 @@
 {%- endif -%}
 {%- endfor -%}
 {%- if found > 0 -%}
-<sup class="wiki-cite" id="citeref-{{ anchor }}"><a href="#ref-{{ anchor }}" class="wiki-cite__link" title="{{ ref_title }}">[{{ found }}]</a></sup>
+<sup class="wiki-cite" id="citeref-{{ anchor }}"><a href="#ref-{{ anchor }}" class="wiki-cite__link" title="{{ ref_title | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">[{{ found }}]</a></sup>
 {%- else -%}
 {%- set by_id = load_data(path="data/sources/by-id.json", required=false) -%}
 {%- if by_id and by_id.sources and ref_id in by_id.sources -%}
 {%- set site_lang = page.path | default(value="/") | regex_replace(pattern=`^/(de|es|fr|he|ja|ko|ru|zh-Hant|zh)/.*$`, rep="$1") -%}
-<sup class="wiki-cite" id="citeref-{{ ref_id }}"><a href="{% if not site_lang is starting_with("/") %}/{{ site_lang }}{% endif %}/sources/{{ ref_id }}/" class="wiki-cite__link" title="{{ ref_title }}">{{ ref_text | default(value="[↗]") }}</a></sup>
+<sup class="wiki-cite" id="citeref-{{ ref_id }}"><a href="{% if not site_lang is starting_with("/") %}/{{ site_lang }}{% endif %}/sources/{{ ref_id }}/" class="wiki-cite__link" title="{{ ref_title | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">{{ ref_text | default(value="[↗]") }}</a></sup>
 {%- else -%}
-<sup class="wiki-cite" id="citeref-{{ ref_id }}"><span class="wiki-cite__text" title="{{ ref_title }}">{{ ref_text | default(value="[?]") }}</span></sup>
+<sup class="wiki-cite" id="citeref-{{ ref_id }}"><span class="wiki-cite__text" title="{{ ref_title | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">{{ ref_text | default(value="[?]") }}</span></sup>
 {%- endif -%}
 {%- endif -%}
 {%- else -%}

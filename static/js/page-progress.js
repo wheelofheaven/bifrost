@@ -174,6 +174,9 @@
             percent: Math.round(percent),
             anchor,
             lang: target.lang,
+            // The languages this page exists in: links from the others go to
+            // the English one.
+            langs: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(link => link.hreflang),
             updatedAt: new Date().toISOString()
         };
         write(prune(store));

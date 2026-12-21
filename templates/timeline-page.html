@@ -114,12 +114,12 @@
                                 {% else %}
                                 <span class="wiki__reference-title">{{ ref.title }}</span>
                                 {% endif %}
-                                {% if ref.locator %}<span class="wiki__reference-publication">{{ ref.locator }}</span>{% endif %}
+                                {% if ref.locator %}<span class="wiki__reference-publication">{{ ref.locator | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
                                 {% if ref.author %}<span class="wiki__reference-author">{{ trans(key="referenceBy", lang=detected_lang) }} {{ ref.author }}</span>{% endif %}
-                                {% if ref.publication %}<span class="wiki__reference-publication">{{ ref.publication }}</span>{% endif %}
+                                {% if ref.publication %}<span class="wiki__reference-publication">{{ ref.publication | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
                                 {% if ref.date %}<span class="wiki__reference-date">({{ ref.date }})</span>{% endif %}
-                                {% if ref.note %}<p class="wiki__reference-description">{{ ref.note }}</p>{% endif %}
-                                {% if ref.description %}<p class="wiki__reference-description">{{ ref.description }}</p>{% endif %}
+                                {% if ref.note %}<p class="wiki__reference-description">{{ ref.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
+                                {% if ref.description %}<p class="wiki__reference-description">{{ ref.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
                             </li>
                             {% endfor %}
                         </ol>
@@ -225,7 +225,7 @@
                             {% endif %}
                             <h3 class="related-content__card-title">{{ rel_title }}</h3>
                             {% if rel_desc %}
-                            <p class="related-content__card-desc">{{ rel_desc }}</p>
+                            <p class="related-content__card-desc">{{ rel_desc | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                             {% endif %}
                             <span class="related-content__card-link">
                                 {{ trans(key="readMore", lang=detected_lang) }}
@@ -292,7 +292,7 @@
                             {% endif %}
                             <h3 class="related-content__card-title">{{ rel_title }}</h3>
                             {% if rel_desc %}
-                            <p class="related-content__card-desc">{{ rel_desc }}</p>
+                            <p class="related-content__card-desc">{{ rel_desc | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                             {% endif %}
                             <span class="related-content__card-link">
                                 {{ trans(key="readMore", lang=detected_lang) }}

@@ -5,7 +5,7 @@
   "@type": "Book",
   "@id": "{{ current_url | safe }}",
   "name": {{ page.title | json_encode | safe }},
-  "description": {{ page.description | default(value='') | json_encode | safe }},
+  "description": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
   {% if page.extra.same_as %}
   "sameAs": {{ page.extra.same_as | json_encode | safe }},

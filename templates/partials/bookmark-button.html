@@ -4,7 +4,7 @@
     data-bookmark
     data-url="{{ current_url | safe }}"
     data-title="{{ page.title | default(value='') | escape }}"
-    data-description="{{ page.description | default(value='') | escape }}"
+    data-description="{{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | escape }}"
     data-section="{{ section.title | default(value='') | escape }}"
     aria-pressed="false"
     aria-label="{{ trans(key='bookmarkThis', lang=detected_lang) }}"

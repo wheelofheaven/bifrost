@@ -6,8 +6,8 @@
   "@type": "ScholarlyArticle",
   "@id": "{{ current_url | safe }}",
   "headline": {{ page.title | json_encode | safe }},
-  "description": {{ page.description | default(value='') | json_encode | safe }},
-  "abstract": {{ page.description | default(value='') | json_encode | safe }},
+  "description": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "abstract": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
   {% if page.extra.header_image %}
   "image": {
@@ -51,11 +51,11 @@
     {% for ref in page.extra.references %}
     {
       "@type": "CreativeWork",
-      "name": {{ ref.title | default(value=ref.id) | default(value='') | json_encode | safe }}
+      "name": {{ ref.title | default(value=ref.id) | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }}
       {% if ref.author %},
       "author": {
         "@type": "Person",
-        "name": {{ ref.author | json_encode | safe }}
+        "name": {{ ref.author | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }}
       }
       {% endif %}
       {% if ref.publication %},

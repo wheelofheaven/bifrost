@@ -153,7 +153,7 @@
                                 data-earth-node-x="{{ node.x }}"
                                 data-earth-node-y="{{ node.y }}"
                                 data-map-title="{{ node_label }}"
-                                data-map-summary="{{ node.summary }}"
+                                data-map-summary="{{ node.summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
                                 transform="translate({{ node.x }} {{ node.y }})"
                             >
                                 <title>{{ node_label | replace(from="\n", to=" ") }}</title>
@@ -249,7 +249,7 @@
                             href="{{ get_url(path=age.href, lang=detected_lang, trailing_slash=true) }}"
                             data-map-age="{{ age.id }}"
                             data-map-title="{{ map_copy.ages[age.id] }}"
-                            data-map-summary="{{ age.summary }}"
+                            data-map-summary="{{ age.summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
                             data-map-point-x="{{ age.x }}"
                             data-map-point-y="{{ age.y }}"
                         >
@@ -262,7 +262,7 @@
                             href="{{ get_url(path=age.href, lang=detected_lang, trailing_slash=true) }}"
                             data-map-age="{{ age.id }}"
                             data-map-title="{{ map_copy.ages[age.id] }}"
-                            data-map-summary="{{ age.summary }}"
+                            data-map-summary="{{ age.summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
                         >
                             <text class="map-age-label__name">
                                 <textPath href="#map-age-arc-{{ age.id }}" startOffset="50%" text-anchor="middle">{{ map_copy.ages[age.id] }}</textPath>
@@ -358,7 +358,7 @@
                             data-node-age="{{ node.age }}"
                             data-node-type="{{ node.type }}"
                             data-map-title="{{ node_title }}"
-                            data-map-summary="{{ node_summary }}"
+                            data-map-summary="{{ node_summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
                             transform="translate({{ node.x }} {{ node.y }})"
                         >
                             <title>{{ node_title | replace(from="\n", to=" ") }}</title>

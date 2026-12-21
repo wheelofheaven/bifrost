@@ -6,7 +6,7 @@
   "@type": "NewsArticle",
   "@id": "{{ current_url | safe }}",
   "headline": {{ page.title | json_encode | safe }},
-  "description": {{ page.description | default(value='') | json_encode | safe }},
+  "description": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
   "articleSection": "Newsroom",
   {% if page.extra.event_type %}
@@ -49,7 +49,7 @@
     {% for src in page.extra.sources %}
     {
       "@type": "CreativeWork",
-      "name": {{ src.title | json_encode | safe }}
+      "name": {{ src.title | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }}
       {% if src.outlet %},
       "publisher": {{ src.outlet | json_encode | safe }}
       {% endif %}

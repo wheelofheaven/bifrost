@@ -62,11 +62,11 @@
             </div>
             <h1 class="source-page__title" id="page-title">{{ source_title }}</h1>
             {% if source and source.authored_by and source.authored_by | length > 0 %}
-            <p class="source-page__summary">{{ source.authored_by | join(sep=", ") }}{% if source.publish_date %} · {{ source.publish_date }}{% endif %}</p>
+            <p class="source-page__summary">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% if source.publish_date %} · {{ source.publish_date }}{% endif %}</p>
             {% elif source and source.publish_date %}
             <p class="source-page__summary">{{ source.publish_date }}</p>
             {% elif source_description %}
-            <p class="source-page__summary">{{ source_description }}</p>
+            <p class="source-page__summary">{{ source_description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
             {% endif %}
         </header>
 
@@ -117,7 +117,7 @@
                         {% if source.authored_by and source.authored_by | length > 0 %}
                         <div class="source-page__fact">
                             <dt class="source-page__fact-label">{{ trans(key="resourcesAuthoredBy", lang=detected_lang) }}</dt>
-                            <dd class="source-page__fact-value">{{ source.authored_by | join(sep=", ") }}</dd>
+                            <dd class="source-page__fact-value">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</dd>
                         </div>
                         {% endif %}
                         {% if source.publish_date %}

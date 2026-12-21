@@ -486,7 +486,9 @@ const LibraryReader = (function() {
                     // Continue panel) can label and localize the entry
                     // without loading the book page first.
                     bookTitle: title,
-                    lang: document.documentElement.lang || 'en'
+                    lang: document.documentElement.lang || 'en',
+                    // The languages this book has a page in.
+                    langs: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(link => link.hreflang)
                 });
                 // Keep history's lastRefId in step with where the reader
                 // actually is; it was previously frozen at the load-time
