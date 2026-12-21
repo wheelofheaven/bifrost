@@ -389,7 +389,19 @@
     const labelPause = player.dataset.labelPause || 'Pause';
     const labelThisPage = player.dataset.labelThisPage || 'This page';
 
+    // The buttons in the page say what a click will do now: play or pause.
+    triggers.forEach((t) => {
+        t.dataset.labelIdle = t.getAttribute('aria-label') || labelPlay;
+        t.insertAdjacentHTML('beforeend', '<svg class="listen-trigger__pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>');
+    });
+
     function updatePlayState(playing) {
+        triggers.forEach((t) => {
+            const label = playing ? labelPause : t.dataset.labelIdle;
+            t.classList.toggle('listen-trigger--playing', playing);
+            t.setAttribute('aria-label', label);
+            t.title = label;
+        });
         if (playing) {
             player.classList.add('audio-player--playing');
             player.classList.remove('audio-player--paused');
@@ -1877,6 +1889,7 @@
         if (currentEngine) currentEngine.stop();
         isPlaying = false;
         isPaused = false;
+        updatePlayState(false);
         clearHighlight();
         hidePlayer();
         hideLoading();
@@ -1888,8 +1901,8 @@
 
     triggers.forEach((t) => {
         t.addEventListener('click', () => {
-            if (!isPlaying && !isPaused) speak();
-            else showPlayer();
+            if (isPlaying || isPaused) showPlayer();
+            togglePlayPause();
         });
     });
     playPauseBtn.addEventListener('click', togglePlayPause);

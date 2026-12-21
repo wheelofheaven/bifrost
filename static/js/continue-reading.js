@@ -408,7 +408,11 @@
 
     function truncate(text, length) {
         const s = String(text || '');
-        return s.length <= length ? s : `${s.substring(0, length).trim()}…`;
+        if (s.length <= length) return s;
+        const cut = s.substring(0, length);
+        const space = cut.lastIndexOf(' ');
+        // End on a whole word; scripts without spaces are cut where they are.
+        return `${(space > length * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:–—-]+$/, '')}…`;
     }
 
     function chapterLabel(n) {

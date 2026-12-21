@@ -304,14 +304,13 @@ textarea {
 
 // Per-script body + display overrides. Citation (layer 3) is not
 // overridden per-language — the root `--font-family-citation` stack
-// (IBM Plex Serif → Noto Serif {JP, SC, TC, KR} → Frank Ruhl Libre →
-// GFS Didot → ...) handles every script via font-family fallback and
-// unicode-range, so a quoted Japanese passage automatically lands on
-// Noto Serif JP, a Hebrew citation on Frank Ruhl Libre, etc. See
+// (IBM Plex Serif → Frank Ruhl Libre → GFS Didot → the page language's
+// CJK serif → ...) handles every script via font-family fallback and
+// unicode-range, so a Hebrew citation automatically lands on Frank Ruhl
+// Libre, a Greek one on GFS Didot, etc. See
 // docs/typography.md.
 
-// Japanese — Zen Kaku Gothic New (humanist body, Firmament Sans analog) +
-// M PLUS 1p (geometric display, Space Grotesk analog).
+// Japanese.
 :lang(ja) {
     --font-family-body: #{typo.$font-family-ja-body};
     --font-family-lead: #{typo.$font-family-ja-display};
@@ -320,37 +319,39 @@ textarea {
     overflow-wrap: anywhere;
 }
 
-// Simplified Chinese — Noto Sans SC + Noto Serif SC.
+// Simplified Chinese — sans body, Song serif headings.
 :lang(zh),
 :lang(zh-Hans),
 :lang(zh-CN) {
     --font-family-body: #{typo.$font-family-zh-body};
     --font-family-lead: #{typo.$font-family-zh-display};
+    --font-family-cjk-sans: #{typo.$font-family-zh-system};
+    --font-family-cjk-serif: #{typo.$font-family-zh-serif};
     line-height: 1.8;
 }
 
-// Traditional Chinese — Noto Sans TC + Noto Serif TC.
+// Traditional Chinese — sans body, Song serif headings.
 :lang(zh-Hant),
 :lang(zh-TW) {
     --font-family-body: #{typo.$font-family-zh-hant-body};
     --font-family-lead: #{typo.$font-family-zh-hant-display};
+    --font-family-cjk-sans: #{typo.$font-family-zh-hant-system};
+    --font-family-cjk-serif: #{typo.$font-family-zh-hant-serif};
     line-height: 1.8;
 }
 
-// Russian/Cyrillic — Firmament Sans already covers Cyrillic body. For headings
-// we override `--font-family-lead` to use Google Fonts' "Space Grotesk"
-// (two-word family name with Cyrillic glyphs); the project's local
-// "SpaceGrotesk" (one-word) is Latin-only.
+// Russian — Firmament Sans carries the Cyrillic, in the body and in headings.
 :lang(ru) {
     --font-family-lead: #{typo.$font-family-ru-display};
     letter-spacing: 0.01em;
 }
 
-// Korean — Pretendard (body, Firmament Sans-like) + IBM Plex Sans KR (display,
-// geometric-modernist Hangul with good range of weights).
+// Korean.
 :lang(ko) {
     --font-family-body: #{typo.$font-family-ko-body};
     --font-family-lead: #{typo.$font-family-ko-display};
+    --font-family-cjk-sans: #{typo.$font-family-ko-system};
+    --font-family-cjk-serif: #{typo.$font-family-ko-serif};
     line-height: 1.8;
     word-break: keep-all; // Prevent breaking within words
 }
@@ -368,6 +369,7 @@ textarea {
 :lang(he) {
     --font-family-body: #{typo.$font-family-he-body};
     --font-family-lead: #{typo.$font-family-he-display};
+    --font-family-hebrew-label: "Miriam Libre", "Arial Hebrew";
     direction: rtl;
     unicode-bidi: isolate;
 }

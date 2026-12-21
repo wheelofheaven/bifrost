@@ -94,8 +94,9 @@ Why a serif here, and why this serif:
 - **Pairs cleanly with Space Grotesk** — both come from the
   geometric-modernist family of the early 21st century.
 
-Multiscript fallback: **Noto Serif** family for non-Latin scripts
-(Noto Serif SC / TC / JP / KR / Hebrew / Greek). This preserves the
+Multiscript fallback: a serif for every script (Frank Ruhl Libre for
+Hebrew, GFS Didot for Greek, the reader's Song or Mincho system serif for
+Chinese, Japanese and Korean). This preserves the
 "source material" signal across the entire corpus, which spans Hebrew
 scripture, Greek philosophy, Sanskrit, Akkadian transliterations, etc.
 
@@ -149,7 +150,7 @@ What to **avoid** in this layer:
 
 Multiscript fallback: the `$font-family-mono` stack drops into
 system CJK gothic faces (Hiragino, Yu Gothic, PingFang, Microsoft
-YaHei, Noto Sans JP/SC) for any monospaced metadata that contains
+YaHei), in the order of the page language, for any monospaced metadata that contains
 CJK glyphs — there's no widely-deployed "duospace" CJK face that
 preserves Quattro's tone, so we lean on the system gothic stack
 rather than force a visual mismatch.
@@ -162,11 +163,11 @@ preserve the layer-1/layer-2 distinction:
 
 | Script | Layer 1 (body) | Layer 2 (display) |
 |---|---|---|
-| Japanese | Firmament Sans → Noto Sans JP | M PLUS 1p |
-| Simplified Chinese | Firmament Sans → Noto Sans SC | Noto Serif SC |
-| Traditional Chinese | Firmament Sans → Noto Sans TC | Noto Serif TC |
-| Korean | Firmament Sans → Pretendard | IBM Plex Sans KR |
-| Russian (Cyrillic) | Firmament Sans (Cyrillic subset) | Space Grotesk (Google Fonts, Cyrillic + Latin) |
+| Japanese | Firmament Sans → Hiragino, Yu Gothic, Meiryo | the same system faces |
+| Simplified Chinese | Firmament Sans → PingFang SC, Microsoft YaHei | Songti SC, SimSun |
+| Traditional Chinese | Firmament Sans → PingFang TC, Microsoft JhengHei | Songti TC, PMingLiU |
+| Korean | Firmament Sans → Apple SD Gothic Neo, Malgun Gothic | the same system faces |
+| Russian (Cyrillic) | Firmament Sans (Cyrillic subset) | Space Grotesk (Latin) → Firmament Sans (Cyrillic) |
 | Hebrew | — | Frank Ruhl Libre |
 | Greek | — | GFS Didot |
 
@@ -262,8 +263,8 @@ CSS variables in component SCSS so per-lang switches propagate.
 - ✅ Layer 2 (Space Grotesk display) — in place.
 - ✅ Layer 3 (IBM Plex Serif citation) — in place as of the typography
   system rollout. Self-hosted Latin + Latin Extended, regular / bold /
-  italic. CJK / Hebrew / Greek citations fall through to Noto Serif {JP,
-  SC, TC, KR} / Frank Ruhl Libre / GFS Didot via the stack and
+  italic. CJK / Hebrew / Greek citations fall through to the system
+  serif / Frank Ruhl Libre / GFS Didot via the stack and
   `unicode-range`. Consumers (`var(--font-family-citation)`) live in
   `_wiki-shortcodes.scss`, `_wiki-quotes.scss`, and `_wiki.scss` today;
   more surfaces will follow (see "Where layer 3 should land" below).
@@ -273,7 +274,7 @@ CSS variables in component SCSS so per-lang switches propagate.
 
 ## Layer 3 surfaces — current state
 
-Wired up and rendering Plex Serif (Latin) / Noto Serif fallback (non-Latin):
+Wired up and rendering Plex Serif (Latin) / the script's own serif (non-Latin):
 
 | Surface | Selector | Files affected |
 |---|---|---|

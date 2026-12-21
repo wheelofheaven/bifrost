@@ -322,7 +322,8 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
 
         &-label {
-            flex: 1;
+            // Gives way last: a long edition name beside it is cut, not the label.
+            flex: 1 0 auto;
             min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -335,6 +336,11 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-weight: 600;
             color: var(--color-text-muted);
             letter-spacing: 0.02em;
+            flex-shrink: 20;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
     }
 

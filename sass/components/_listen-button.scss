@@ -35,6 +35,12 @@
         transform: scale(0.98);
     }
 
+    // While the page is being read aloud the button pauses it.
+    &:not(&--playing) &__pause,
+    &--playing > svg:not(.listen-trigger__pause) {
+        display: none;
+    }
+
     // Re-assert the UA `[hidden]` default. The featured title button ships
     // with the `hidden` attribute and is unhidden by listen-button.js only
     // once a prerecorded audio play is confirmed for this book + language.

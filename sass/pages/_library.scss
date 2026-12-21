@@ -1675,6 +1675,12 @@
             opacity 0.2s ease;
     }
 
+    // With its note open the verse keeps the marker in view: the toolbar
+    // would lie on top of it. The note has its own close button.
+    &__paragraph--commentary-open .library-book__para-actions {
+        display: none;
+    }
+
     // Selected state: glass pill fades in, buttons fan out from the
     // rightmost (note) → middle (bookmark) → leftmost (share).
     &__paragraph--selected .library-book__para-actions {
@@ -4599,6 +4605,8 @@
 
         summary {
             display: inline-flex;
+            align-items: center;
+            min-height: 1.75rem;
             color: var(--color-accent-primary);
             font-family: typo.$font-family-tech;
             font-size: 0.75rem;

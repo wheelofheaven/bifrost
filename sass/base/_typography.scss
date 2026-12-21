@@ -19,92 +19,43 @@
 // supplies them: Noto Sans JP's Cyrillic is full-width, so "Русский"
 // rendered wide and wrapped in the switcher (reported 2026-10-25).
 //
-// Japanese: Noto Sans JP for body, M PLUS 1p (geometric, Space Grotesk-like)
-//           for display. Noto Sans JP replaced Zen Kaku Gothic New on
-//           2026-10-25: in the Firmament companion proof its stem measured
-//           1.01× the contract (81 ‰ vs 80 ‰) where Zen Kaku ran 0.84×,
-//           visibly lighter than Firmament beside it; it also matches the
-//           Noto Sans SC/TC/KR siblings in weight and rhythm.
-$font-family-ja-body:
-    "Firmament Sans",
-    "Noto Sans JP",
-    "Hiragino Kaku Gothic ProN",
-    "Hiragino Sans",
-    "Yu Gothic UI",
-    "Yu Gothic",
-    "Meiryo",
-    "Noto Sans JP",
-    sans-serif;
-$font-family-ja-display:
-    "M PLUS 1p",
-    "Noto Sans JP",
-    "Hiragino Kaku Gothic ProN",
-    "Yu Gothic UI",
-    "Noto Sans JP",
-    sans-serif;
+// The regional faces are the reader's system fonts: the site ships no CJK
+// text fonts, and its Content-Security-Policy blocks font services. The
+// "Noto Sans JP/SC/TC/KR" faces we do ship hold three or four glyphs each,
+// for the language menu. They come last: listed first, they put a Noto 中 or
+// 文 into a sentence set in PingFang.
+$font-family-ja-system:
+    "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic",
+    "Meiryo", "Noto Sans CJK JP", "Noto Sans JP";
+$font-family-zh-system:
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Noto Sans SC";
+$font-family-zh-hant-system:
+    "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC";
+$font-family-ko-system:
+    "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", "Noto Sans CJK KR",
+    "Noto Sans KR";
 
-// Simplified Chinese: Noto Sans SC (body) + Noto Serif SC (display,
-// serif contrast for headings).
-$font-family-zh-body:
-    "Firmament Sans",
-    "Noto Sans SC",
-    "PingFang SC",
-    "Hiragino Sans GB",
-    "Microsoft YaHei",
-    sans-serif;
-$font-family-zh-display:
-    "Noto Serif SC",
-    "Songti SC",
-    "SimSun",
-    "Source Han Serif SC",
-    serif;
+$font-family-ja-body: "Firmament Sans", $font-family-ja-system, sans-serif;
+$font-family-ja-display: $font-family-ja-system, sans-serif;
+$font-family-zh-body: "Firmament Sans", $font-family-zh-system, sans-serif;
+$font-family-zh-hant-body: "Firmament Sans", $font-family-zh-hant-system, sans-serif;
+$font-family-ko-body: "Firmament Sans", $font-family-ko-system, sans-serif;
+$font-family-ko-display: $font-family-ko-system, sans-serif;
 
-// Traditional Chinese: Noto Sans TC + Noto Serif TC.
-$font-family-zh-hant-body:
-    "Firmament Sans",
-    "Noto Sans TC",
-    "PingFang TC",
-    "Microsoft JhengHei",
-    sans-serif;
-$font-family-zh-hant-display:
-    "Noto Serif TC",
-    "Songti TC",
-    "PMingLiU",
-    "Source Han Serif TC",
-    serif;
+// Chinese headings: a Song serif against the sans body.
+$font-family-zh-serif:
+    "Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC";
+$font-family-zh-hant-serif:
+    "Songti TC", "PMingLiU", "Noto Serif CJK TC", "Source Han Serif TC";
+$font-family-ko-serif:
+    "AppleMyungjo", "Batang", "Nanum Myeongjo", "Noto Serif CJK KR";
+$font-family-zh-display: $font-family-zh-serif, serif;
+$font-family-zh-hant-display: $font-family-zh-hant-serif, serif;
 
-// Korean: Pretendard (body, Firmament Sans-like) + IBM Plex Sans KR (display,
-// geometric-modernist Hangul with good range of weights).
-$font-family-ko-body:
-    "Firmament Sans",
-    "Pretendard",
-    "Pretendard Variable",
-    "Apple SD Gothic Neo",
-    "Malgun Gothic",
-    "Nanum Gothic",
-    "Noto Sans KR",
-    sans-serif;
-$font-family-ko-display:
-    "IBM Plex Sans KR",
-    "Pretendard",
-    "Apple SD Gothic Neo",
-    "Malgun Gothic",
-    "Noto Sans KR",
-    sans-serif;
-
-// Russian / Cyrillic — Firmament Sans already covers Cyrillic body (the local
-// `FirmamentSans-*.woff2` files include upstream Cyrillic coverage).
-// For headings we need the Cyrillic-supporting Space Grotesk, which is
-// the Google Fonts version (registered as the two-word family name
-// "Space Grotesk", distinct from the project's local "SpaceGrotesk"
-// one-word @font-face that only ships the Latin subset).
-$font-family-ru-display:
-    "Space Grotesk",   // Google Fonts (Cyrillic + Latin)
-    "SpaceGrotesk",    // local Latin-only — covers any incidental Latin
-    "Inter",
-    "Segoe UI",
-    "Roboto",
-    sans-serif;
+// Russian: Space Grotesk has no Cyrillic in any version, so headings take
+// their Cyrillic from Firmament Sans and keep Space Grotesk for Latin.
+$font-family-ru-display: "SpaceGrotesk", "Firmament Sans", "Segoe UI", sans-serif;
 
 // Backwards-compat aliases (other files still reference these names).
 $font-family-cjk-ja: $font-family-ja-body;
@@ -226,17 +177,26 @@ $font-family-cuneiform:
 // `.greek` class on every span. Latin text continues to come from the
 // primary font (Firmament Sans / SpaceGrotesk) because it appears first in the
 // stack and has the matching glyphs.
+//
+// The CJK part follows the page language (`:lang()` in _base.scss sets the
+// two properties). Han characters are shared between the languages, so with
+// one fixed order Chinese labels mixed a Japanese and a Chinese face within
+// a word (目录). The fallback is for quotations in every other language.
+$_cjk-sans: var(
+    --font-family-cjk-sans,
+    "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic",
+    "PingFang SC", "Microsoft YaHei"
+);
+$_cjk-serif: var(
+    --font-family-cjk-serif,
+    "Hiragino Mincho ProN", "Yu Mincho", "Songti SC", "SimSun"
+);
 $font-family-sans:
     "Firmament Sans",
     "GFS Didot",
     "Noto Sans IPA",
     "Cairo",
-    // CJK fallbacks (order: Japanese, Simplified Chinese)
-    "Hiragino Kaku Gothic ProN",
-    "Hiragino Sans",
-    "Yu Gothic UI",
-    "PingFang SC",
-    "Microsoft YaHei",
+    $_cjk-sans,
     // Hebrew fallback
     "Arial Hebrew",
     // System defaults
@@ -257,12 +217,7 @@ $font-family-serif:
     "GFS Didot",
     "Noto Sans IPA",
     "Cairo",
-    // CJK serif/display fallbacks
-    "Hiragino Mincho ProN",
-    "Yu Mincho",
-    "Noto Serif JP",
-    "PingFang SC",
-    "Noto Serif SC",
+    $_cjk-serif,
     // Hebrew
     "Arial Hebrew",
     "Noto Serif Hebrew",
@@ -271,15 +226,9 @@ $font-family-serif:
 
 $font-family-mono:
     "iAWriterQuattroS",
-    // CJK monospace fallbacks (use gothic/sans for code - more readable)
-    "Hiragino Kaku Gothic ProN",
-    "Yu Gothic",
-    "Noto Sans JP",
-    "PingFang SC",
-    "Microsoft YaHei",
-    "Noto Sans SC",
-    // Hebrew
-    "Arial Hebrew",
+    // CJK labels use the sans: more readable at small sizes
+    $_cjk-sans,
+    var(--font-family-hebrew-label, "Arial Hebrew"),
     // Standard monospace
     sfmono-regular, menlo, monaco, consolas, "Liberation Mono",
     "Courier New", monospace;
@@ -302,13 +251,7 @@ $font-family-citation:
     "Noto Serif Ethiopic",
     "Noto Serif Devanagari",
     // CJK serif for scriptural / classical passages
-    "Noto Serif JP",
-    "Hiragino Mincho ProN",
-    "Yu Mincho",
-    "Noto Serif SC",
-    "Songti SC",
-    "Noto Serif TC",
-    "Noto Serif KR",
+    $_cjk-serif,
     // Hebrew + Greek already covered above via Frank Ruhl Libre / GFS
     // Didot at unicode-range level. Arial Hebrew is a final safety net.
     "Arial Hebrew",

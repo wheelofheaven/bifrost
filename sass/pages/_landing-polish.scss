@@ -23,6 +23,14 @@
         font-weight: 500;
         letter-spacing: -0.025em;
         line-height: 1.08;
+
+        // "fortgeschrittene" is wider than a phone and ran off the screen.
+        @media (max-width: 480px) {
+            hyphens: auto;
+            -webkit-hyphens: auto;
+            hyphenate-limit-chars: 14 6 5;
+            overflow-wrap: break-word;
+        }
     }
 
     // ---- Hero calls to action ------------------------------------------------

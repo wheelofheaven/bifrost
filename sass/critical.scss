@@ -27,6 +27,12 @@
 
 // Landing page hero (above-fold on homepage)
 @use "pages/home";
+// The hero's line height, its two buttons and the burger's count: without
+// them the opening screen moved when main.css arrived.
+@use "pages/landing-polish";
+@use "components/nav-badge";
+// The notice above the menu on translated pages: it moves the page down.
+@use "components/notification-stack";
 
 // §7 reading-paths grid. Lives in pages/_read.scss in main.css, but the
 // landing page also renders `.read__paths` and the FOUC gate below
@@ -110,7 +116,6 @@
 // declares for these elements — no need to explicitly re-show them in
 // main.css.
 html:not(.css-loaded) {
-    .notification-stack,
     .footer,
     .snackbar-container,
     .navbar-dropdown,
@@ -141,5 +146,11 @@ html:not(.css-loaded) {
     .continue-module {
         opacity: 0;
         visibility: hidden;
+    }
+
+    // The empty chip took a row of the hero until main.css hid it, and the
+    // headline jumped by half of it.
+    .continue-chip {
+        display: none;
     }
 }

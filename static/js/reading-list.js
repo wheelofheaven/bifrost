@@ -413,6 +413,7 @@
         const importBtn = panel.querySelector('[data-import-reading-list]');
         const tablist = panel.querySelector('.reading-list-panel__tabs');
 
+        panel.addEventListener('keydown', keepFocusInside);
         backdrop?.addEventListener('click', closePanel);
         closeBtn?.addEventListener('click', closePanel);
         clearBtn?.addEventListener('click', clearAll);
@@ -530,9 +531,13 @@
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                const url = btn.dataset.removeUrl;
-                removeItem(url);
-                showSnackbar(getTranslation('removedFromList', 'Removed from reading list'));
+                const before = readingList.slice();
+                const index = Array.from(listEl.querySelectorAll('[data-remove-url]')).indexOf(btn);
+                removeItem(btn.dataset.removeUrl);
+                // The list was redrawn: stay in the panel, at the same place.
+                const rest = listEl.querySelectorAll('[data-remove-url]');
+                (rest[Math.min(index, rest.length - 1)] || panel.querySelector('[role="tab"][aria-selected="true"]'))?.focus();
+                offerUndo(getTranslation('removedFromList', 'Removed from reading list'), before);
             });
         });
     }
@@ -546,8 +551,11 @@
      * Anything that isn't a tab name (including an Event, if this is ever
      * wired straight to a listener) falls through to pickBestTab().
      */
+    let opener = null;
+
     function openPanel(tab) {
         if (!panel) return;
+        opener = document.activeElement;
         panel.classList.add('reading-list-panel--open');
         panel.setAttribute('aria-hidden', 'false');
         // Lock the root element, not <body>. The document scrolls on
@@ -610,6 +618,31 @@
         panel.classList.remove('reading-list-panel--open');
         panel.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('reading-list-open');
+
+        // Back to the control that opened the panel. On a phone that control
+        // sits in the menu, which may have closed: then to the menu button.
+        const focused = document.activeElement;
+        if (focused && focused !== document.body && !panel.contains(focused)) return;
+        const target = [opener, document.getElementById('mobileNavToggle')]
+            .find(el => el && el !== document.body && el.isConnected && el.offsetWidth && getComputedStyle(el).visibility !== 'hidden');
+        target?.focus({ preventScroll: true });
+        opener = null;
+    }
+
+    // Tab goes round inside the open panel instead of into the page behind it.
+    function keepFocusInside(e) {
+        if (e.key !== 'Tab') return;
+        const items = Array.from(panel.querySelectorAll('a[href], button:not([disabled]), input, [tabindex]'))
+            .filter(el => el.tabIndex >= 0 && el.offsetWidth);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
     }
 
     // Toggle panel
@@ -713,15 +746,30 @@
     }
 
     // Clear all items
+    // Put the list back as it was, in its old order.
+    function offerUndo(message, before) {
+        showSnackbar(message, 'unsaved', {
+            label: (window.snackbarTranslations || {}).undo || 'Undo',
+            onClick: () => {
+                readingList = before;
+                saveReadingList();
+                updatePanel();
+                updateAllBookmarkButtons();
+            }
+        });
+    }
+
     function clearAll() {
         if (readingList.length === 0) return;
 
         if (confirm(getTranslation('confirmClear', 'Clear all items from your reading list?'))) {
+            const before = readingList.slice();
             readingList = [];
             saveReadingList();
             updatePanel();
             updateAllBookmarkButtons();
-            showSnackbar(getTranslation('listCleared', 'Reading list cleared'));
+            panel.querySelector('[role="tab"][aria-selected="true"]')?.focus();
+            offerUndo(getTranslation('listCleared', 'Reading list cleared'), before);
         }
     }
 
@@ -776,7 +824,10 @@
     // Truncate text
     function truncate(text, length) {
         if (text.length <= length) return text;
-        return text.substring(0, length).trim() + '…';
+        const cut = text.substring(0, length);
+        const space = cut.lastIndexOf(' ');
+        // End on a whole word; scripts without spaces are cut where they are.
+        return `${(space > length * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:–—-]+$/, '')}…`;
     }
 
     // "3 days ago", in the reader's language, from the epoch ms stored on a
