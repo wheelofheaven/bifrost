@@ -24,7 +24,7 @@
        string `newVersionAvailable` exists in all 9 langs; "Reload"
        and the dismiss aria-label fall back to English for now (key
        additions tracked separately). #}
-    <article class="notification-card notification-card--update"
+    <div class="notification-card notification-card--update"
              data-card-id="update"
              role="alert"
              aria-live="polite"
@@ -57,13 +57,13 @@
                 </button>
             </div>
         </div>
-    </article>
+    </div>
 
     {# INSTALL card — created hidden; revealed by JS on
        `beforeinstallprompt`. Uses the same i18n keys (installAppTitle,
        installAppDescription, installApp, installAppDismiss) the prior
        standalone install banner used. #}
-    <article class="notification-card notification-card--install"
+    <div class="notification-card notification-card--install"
              data-card-id="install"
              role="region"
              aria-label="{{ trans(key='installAppTitle', lang=detected_lang) }}"
@@ -99,14 +99,14 @@
                 </button>
             </div>
         </div>
-    </article>
+    </div>
 
     {# TRANSLATION card — rendered visible (no `hidden`) on non-English
        pages, hidden entirely (the whole element absent) on English
        pages so the back-of-stack slot is empty. The JS controller
        sees this on first paint and slots it into the back position. #}
     {% if detected_lang and detected_lang != "en" %}
-    <article class="notification-card notification-card--translation"
+    <div class="notification-card notification-card--translation"
              data-card-id="translation"
              role="status"
              aria-live="polite">
@@ -130,7 +130,7 @@
                 </button>
             </div>
         </div>
-    </article>
+    </div>
     {% endif %}
 </div>
 {% if detected_lang and detected_lang != "en" %}

@@ -30,6 +30,16 @@
     const said = new WeakMap();
     const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+    // A source cited twice gives two markers one id (cite.html cannot know
+    // which use comes first). The first keeps it, as the target of the plain
+    // link back; the others get -2, -3, ...
+    const uses = new Map();
+    document.querySelectorAll('[id^="citeref-"], [id^="fnref-"]').forEach((el) => {
+        const n = (uses.get(el.id) || 0) + 1;
+        uses.set(el.id, n);
+        if (n > 1) el.id = `${el.id}-${n}`;
+    });
+
     function build() {
         note = document.createElement('div');
         note.className = 'claim-note claim-note--peek';

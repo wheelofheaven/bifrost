@@ -180,13 +180,20 @@
         return pages.get(url);
     }
 
+    // The toggle is only the chevron (<summary>); the record is shown below
+    // the row's own lines, as a part of the row, and hidden when it closes.
     async function fill(details) {
-        if (details.querySelector('.source-card__body')) return;
+        const row = details.closest('.source-card');
+        const shown = row.querySelector('.source-card__body');
+        if (shown) { shown.hidden = !details.open; return; }
+        if (!details.open) return;
+        const link = row.querySelector('.source-card__title-link');
         const body = document.createElement('div');
         body.className = 'source-card__body';
+        body.id = `record-${link.pathname.split('/').filter(Boolean).pop()}`;
+        details.querySelector('summary').setAttribute('aria-controls', body.id);
         body.setAttribute('aria-busy', 'true');
-        details.append(body);
-        const link = details.querySelector('.source-card__title-link');
+        row.append(body);
         try {
             const doc = new DOMParser().parseFromString(await load(link.href), 'text/html');
             doc.querySelectorAll('.source-page__content, .source-page__cited, .source-page__visit').forEach((part) => {
@@ -195,16 +202,24 @@
             });
         } catch (e) { /* the link below is still there */ }
         body.removeAttribute('aria-busy');
+        body.hidden = !details.open;
         const more = link.cloneNode(true);
         more.className = 'source-card__open';
         more.textContent = `${root.dataset.openLabel} →`;
         body.append(more);
     }
 
-    list.addEventListener('toggle', (e) => { if (e.target.open) fill(e.target); }, true);
+    list.addEventListener('toggle', (e) => { if (e.target.matches?.('.source-card__details')) fill(e.target); }, true);
+    // The whole row opens and closes, except its links and the record itself.
+    list.addEventListener('click', (e) => {
+        const row = e.target.closest('.source-card');
+        if (!row || e.target.closest('a, summary, .source-card__body') || getSelection().toString()) return;
+        const details = row.querySelector('.source-card__details');
+        details.open = !details.open;
+    });
     // Start loading when a hand reaches for the row.
     list.addEventListener('pointerdown', (e) => {
-        const row = e.target.closest('.source-card__summary');
-        if (row && !e.target.closest('a')) load(row.querySelector('a').href).catch(() => {});
+        const row = e.target.closest('.source-card');
+        if (row && !e.target.closest('a, .source-card__body')) load(row.querySelector('.source-card__title-link').href).catch(() => {});
     }, { passive: true });
 })();

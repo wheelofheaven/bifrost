@@ -59,6 +59,8 @@ const bundles = {
     'claim-notes.js',
     // Footnotes and citations shown beside their markers.
     'note-peek.js',
+    // Wide tables and code blocks that scroll get a place in the tab order.
+    'scroll-regions.js',
     'toc-compact.js',
     // Long article and dispatch summaries open folded.
     'summary-fold.js',

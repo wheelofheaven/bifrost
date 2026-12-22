@@ -101,6 +101,15 @@
         }
     }
 
+    // The wordmark: a paragraph, not a heading (the column titles are the
+    // footer's headings, h2), in the size it had as an h3.
+    &__brand {
+        margin: 0 0 0.5em;
+        font-size: 1.17em;
+        font-weight: typo.$font-weight-lg;
+        line-height: 1.2;
+    }
+
     // Modifier: wide branding column
     &__col--brand {
         max-width: 400px;
@@ -465,13 +474,19 @@
 // more than four screens tall.
 .footer--folds {
     .footer__col-title {
+        margin: 0;
+        border-bottom: 1px solid var(--color-hairline-subtle);
+    }
+
+    .footer__fold {
+        all: unset;
+        box-sizing: border-box;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        width: 100%;
         min-height: 44px;
-        margin: 0;
         padding: 0.25rem 0;
-        border-bottom: 1px solid var(--color-hairline-subtle);
         cursor: pointer;
 
         &::after {
@@ -504,7 +519,7 @@
         padding-block: 0.75rem 0.25rem;
     }
 
-    .footer__col-title[aria-expanded="true"] + ul {
+    .footer__col-title--open + ul {
         display: block;
     }
 }

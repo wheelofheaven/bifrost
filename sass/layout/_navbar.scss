@@ -372,7 +372,10 @@ html:has(body.mobile-nav-open) {
             color: var(--color-accent-primary);
         }
 
-        &--active {
+        // --current: the section of this page (navbar.html); --active: the
+        // menu is open (navbar.js). Only an open menu turns its arrow.
+        &--active,
+        &--current {
             color: var(--color-accent-primary);
             background-color: var(--color-hover);
         }
@@ -1341,7 +1344,7 @@ html:has(body.mobile-nav-open) {
             // alone would not show.
             // (The long ancestor chain is deliberate: it has to outrank the
             // per-item rules further down, which set the resting weight.)
-            .navbar__content .navbar__panes .navbar__pane .navbar__links :is(.navbar__menu-read--active, .navbar__link--active, .navbar__dropdown-trigger--active, .navbar__dropdown-inline-link--active) {
+            .navbar__content .navbar__panes .navbar__pane .navbar__links :is(.navbar__menu-read--active, .navbar__link--active, .navbar__dropdown-trigger--current, .navbar__dropdown-inline-link--active) {
                 position: relative;
                 font-weight: 700;
 
@@ -2072,7 +2075,7 @@ body.timeline-space-overlay {
 // Desktop bar: the current section wears the rainbow as an underline.
 @media (min-width: 769px) {
     .navbar__link--active,
-    .navbar__dropdown-trigger--active {
+    .navbar__dropdown-trigger--current {
         background-image: var(--accent-rainbow);
         background-repeat: no-repeat;
         background-size: calc(100% - 1.5rem) 2px;

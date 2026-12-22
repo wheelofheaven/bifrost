@@ -503,6 +503,22 @@
         }
     }
 
+    // "↩" after a reference the text cites: back to where it was cited.
+    &__source-backlink {
+        display: inline-block;
+        min-width: 1.5rem;
+        margin-inline-start: 0.25rem;
+        color: var(--color-text-muted);
+        text-align: center;
+        text-decoration: none;
+        user-select: none;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--color-text);
+        }
+    }
+
     &__footnote-backlink {
         display: inline-block;
         margin-right: 0.5rem;

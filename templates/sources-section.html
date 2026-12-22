@@ -86,14 +86,16 @@
         <ul class="sources__list" id="sources-list">
             {% for src in data.sources %}
             <li class="source-card" data-letter="{{ src.letter | default(value='') }}"{% if src.medium %} data-medium="{{ src.medium }}"{% endif %}{% if src.cite_count > 0 %} data-cited="{{ src.cite_count }}"{% endif %}>
+                {# The title links to the record; only the chevron is the toggle, so no
+                   link or heading sits inside a button. sources-index.js lets a click
+                   anywhere else on the row open it too, and shows the record below. #}
+                <h2 class="source-card__title"><a href="{{ get_url(path="sources/" ~ src.id, lang=detected_lang, trailing_slash=true) | escape_xml | safe }}" class="source-card__title-link">{{ src.name | default(value=src.title) }}</a></h2>
+                <span class="source-card__category">{% if src.cite_count > 0 %}<span class="source-card__cite-badge">{{ src.cite_count }}×</span> {% endif %}{% if src.medium %}{{ trans(key="sourcesMedium-" ~ src.medium, lang=detected_lang) }}{% endif %}</span>
                 <details class="source-card__details">
-                    <summary class="source-card__summary">
-                        <h2 class="source-card__title"><a href="{{ get_url(path="sources/" ~ src.id, lang=detected_lang, trailing_slash=true) | escape_xml | safe }}" class="source-card__title-link">{{ src.name | default(value=src.title) }}</a></h2>
-                        <span class="source-card__date">{{ src.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% if src.authored_by and src.publish_date %} · {% endif %}<span>{{ src.publish_date }}</span></span>
-                        <span class="source-card__category">{% if src.cite_count > 0 %}<span class="source-card__cite-badge">{{ src.cite_count }}×</span> {% endif %}{% if src.medium %}{{ trans(key="sourcesMedium-" ~ src.medium, lang=detected_lang) }}{% endif %}</span>
-                        {% if src.note %}<span class="source-card__note">{{ src.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
-                    </summary>
+                    <summary class="source-card__summary"><span class="visually-hidden">{{ trans(key="resourcesViewDetails", lang=detected_lang) }}: {{ src.name | default(value=src.title) }}</span></summary>
                 </details>
+                <span class="source-card__date">{{ src.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% if src.authored_by and src.publish_date %} · {% endif %}<span>{{ src.publish_date }}</span></span>
+                {% if src.note %}<span class="source-card__note">{{ src.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
             </li>
             {% endfor %}
         </ul>

@@ -3,7 +3,7 @@
     <div class="footer__grid">
 
       <div class="footer__col footer__col--brand">
-        <h3 class="footer__brand">{% include "partials/brand/wordmark.html" %}</h3>
+        <p class="footer__brand">{% include "partials/brand/wordmark.html" %}</p>
         <p class="footer__muted">{{ trans(key="elevatorPitch", lang=detected_lang) | safe }}</p>
         {#- Breadcrumb trail. Page types with a hand-built trail set `page_trail`
             (base.html `trail` block); every other page gets one built from its
@@ -44,7 +44,7 @@
       </div>
 
       <div class="footer__col">
-        <h4 class="footer__col-title">{{ trans(key="footerGetStarted", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerGetStarted", lang=detected_lang) }}</h2>
         <ul>
           <li><a href="{{ get_url(path='about', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerAbout", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='method', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="navbarMethod", lang=detected_lang) }}</a></li>
@@ -55,7 +55,7 @@
           <li><a href="{{ get_url(path='faq', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerFAQ", lang=detected_lang) }}</a></li>
         </ul>
 
-        <h4 class="footer__col-title">{{ trans(key="footerJumpRightIn", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerJumpRightIn", lang=detected_lang) }}</h2>
         <ul>
           <li><a href="{{ get_url(path='wiki/elohim', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerHypothesis", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='wiki/precession', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerPrecession", lang=detected_lang) }}</a></li>
@@ -64,7 +64,7 @@
       </div>
 
       <div class="footer__col">
-        <h4 class="footer__col-title">{{ trans(key="footerSections", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerSections", lang=detected_lang) }}</h2>
         <ul>
           <li><a href="{{ get_url(path='', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerHome", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='read', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="navbarRead", lang=detected_lang) }}</a></li>
@@ -79,7 +79,7 @@
           <li><a href="{{ get_url(path='gallery', lang='en', trailing_slash=true) }}">{{ trans(key="footerGallery", lang=detected_lang) }}</a></li>
         </ul>
 
-        <h4 class="footer__col-title">{{ trans(key="footerPress", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerPress", lang=detected_lang) }}</h2>
         <ul>
           <li><a href="{{ get_url(path='press', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerPressKit", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='press/wheel-of-heaven-brand.zip') }}" download>{{ trans(key="footerBrandAssets", lang=detected_lang) }}</a></li>
@@ -87,7 +87,7 @@
       </div>
 
       <div class="footer__col">
-        <h4 class="footer__col-title">{{ trans(key="footerCommunity", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerCommunity", lang=detected_lang) }}</h2>
         <ul>
           <li><a href="{{ get_url(path='forums', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="navbarForums", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='contributing', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerContributing", lang=detected_lang) }}</a></li>
@@ -96,7 +96,7 @@
           <li>{{ link_macros::smart_link(url="https://opencollective.com/wheelofheaven", text="Open Collective") }}</li>
         </ul>
 
-        <h4 class="footer__col-title">{{ trans(key="footerSocialMedia", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerSocialMedia", lang=detected_lang) }}</h2>
         <ul>
           <li>{{ link_macros::smart_link(url="https://github.com/wheelofheaven/", text="GitHub") }}</li>
           <li>{{ link_macros::smart_link(url="https://t.me/wheelofheaven", text="Telegram") }}</li>
@@ -108,7 +108,7 @@
       </div>
 
       <div class="footer__col">
-        <h4 class="footer__col-title">{{ trans(key="footerDevelopment", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerDevelopment", lang=detected_lang) }}</h2>
         <ul>
           <li>{{ link_macros::smart_link(url="https://github.com/wheelofheaven/www.wheelofheaven.world", text=trans(key="footerSourceCode", lang=detected_lang)) }}</li>
           <li>{{ link_macros::smart_link(url="https://github.com/wheelofheaven/www.wheelofheaven.world/issues", text=trans(key="footerReportIssue", lang=detected_lang)) }}</li>
@@ -118,7 +118,7 @@
           <li><a href="{{ get_url(path=footer_feed_path, lang=detected_lang) }}">{{ trans(key="footerRssFeed", lang=detected_lang) }}</a></li>
         </ul>
 
-        <h4 class="footer__col-title">{{ trans(key="footerPrivacyTerms", lang=detected_lang) }}</h4>
+        <h2 class="footer__col-title">{{ trans(key="footerPrivacyTerms", lang=detected_lang) }}</h2>
         <ul>
           <li><a href="{{ get_url(path='privacy-policy', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerPrivacyPolicy", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='cookie-policy', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerCookiePolicy", lang=detected_lang) }}</a></li>

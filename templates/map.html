@@ -27,7 +27,7 @@
                     class="map-canvas"
                     viewBox="0 0 1668 2388"
                     preserveAspectRatio="xMidYMid meet"
-                    role="img"
+                    role="group"
                     aria-labelledby="map-svg-title map-svg-desc"
                     xmlns="http://www.w3.org/2000/svg"
                 >
@@ -108,7 +108,7 @@
                         <circle class="map-venus__dot" cx="1008.6" cy="1339.3" r="7.6" />
                     </g>
 
-                    <g class="map-earth" aria-label="{{ map_copy.earthLabel }}">
+                    <g class="map-earth" role="img" aria-label="{{ map_copy.earthLabel }}">
                         <circle class="map-earth__atmosphere" cx="834" cy="2174.6" r="726" />
                         <g clip-path="url(#map-earth-clip)">
                             <image
@@ -140,7 +140,7 @@
 
                     <g class="map-earth-connectors" id="map-earth-connectors" aria-hidden="true"></g>
 
-                    <g class="map-earth-navigation" aria-label="{{ map_copy.earthThemesAria }}">
+                    <g class="map-earth-navigation" role="group" aria-label="{{ map_copy.earthThemesAria }}">
                         {% for cluster in earth_clusters %}
                         <g class="map-earth-cluster map-earth-cluster--{{ cluster.color }} map-earth-cluster--{{ cluster.id }}" data-earth-cluster="{{ cluster.id }}">
                             {% for node in cluster.nodes %}
@@ -207,7 +207,7 @@
                         {% set_global shelf_cur = shelf_cur + t_w %}
                     {% endfor %}
                     {% set_global shelf_widths = shelf_widths | concat(with=shelf_cur) %}
-                    <g class="map-shelves" aria-label="{{ map_copy.shelves.library }} · {{ map_copy.shelves.datasets }}">
+                    <g class="map-shelves" role="group" aria-label="{{ map_copy.shelves.library }} · {{ map_copy.shelves.datasets }}">
                         <a class="map-shelf__caption" href="{{ get_url(path='library/', lang=detected_lang, trailing_slash=true) }}" transform="translate(834 2206)">
                             <text text-anchor="middle">{{ map_copy.shelves.library }} · {{ shelf_total }} {{ map_copy.shelves.texts }}</text>
                         </a>
@@ -242,7 +242,7 @@
 
                     {% include "partials/map/constellations.html" %}
 
-                    <g class="map-ages" aria-label="{{ map_copy.agesAria }}">
+                    <g class="map-ages" role="group" aria-label="{{ map_copy.agesAria }}">
                         {% for age in map_ages %}
                         <a
                             class="map-age map-age--{{ age.color }}{% if age.id == 'age-of-aquarius' %} is-active{% endif %}"
@@ -335,7 +335,7 @@
                         {% endfor %}
                     </g>
 
-                    <g class="map-nodes" aria-label="{{ map_copy.nodesAria }}">
+                    <g class="map-nodes" role="group" aria-label="{{ map_copy.nodesAria }}">
                         {% for node in map_nodes %}
                         {% set node_title = "" %}
                         {% set node_summary = node.summary %}

@@ -196,6 +196,13 @@
                         {% if ref.date %}
                         <span class="article__source-date">({{ ref.date }})</span>
                         {% endif %}
+                        {#- The way back to the text, for a source the text cites
+                            (cite.html gives its first use id="citeref-N"; note-peek.js
+                            returns to the use the reader came from). -#}
+                        {% set _citeref = 'id="citeref-' ~ loop.index ~ '"' %}
+                        {% if _citeref in page.content %}
+                        <a href="#citeref-{{ loop.index }}" class="article__source-backlink" aria-label="{{ trans(key='backToCitation', lang=detected_lang) }} ({{ loop.index }})" title="{{ trans(key='backToCitation', lang=detected_lang) }}">↩</a>
+                        {% endif %}
                         {% if ref.description %}
                         <p class="article__source-description">{{ ref.description }}</p>
                         {% endif %}
