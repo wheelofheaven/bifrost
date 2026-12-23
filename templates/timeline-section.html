@@ -52,7 +52,7 @@
             {% set slug = age.link | split(pat="/") | nth(n=2) %}
             {# Strip the leading minus / en-dash from age.start. The chronology
                makes BC vs AD legible from context, and the dot has limited
-               horizontal space. Aquarius (1950) prints as is. #}
+               horizontal space. Aquarius (1946) prints as is. #}
             {% set start_label = age.start | replace(from="−", to="") | replace(from="-", to="") %}
             {% set zslug = slug | replace(from="age-of-", to="") %}
             {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}

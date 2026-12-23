@@ -102,12 +102,12 @@
     <text x="82.4" y="387.2" text-anchor="end">2.37k לפנה״ס</text>
     <text x="82.4" y="259.8" text-anchor="end">210 לפנה״ס</text>
     <text x="256.3" y="66.4" text-anchor="middle">21.8k לפנה״ס</text>
-    <text x="256.3" y="78.4" text-anchor="middle">/ 4110 לספירה</text>
+    <text x="256.3" y="78.4" text-anchor="middle">/ 4106 לספירה</text>
   </g>
   <circle cx="156.0" cy="156.0" r="11" class="dg-now-halo"/>
   <circle cx="156.0" cy="156.0" r="5.5" class="dg-now"/>
   <text x="138.4" y="136.4" text-anchor="end" class="dg-label--now" font-size="13" font-weight="600">אנחנו כאן</text>
-  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">1950 לספירה</text>
+  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">1946 לספירה</text>
   <path d="M 271.8 221.1 A 110.0 110.0 0 0 1 368.2 221.1" class="dg-dir" fill="none"/>
   <path d="M 373.3 223.8 L 366.4 215.9 L 363.1 223.2 Z" class="dg-dir-head"/>
   <text x="320" y="230.0" text-anchor="middle" class="dg-mono">העידנים מתקדמים</text>

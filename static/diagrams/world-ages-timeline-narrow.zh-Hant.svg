@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 710" role="img" aria-labelledby="tbn-t tbn-d" class="dg dg--timeline-narrow">
   <title id="tbn-t">作為時間線的歲差時代框架</title>
-  <desc id="tbn-d">十二個相連的、各約 2,160 年的歲差時代,從摩羯座時代(約公元前 21,810 年,計畫開啟)到水瓶座時代(自公元 1950 年起,即當前時代),每個時代皆標以其黃道符號。</desc>
+  <desc id="tbn-d">十二個相連的、各約 2,160 年的歲差時代,從摩羯座時代(約公元前 21,810 年,計畫開啟)到水瓶座時代(自公元 1946 年起,即當前時代),每個時代皆標以其黃道符號。</desc>
   <defs>
     <symbol id="tbn-z-capricorn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 V17 M4 7 L9 13 L13 7 Q17 7 17 13 Q17 18 13 18 Q9 18 9 14"/></symbol>
     <symbol id="tbn-z-sagittarius" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="13 5 19 5 19 11"/><line x1="9" y1="12" x2="12" y2="15"/></symbol>
@@ -77,14 +77,14 @@
   <rect x="10" y="562" width="4" height="48" rx="2" class="dg-bar-10"/>
   <use href="#tbn-z-pisces" x="26" y="575.0" width="22" height="22" class="dg-glyph dg-ink-10"/>
   <text x="60" y="584.0" class="dg-label" font-size="14" font-weight="500">雙魚座</text>
-  <text x="60" y="600.0" class="dg-mono">公元前210年 – 公元1950年</text>
+  <text x="60" y="600.0" class="dg-mono">公元前210年 – 公元1946年</text>
   <text x="340" y="583.0" text-anchor="end" class="dg-label--muted" font-size="11.5">基督教</text>
   <text x="340" y="597.0" text-anchor="end" class="dg-label--muted" font-size="11.5">伊斯蘭教</text>
   <rect x="10" y="614" width="340" height="48" rx="8" class="dg-age dg-age-11 dg-age--now"/>
   <rect x="10" y="614" width="4" height="48" rx="2" class="dg-bar-11"/>
   <use href="#tbn-z-aquarius" x="26" y="627.0" width="22" height="22" class="dg-glyph dg-ink-11"/>
   <text x="60" y="636.0" class="dg-label dg-label--now" font-size="14" font-weight="600">水瓶座</text>
-  <text x="60" y="652.0" class="dg-mono">公元1950年 – 約公元4110年</text>
+  <text x="60" y="652.0" class="dg-mono">公元1946年 – 約公元4106年</text>
   <text x="340" y="642.0" text-anchor="end" class="dg-label--muted" font-size="11.5">當前時代</text>
-  <text x="16" y="696" class="dg-mono dg-mono--now">現在 · 公元1950年</text>
+  <text x="16" y="696" class="dg-mono dg-mono--now">現在 · 公元1946年</text>
 </svg>

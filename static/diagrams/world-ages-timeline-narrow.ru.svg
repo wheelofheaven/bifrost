@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 710" role="img" aria-labelledby="tbn-t tbn-d" class="dg dg--timeline-narrow">
   <title id="tbn-t">Прецессионные эпохи как хронологическая шкала</title>
-  <desc id="tbn-d">Двенадцать смежных прецессионных эпох длиной около 2 160 лет — от Эпохи Козерога (~21 810 г. до н. э., начало проекта) до Эпохи Водолея (с 1950 г. н. э., нынешняя эпоха), каждая отмечена своим зодиакальным знаком.</desc>
+  <desc id="tbn-d">Двенадцать смежных прецессионных эпох длиной около 2 160 лет — от Эпохи Козерога (~21 810 г. до н. э., начало проекта) до Эпохи Водолея (с 1946 г. н. э., нынешняя эпоха), каждая отмечена своим зодиакальным знаком.</desc>
   <defs>
     <symbol id="tbn-z-capricorn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 V17 M4 7 L9 13 L13 7 Q17 7 17 13 Q17 18 13 18 Q9 18 9 14"/></symbol>
     <symbol id="tbn-z-sagittarius" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="13 5 19 5 19 11"/><line x1="9" y1="12" x2="12" y2="15"/></symbol>
@@ -77,14 +77,14 @@
   <rect x="10" y="562" width="4" height="48" rx="2" class="dg-bar-10"/>
   <use href="#tbn-z-pisces" x="26" y="575.0" width="22" height="22" class="dg-glyph dg-ink-10"/>
   <text x="60" y="584.0" class="dg-label" font-size="14" font-weight="500">Рыбы</text>
-  <text x="60" y="600.0" class="dg-mono">210 до н.э. – 1950 н.э.</text>
+  <text x="60" y="600.0" class="dg-mono">210 до н.э. – 1946 н.э.</text>
   <text x="340" y="583.0" text-anchor="end" class="dg-label--muted" font-size="11.5">христианство</text>
   <text x="340" y="597.0" text-anchor="end" class="dg-label--muted" font-size="11.5">ислам</text>
   <rect x="10" y="614" width="340" height="48" rx="8" class="dg-age dg-age-11 dg-age--now"/>
   <rect x="10" y="614" width="4" height="48" rx="2" class="dg-bar-11"/>
   <use href="#tbn-z-aquarius" x="26" y="627.0" width="22" height="22" class="dg-glyph dg-ink-11"/>
   <text x="60" y="636.0" class="dg-label dg-label--now" font-size="14" font-weight="600">Водолей</text>
-  <text x="60" y="652.0" class="dg-mono">1950 н.э. – 4110 н.э.</text>
+  <text x="60" y="652.0" class="dg-mono">1946 н.э. – 4106 н.э.</text>
   <text x="340" y="642.0" text-anchor="end" class="dg-label--muted" font-size="11.5">нынешняя эпоха</text>
-  <text x="16" y="696" class="dg-mono dg-mono--now">сейчас · 1950 н.э.</text>
+  <text x="16" y="696" class="dg-mono dg-mono--now">сейчас · 1946 н.э.</text>
 </svg>

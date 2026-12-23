@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 226" role="img" aria-labelledby="tb-t tb-d" class="dg dg--timeline">
   <title id="tb-t">Le cadre des ères précessionnelles comme chronologie</title>
-  <desc id="tb-d">Douze ères précessionnelles contiguës d'environ 2 160 ans, de l'Ère du Capricorne (~21 810 av. J.-C., ouverture du projet) à l'Ère du Verseau (à partir de 1950 apr. J.-C., l'ère actuelle), chacune marquée de son glyphe zodiacal.</desc>
+  <desc id="tb-d">Douze ères précessionnelles contiguës d'environ 2 160 ans, de l'Ère du Capricorne (~21 810 av. J.-C., ouverture du projet) à l'Ère du Verseau (à partir de 1946 apr. J.-C., l'ère actuelle), chacune marquée de son glyphe zodiacal.</desc>
   <defs>
     <symbol id="tb-z-capricorn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 V17 M4 7 L9 13 L13 7 Q17 7 17 13 Q17 18 13 18 Q9 18 9 14"/></symbol>
     <symbol id="tb-z-sagittarius" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="13 5 19 5 19 11"/><line x1="9" y1="12" x2="12" y2="15"/></symbol>
@@ -76,7 +76,7 @@
   <text x="902.5" y="176.0" text-anchor="middle" class="dg-label--muted" font-size="10.5">ère actuelle</text>
   <line x1="865.0" y1="56.0" x2="865.0" y2="160.0" class="dg-accent-line" stroke-dasharray="4 3"/>
   <circle cx="865.0" cy="56.0" r="4" class="dg-now"/>
-  <text x="857.0" y="60.0" text-anchor="end" class="dg-mono dg-mono--now">maintenant · 1950 apr. J.-C.</text>
+  <text x="857.0" y="60.0" text-anchor="end" class="dg-mono dg-mono--now">maintenant · 1946 apr. J.-C.</text>
   <text x="40.0" y="214.0" text-anchor="start" class="dg-mono">~21 810 av. J.-C. · ouverture du projet</text>
-  <text x="940.0" y="214.0" text-anchor="end" class="dg-mono">~4110 apr. J.-C.</text>
+  <text x="940.0" y="214.0" text-anchor="end" class="dg-mono">~4106 apr. J.-C.</text>
 </svg>

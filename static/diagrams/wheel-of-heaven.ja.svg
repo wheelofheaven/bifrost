@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="wh-t wh-d" class="dg dg--wheel">
   <title id="wh-t">Wheel of Heaven ——プロジェクトの十二の歳差時代</title>
-  <desc id="wh-d">約2,160年の十二の歳差時代を、同盟のプロジェクトの諸段階として読み解いたもので、外縁に各時代の境界年を記します。山羊座の時代(紀元前約21,810年、プロジェクト開始)から、獅子座(人類創造)、蟹座(エデン)、双子座(洪水)、牡牛座(バベル)、牡羊座(預言者たち)、魚座(福音書)を経て、現在のみずがめ座の時代(西暦1950年から)に至ります。</desc>
+  <desc id="wh-d">約2,160年の十二の歳差時代を、同盟のプロジェクトの諸段階として読み解いたもので、外縁に各時代の境界年を記します。山羊座の時代(紀元前約21,810年、プロジェクト開始)から、獅子座(人類創造)、蟹座(エデン)、双子座(洪水)、牡牛座(バベル)、牡羊座(預言者たち)、魚座(福音書)を経て、現在のみずがめ座の時代(西暦1946年から)に至ります。</desc>
   <defs>
     <symbol id="wh-z-capricorn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 V17 M4 7 L9 13 L13 7 Q17 7 17 13 Q17 18 13 18 Q9 18 9 14"/></symbol>
     <symbol id="wh-z-sagittarius" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="13 5 19 5 19 11"/><line x1="9" y1="12" x2="12" y2="15"/></symbol>
@@ -102,12 +102,12 @@
     <text x="82.4" y="387.2" text-anchor="end">紀元前2370年</text>
     <text x="82.4" y="259.8" text-anchor="end">紀元前210年</text>
     <text x="256.3" y="66.4" text-anchor="middle">紀元前2.18万年</text>
-    <text x="256.3" y="78.4" text-anchor="middle">/ 西暦4110年</text>
+    <text x="256.3" y="78.4" text-anchor="middle">/ 西暦4106年</text>
   </g>
   <circle cx="156.0" cy="156.0" r="11" class="dg-now-halo"/>
   <circle cx="156.0" cy="156.0" r="5.5" class="dg-now"/>
   <text x="138.4" y="136.4" text-anchor="end" class="dg-label--now" font-size="13" font-weight="600">現在地</text>
-  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">西暦1950年</text>
+  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">西暦1946年</text>
   <path d="M 271.8 221.1 A 110.0 110.0 0 0 1 368.2 221.1" class="dg-dir" fill="none"/>
   <path d="M 373.3 223.8 L 366.4 215.9 L 363.1 223.2 Z" class="dg-dir-head"/>
   <text x="320" y="230.0" text-anchor="middle" class="dg-mono">時代が進む</text>

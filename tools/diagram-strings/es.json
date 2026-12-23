@@ -26,22 +26,22 @@
   },
   "wh": {
     "title":"Wheel of Heaven — doce eras precesionales del proyecto",
-    "desc":"Las doce eras precesionales de ~2.160 años leídas como fases del proyecto de la alianza, con los años frontera marcados alrededor del borde: desde la Era de Capricornio (~21.810 a. C., apertura del proyecto) pasando por Leo (humanos creados), Cáncer (Edén), Géminis (el Diluvio), Tauro (Babel), Aries (los profetas), Piscis (los evangelios), hasta la actual Era de Acuario (desde 1950 d. C.).",
+    "desc":"Las doce eras precesionales de ~2.160 años leídas como fases del proyecto de la alianza, con los años frontera marcados alrededor del borde: desde la Era de Capricornio (~21.810 a. C., apertura del proyecto) pasando por Leo (humanos creados), Cáncer (Edén), Géminis (el Diluvio), Tauro (Babel), Aries (los profetas), Piscis (los evangelios), hasta la actual Era de Acuario (desde 1946 d. C.).",
     "gloss":{"leo":"humanos creados","cancer":"Edén","gemini":"el Diluvio","taurus":"Babel","aries":"los profetas","pisces":"los evangelios"},
-    "here":"estamos aquí","here_year":"1950 d. C.",
+    "here":"estamos aquí","here_year":"1946 d. C.",
     "advance":"eras avanzan →",
     "center":["Wheel of","Heaven"],
     "sub":["doce eras del","proyecto de la alianza"],
     "foot":"Cada era ≈ 2.160 años · una vuelta completa ≈ un Gran Año",
     "years":{"15":"19,7k a. C.","45":"17,5k a. C.","75":"15,3k a. C.","105":"13,2k a. C.","135":"11,0k a. C.","165":"8,85k a. C.","195":"6,69k a. C.","225":"4,53k a. C.","255":"2,37k a. C.","285":"210 a. C."},
-    "wrap":["21,8k a. C.","/ 4110 d. C."]
+    "wrap":["21,8k a. C.","/ 4106 d. C."]
   },
   "tb": {
     "title":"El marco de las eras precesionales como línea de tiempo",
-    "desc":"Doce eras precesionales contiguas de ~2.160 años desde la Era de Capricornio (~21.810 a. C., apertura del proyecto) hasta la Era de Acuario (desde 1950 d. C., la era actual), cada una marcada con su glifo zodiacal.",
+    "desc":"Doce eras precesionales contiguas de ~2.160 años desde la Era de Capricornio (~21.810 a. C., apertura del proyecto) hasta la Era de Acuario (desde 1946 d. C., la era actual), cada una marcada con su glifo zodiacal.",
     "events":{"leo":"creación humana","cancer":"Edén","gemini":"el Diluvio","taurus":"Babel · patriarcas","aries":"profetas · ley mosaica","pisces":"cristianismo · islam","aquarius":"era actual"},
-    "now":"ahora · 1950 d. C.",
+    "now":"ahora · 1946 d. C.",
     "start":"~21.810 a. C. · apertura del proyecto",
-    "end":"~4110 d. C."
+    "end":"~4106 d. C."
   }
 }

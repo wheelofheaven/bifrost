@@ -12,7 +12,7 @@
 {% set featured_wiki = [it for it in wiki_section.pages if it.extra.featured_order] | sort(attribute="extra.featured_order") %}
 
 {# Precessional ages in chronological order from oldest (Capricorn,
-   c. -21810) to current (Aquarius, c. 1950+). Hardcoded because
+   c. -21810) to current (Aquarius, 1946+). Hardcoded because
    `start_year` is a string in the timeline frontmatter and Tera
    can't sort numerics across positive/negative magnitudes. #}
 {% set age_order = ["capricorn", "sagittarius", "scorpio", "libra", "virgo", "leo", "cancer", "gemini", "taurus", "aries", "pisces", "aquarius"] %}

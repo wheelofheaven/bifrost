@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="wh-t wh-d" class="dg dg--wheel">
   <title id="wh-t">Wheel of Heaven — zwölf Präzessionszeitalter des Projekts</title>
-  <desc id="wh-d">Die zwölf rund 2.160 Jahre langen Präzessionszeitalter als Phasen des Projekts der Allianz, mit Grenzjahren am Rand: vom Steinbock-Zeitalter (~21.810 v. Chr., Projektbeginn) über Löwe (Menschen erschaffen), Krebs (Eden), Zwillinge (die Sintflut), Stier (Babel), Widder (die Propheten), Fische (die Evangelien) bis zum aktuellen Wassermann-Zeitalter (ab 1950 n. Chr.).</desc>
+  <desc id="wh-d">Die zwölf rund 2.160 Jahre langen Präzessionszeitalter als Phasen des Projekts der Allianz, mit Grenzjahren am Rand: vom Steinbock-Zeitalter (~21.810 v. Chr., Projektbeginn) über Löwe (Menschen erschaffen), Krebs (Eden), Zwillinge (die Sintflut), Stier (Babel), Widder (die Propheten), Fische (die Evangelien) bis zum aktuellen Wassermann-Zeitalter (ab 1946 n. Chr.).</desc>
   <defs>
     <symbol id="wh-z-capricorn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 V17 M4 7 L9 13 L13 7 Q17 7 17 13 Q17 18 13 18 Q9 18 9 14"/></symbol>
     <symbol id="wh-z-sagittarius" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="13 5 19 5 19 11"/><line x1="9" y1="12" x2="12" y2="15"/></symbol>
@@ -103,12 +103,12 @@
     <text x="82.4" y="387.2" text-anchor="end">2,37k v.Chr.</text>
     <text x="82.4" y="259.8" text-anchor="end">210 v.Chr.</text>
     <text x="256.3" y="66.4" text-anchor="middle">21,8k v.Chr.</text>
-    <text x="256.3" y="78.4" text-anchor="middle">/ 4110 n.Chr.</text>
+    <text x="256.3" y="78.4" text-anchor="middle">/ 4106 n.Chr.</text>
   </g>
   <circle cx="156.0" cy="156.0" r="11" class="dg-now-halo"/>
   <circle cx="156.0" cy="156.0" r="5.5" class="dg-now"/>
   <text x="138.4" y="136.4" text-anchor="end" class="dg-label--now" font-size="13" font-weight="600">wir sind hier</text>
-  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">1950 n.Chr.</text>
+  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">1946 n.Chr.</text>
   <path d="M 271.8 221.1 A 110.0 110.0 0 0 1 368.2 221.1" class="dg-dir" fill="none"/>
   <path d="M 373.3 223.8 L 366.4 215.9 L 363.1 223.2 Z" class="dg-dir-head"/>
   <text x="320" y="230.0" text-anchor="middle" class="dg-mono">Zeitalter voran</text>

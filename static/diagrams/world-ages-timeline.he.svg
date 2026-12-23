@@ -75,7 +75,7 @@
   <text x="902.5" y="176.0" text-anchor="middle" class="dg-label--muted" font-size="10.5">העידן הנוכחי</text>
   <line x1="865.0" y1="56.0" x2="865.0" y2="160.0" class="dg-accent-line" stroke-dasharray="4 3"/>
   <circle cx="865.0" cy="56.0" r="4" class="dg-now"/>
-  <text x="857.0" y="60.0" text-anchor="end" class="dg-mono dg-mono--now">כעת · 1950 לספירה</text>
+  <text x="857.0" y="60.0" text-anchor="end" class="dg-mono dg-mono--now">כעת · 1946 לספירה</text>
   <text x="40.0" y="214.0" text-anchor="start" class="dg-mono">~21,810 לפנה״ס · פתיחת הפרויקט</text>
-  <text x="940.0" y="214.0" text-anchor="end" class="dg-mono">~4110 לספירה</text>
+  <text x="940.0" y="214.0" text-anchor="end" class="dg-mono">~4106 לספירה</text>
 </svg>

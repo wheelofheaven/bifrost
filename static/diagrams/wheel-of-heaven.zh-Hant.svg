@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="wh-t wh-d" class="dg dg--wheel">
   <title id="wh-t">Wheel of Heaven —— 計畫的十二個歲差時代</title>
-  <desc id="wh-d">這十二個各約 2,160 年的歲差時代,被讀為聯盟計畫的各個階段,邊界年份標示於輪緣:從摩羯座時代(約公元前 21,810 年,計畫開啟),歷經獅子座(人類受造)、巨蟹座(伊甸園)、雙子座(大洪水)、金牛座(巴別塔)、白羊座(先知)、雙魚座(福音書),直至當前的水瓶座時代(自公元 1950 年起)。</desc>
+  <desc id="wh-d">這十二個各約 2,160 年的歲差時代,被讀為聯盟計畫的各個階段,邊界年份標示於輪緣:從摩羯座時代(約公元前 21,810 年,計畫開啟),歷經獅子座(人類受造)、巨蟹座(伊甸園)、雙子座(大洪水)、金牛座(巴別塔)、白羊座(先知)、雙魚座(福音書),直至當前的水瓶座時代(自公元 1946 年起)。</desc>
   <defs>
     <symbol id="wh-z-capricorn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 V17 M4 7 L9 13 L13 7 Q17 7 17 13 Q17 18 13 18 Q9 18 9 14"/></symbol>
     <symbol id="wh-z-sagittarius" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="13 5 19 5 19 11"/><line x1="9" y1="12" x2="12" y2="15"/></symbol>
@@ -102,12 +102,12 @@
     <text x="82.4" y="387.2" text-anchor="end">公元前2370年</text>
     <text x="82.4" y="259.8" text-anchor="end">公元前210年</text>
     <text x="256.3" y="66.4" text-anchor="middle">公元前2.18萬年</text>
-    <text x="256.3" y="78.4" text-anchor="middle">/ 公元4110年</text>
+    <text x="256.3" y="78.4" text-anchor="middle">/ 公元4106年</text>
   </g>
   <circle cx="156.0" cy="156.0" r="11" class="dg-now-halo"/>
   <circle cx="156.0" cy="156.0" r="5.5" class="dg-now"/>
   <text x="138.4" y="136.4" text-anchor="end" class="dg-label--now" font-size="13" font-weight="600">我們在此</text>
-  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">公元1950年</text>
+  <text x="138.4" y="150.4" text-anchor="end" class="dg-mono dg-mono--now">公元1946年</text>
   <path d="M 271.8 221.1 A 110.0 110.0 0 0 1 368.2 221.1" class="dg-dir" fill="none"/>
   <path d="M 373.3 223.8 L 366.4 215.9 L 363.1 223.2 Z" class="dg-dir-head"/>
   <text x="320" y="230.0" text-anchor="middle" class="dg-mono">時代推進</text>

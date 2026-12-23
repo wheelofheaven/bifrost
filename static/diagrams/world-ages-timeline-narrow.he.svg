@@ -77,14 +77,14 @@
   <rect x="10" y="562" width="4" height="48" rx="2" class="dg-bar-10"/>
   <use href="#tbn-z-pisces" x="26" y="575.0" width="22" height="22" class="dg-glyph dg-ink-10"/>
   <text x="60" y="584.0" class="dg-label" font-size="14" font-weight="500">דגים</text>
-  <text x="60" y="600.0" class="dg-mono">210 לפנה״ס – 1950 לספירה</text>
+  <text x="60" y="600.0" class="dg-mono">210 לפנה״ס – 1946 לספירה</text>
   <text x="340" y="583.0" text-anchor="end" class="dg-label--muted" font-size="11.5">נצרות</text>
   <text x="340" y="597.0" text-anchor="end" class="dg-label--muted" font-size="11.5">אסלאם</text>
   <rect x="10" y="614" width="340" height="48" rx="8" class="dg-age dg-age-11 dg-age--now"/>
   <rect x="10" y="614" width="4" height="48" rx="2" class="dg-bar-11"/>
   <use href="#tbn-z-aquarius" x="26" y="627.0" width="22" height="22" class="dg-glyph dg-ink-11"/>
   <text x="60" y="636.0" class="dg-label dg-label--now" font-size="14" font-weight="600">דלי</text>
-  <text x="60" y="652.0" class="dg-mono">1950 לספירה – 4110 לספירה</text>
+  <text x="60" y="652.0" class="dg-mono">1946 לספירה – 4106 לספירה</text>
   <text x="340" y="642.0" text-anchor="end" class="dg-label--muted" font-size="11.5">העידן הנוכחי</text>
-  <text x="16" y="696" class="dg-mono dg-mono--now">כעת · 1950 לספירה</text>
+  <text x="16" y="696" class="dg-mono dg-mono--now">כעת · 1946 לספירה</text>
 </svg>

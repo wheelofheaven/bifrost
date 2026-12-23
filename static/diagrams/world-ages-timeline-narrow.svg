@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 710" role="img" aria-labelledby="tbn-t tbn-d" class="dg dg--timeline-narrow">
   <title id="tbn-t">The precessional-age framework as a timeline</title>
-  <desc id="tbn-d">Twelve contiguous ~2,160-year precessional ages from the Age of Capricorn (~21,810 BCE, project opening) to the Age of Aquarius (from 1950 CE, the current age), each marked with its zodiac glyph.</desc>
+  <desc id="tbn-d">Twelve contiguous ~2,160-year precessional ages from the Age of Capricorn (~21,810 BCE, project opening) to the Age of Aquarius (from 1946 CE, the current age), each marked with its zodiac glyph.</desc>
   <defs>
     <symbol id="tbn-z-capricorn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 V17 M4 7 L9 13 L13 7 Q17 7 17 13 Q17 18 13 18 Q9 18 9 14"/></symbol>
     <symbol id="tbn-z-sagittarius" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="13 5 19 5 19 11"/><line x1="9" y1="12" x2="12" y2="15"/></symbol>
@@ -77,14 +77,14 @@
   <rect x="10" y="562" width="4" height="48" rx="2" class="dg-bar-10"/>
   <use href="#tbn-z-pisces" x="26" y="575.0" width="22" height="22" class="dg-glyph dg-ink-10"/>
   <text x="60" y="584.0" class="dg-label" font-size="14" font-weight="500">Pisces</text>
-  <text x="60" y="600.0" class="dg-mono">210 BCE – 1950 CE</text>
+  <text x="60" y="600.0" class="dg-mono">210 BCE – 1946 CE</text>
   <text x="340" y="583.0" text-anchor="end" class="dg-label--muted" font-size="11.5">Christianity</text>
   <text x="340" y="597.0" text-anchor="end" class="dg-label--muted" font-size="11.5">Islam</text>
   <rect x="10" y="614" width="340" height="48" rx="8" class="dg-age dg-age-11 dg-age--now"/>
   <rect x="10" y="614" width="4" height="48" rx="2" class="dg-bar-11"/>
   <use href="#tbn-z-aquarius" x="26" y="627.0" width="22" height="22" class="dg-glyph dg-ink-11"/>
   <text x="60" y="636.0" class="dg-label dg-label--now" font-size="14" font-weight="600">Aquarius</text>
-  <text x="60" y="652.0" class="dg-mono">1950 CE – 4110 CE</text>
+  <text x="60" y="652.0" class="dg-mono">1946 CE – 4106 CE</text>
   <text x="340" y="642.0" text-anchor="end" class="dg-label--muted" font-size="11.5">current age</text>
-  <text x="16" y="696" class="dg-mono dg-mono--now">now · 1950 CE</text>
+  <text x="16" y="696" class="dg-mono dg-mono--now">now · 1946 CE</text>
 </svg>
