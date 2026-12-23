@@ -1,7 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/article.html" as article %}
-{% import "macros/section-icons.html" as section_icons %}
-{% import "macros/category.html" as category_name %}
 
 {% block content %}
 {# Mirror the Newsroom pattern: re-fetch the full section explicitly so
@@ -15,9 +12,9 @@
 {% if detected_lang and detected_lang != config.default_language %}
     {% set _lang_prefix = detected_lang ~ "/" %}
 {% endif %}
-{% set full_section = get_section(path=_lang_prefix ~ "articles/_index.md") %}
+{% set full_section = get_section(path=_lang_prefix ~ "articles/_index.md", lang=config.default_language) %}
 {% set all_pages = full_section.pages %}
-{% set entries = paginator.pages | default(value=all_pages) %}
+{% set entries = paginator?.pages or all_pages %}
 {% set total = all_pages | length %}
 
 {# Rail filter — claim-type breakdown. Parallel arrays keep Tera happy
@@ -34,7 +31,7 @@
     <div class="articles-feed__container">
         <header class="articles-feed__header">
             <div class="articles-feed__title-row">
-                <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="articles") }}</span>
+                <span class="section-mark section-mark--hero" aria-hidden="true">{{ <section_icons.section slug="articles" /> }}</span>
                 <h1 class="articles-feed__title">{{ section.title }}</h1>
             </div>
             {% if section.description %}
@@ -54,25 +51,25 @@
         {% if entries %}
         <div class="articles-feed__grid">
             <div class="articles-feed__main">
-                {{ article::card_lead(page=entries | first, lang=detected_lang) }}
+                {{ <article.card_lead page={entries | first} lang={detected_lang} /> }}
 
-                {% set rest = entries | slice(start=1) %}
+                {% set rest = entries[1:] %}
                 {% if rest | length > 0 %}
                 <div class="articles-feed__feed">
                     {% for page in rest %}
-                    {{ article::card(page=page, lang=detected_lang) }}
+                    {{ <article.card page lang={detected_lang} /> }}
                     {% endfor %}
                 </div>
                 {% endif %}
 
-                {% if paginator and paginator.number_pagers > 1 %}
+                {% if paginator and paginator?.number_pagers > 1 %}
                 <nav class="articles-feed__pagination" aria-label="{{ trans(key='articlesPaginationLabel', lang=detected_lang) }}">
-                    {% if paginator.previous %}
-                    <a class="articles-feed__pagination-link" href="{{ paginator.previous | escape_xml | safe }}" rel="prev">{{ trans(key="paginationPrev", lang=detected_lang) }}</a>
+                    {% if paginator?.previous %}
+                    <a class="articles-feed__pagination-link" href="{{ paginator?.previous | escape_xml | safe }}" rel="prev">{{ trans(key="paginationPrev", lang=detected_lang) }}</a>
                     {% endif %}
-                    <span class="articles-feed__pagination-info">{{ paginator.current_index }} / {{ paginator.number_pagers }}</span>
-                    {% if paginator.next %}
-                    <a class="articles-feed__pagination-link" href="{{ paginator.next | escape_xml | safe }}" rel="next">{{ trans(key="paginationNext", lang=detected_lang) }}</a>
+                    <span class="articles-feed__pagination-info">{{ paginator?.current_index }} / {{ paginator?.number_pagers }}</span>
+                    {% if paginator?.next %}
+                    <a class="articles-feed__pagination-link" href="{{ paginator?.next | escape_xml | safe }}" rel="next">{{ trans(key="paginationNext", lang=detected_lang) }}</a>
                     {% endif %}
                 </nav>
                 {% endif %}
@@ -84,8 +81,8 @@
                 {% set cats = [] %}
                 {% for page in all_pages %}
                     {% if page.extra.category and page.extra.category not in seen_cats %}
-                        {% set_global seen_cats = seen_cats | concat(with=page.extra.category) %}
-                        {% set_global cats = cats | concat(with=page.extra.category) %}
+                        {% set_global seen_cats = [...seen_cats, page.extra.category] %}
+                        {% set_global cats = [...cats, page.extra.category] %}
                     {% endif %}
                 {% endfor %}
                 {% if cats | length > 0 %}
@@ -93,9 +90,9 @@
                     <h3 class="articles-feed__rail-heading">{{ trans(key="articlesFiledUnder", lang=detected_lang) }}</h3>
                     <ul class="articles-feed__filter-list">
                         {% for cat in cats %}
-                        {% set matches = all_pages | filter(attribute="extra.category", value=cat) %}
+                        {% set matches = [it for it in all_pages if it.extra.category == cat] %}
                         <li class="articles-feed__filter-item" data-cat="{{ cat | lower }}">
-                            <a class="articles-feed__filter-label" href="{{ get_url(path='articles/', lang=detected_lang, trailing_slash=true) }}?category={{ cat | urlencode | escape_xml | safe }}">{{ category_name::name(cat=cat, lang=detected_lang) }}</a>
+                            <a class="articles-feed__filter-label" href="{{ get_url(path='articles/', lang=detected_lang, trailing_slash=true) }}?category={{ cat | urlencode | escape_xml | safe }}">{{ <category.name cat lang={detected_lang} /> }}</a>
                             <span class="articles-feed__filter-count">{{ matches | length }}</span>
                         </li>
                         {% endfor %}

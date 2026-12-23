@@ -4,25 +4,25 @@
   "@context": "https://schema.org",
   "@type": "Book",
   "@id": "{{ current_url | safe }}",
-  "name": {{ page.title | json_encode | safe }},
-  "description": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "name": {{ page?.title | json_encode | safe }},
+  "description": {{ (page?.description or '') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
-  {% if page.extra.same_as %}
-  "sameAs": {{ page.extra.same_as | json_encode | safe }},
+  {% if page?.extra?.same_as %}
+  "sameAs": {{ page?.extra?.same_as | json_encode | safe }},
   {% endif %}
-  {% if page.extra.author %}
+  {% if page?.extra?.author %}
   "author": {
     "@type": "Person",
-    "name": {{ page.extra.author | json_encode | safe }}
+    "name": {{ page?.extra?.author | json_encode | safe }}
   },
   {% endif %}
   "publisher": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }},
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }},
     "name": {{ config.title | json_encode | safe }}
   },
-  {% if page.date %}
-  "datePublished": "{{ page.date | date(format='%Y-%m-%d') }}",
+  {% if page?.date %}
+  "datePublished": "{{ page?.date | date(format='%Y-%m-%d') }}",
   {% endif %}
   "inLanguage": ["en", "de", "fr", "es", "ru", "ja", "zh", "zh-Hant", "ko", "he"],
   "bookFormat": "https://schema.org/EBook",

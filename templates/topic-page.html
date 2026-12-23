@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/dates.html" as dates %}
 
 {#- /topics/{slug}/ — one topic of the knowledge graph: what it gathers, its broader
     and narrower topics, and every page filed under it, by section. -#}
@@ -8,7 +7,7 @@
 {% set data = load_data(path=data_path, required=false) %}
 {% if not data %}{% set data = load_data(path="data/graph/topics.json") %}{% endif %}
 {% set slug = page.extra.topic %}
-{% set t = data.topics[slug] %}
+{% set t = data.topics?[slug] %}
 {% set kind_keys = ["topicKindTheme", "topicKindTradition", "topicKindFigure", "topicKindMethod", "topicKindScience", "topicKindFuture"] %}
 {% set kind_index = 0 %}
 {% for k in data.kinds %}{% if k == t.kind %}{% set_global kind_index = loop.index0 %}{% endif %}{% endfor %}
@@ -21,7 +20,7 @@
             <h1 class="section-page__title" id="page-title">{{ t.name }}</h1>
             <p class="section-page__description" data-ai-summary="true">{{ t.description }}</p>
             <p class="topics__lede-links">
-                {% if t.page %}<a class="topic-chip" href="{{ get_url(path=t.page | trim_start_matches(pat='/'), trailing_slash=true) }}">{{ trans(key="topicReadEntry", lang=detected_lang) }} {{ t.page_label }}</a>{% endif %}
+                {% if t.page %}<a class="topic-chip" href="{{ get_url(path=t.page | trim_start(pat='/'), trailing_slash=true) }}">{{ trans(key="topicReadEntry", lang=detected_lang) }} {{ t.page_label }}</a>{% endif %}
                 <a class="topic-chip topic-chip--quiet" href="{{ get_url(path='graph/', trailing_slash=true) }}#node=topic:{{ slug }}">{{ trans(key="topicOpenGraph", lang=detected_lang) }}</a>
             </p>
         </header>
@@ -44,20 +43,20 @@
         {% endif %}
 
 
-        {% if t.orbit and t.orbit.n %}
+        {% if t.orbit and t.orbit?.n %}
         {#- Neighbourhood figure: the wiki mini-graph's frame and classes, with
             positions precomputed by build_graph.py (Tera has no trig). -#}
         <div class="relatedness-graph topics__orbit">
         <figure class="relatedness-graph__figure" aria-hidden="true">
           <svg class="relatedness-graph__svg" viewBox="0 0 480 340" xmlns="http://www.w3.org/2000/svg" role="presentation" focusable="false">
             <g class="relatedness-graph__edges">
-              {% for e in t.orbit.e %}
+              {% for e in t.orbit?.e %}
               <line class="relatedness-graph__edge relatedness-graph__edge--{% if e[4] == 0 %}spoke{% else %}chord{% endif %}" x1="{{ e[0] }}" y1="{{ e[1] }}" x2="{{ e[2] }}" y2="{{ e[3] }}"></line>
               {% endfor %}
             </g>
             <g class="relatedness-graph__nodes">
-              {% for nd in t.orbit.n %}
-              {% if nd[4] == "topic" %}{% set href = get_url(path=nd[3], lang=detected_lang, trailing_slash=true) %}{% else %}{% set href = get_url(path=nd[3] | trim_start_matches(pat='/'), trailing_slash=true) %}{% endif %}
+              {% for nd in t.orbit?.n %}
+              {% if nd[4] == "topic" %}{% set href = get_url(path=nd[3], lang=detected_lang, trailing_slash=true) %}{% else %}{% set href = get_url(path=nd[3] | trim_start(pat='/'), trailing_slash=true) %}{% endif %}
               <a class="relatedness-graph__node topics__orbit-node--{{ nd[4] }}" href="{{ href | escape_xml | safe }}" tabindex="-1">
                 <title>{{ nd[2] }}</title>
                 <circle class="relatedness-graph__dot" cx="{{ nd[0] }}" cy="{{ nd[1] }}" r="{% if nd[4] == 'topic' %}7.5{% else %}5.5{% endif %}"></circle>
@@ -66,8 +65,8 @@
               {% endfor %}
             </g>
             <g class="relatedness-graph__center">
-              <circle class="relatedness-graph__dot relatedness-graph__dot--center" cx="{{ t.orbit.c[0] }}" cy="{{ t.orbit.c[1] }}" r="11"></circle>
-              <text class="relatedness-graph__label relatedness-graph__label--center" text-anchor="middle" x="{{ t.orbit.c[0] }}" y="{{ t.orbit.c[1] + 26 }}">{{ t.name | truncate(length=20) }}</text>
+              <circle class="relatedness-graph__dot relatedness-graph__dot--center" cx="{{ t.orbit?.c?[0] }}" cy="{{ t.orbit?.c?[1] }}" r="11"></circle>
+              <text class="relatedness-graph__label relatedness-graph__label--center" text-anchor="middle" x="{{ t.orbit?.c?[0] }}" y="{{ t.orbit?.c?[1] + 26 }}">{{ t.name | truncate(length=20) }}</text>
             </g>
           </svg>
         </figure>
@@ -75,16 +74,16 @@
         {% endif %}
 
         {% for kind in sections %}
-        {% set cards = t.members[kind] | default(value=[]) %}
+        {% set cards = t.members?[kind] or [] %}
         {% if cards %}
         <section class="topics__group" aria-labelledby="members-{{ kind }}">
             <h2 class="topics__group-title" id="members-{{ kind }}">{{ trans(key=section_keys | nth(n=loop.index0), lang=detected_lang) }} <span class="topics__group-count">{{ cards | length }}</span></h2>
             <ul class="topics__members">
                 {% for c in cards %}
                 <li class="topics__member">
-                    <a class="topics__member-link" href="{{ get_url(path=c.url | trim_start_matches(pat='/'), trailing_slash=true) }}">
+                    <a class="topics__member-link" href="{{ get_url(path=c.url | trim_start(pat='/'), trailing_slash=true) }}">
                         <span class="topics__member-title">{{ c.label }}{% if c.en %} <span class="topics__member-lang" title="English">EN</span>{% endif %}</span>
-                        {% if c.meta %}<span class="topics__member-meta">{% if c.meta is matching("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") %}{{ dates::day(value=c.meta, lang=detected_lang) }}{% else %}{{ c.meta | replace(from=" · TBD (translator)", to="") }}{% endif %}</span>{% endif %}
+                        {% if c.meta %}<span class="topics__member-meta">{% if c.meta is matching(pat="^[0-9]{4}-[0-9]{2}-[0-9]{2}$") %}{{ <dates.day value={c.meta} lang={detected_lang} /> }}{% else %}{{ c.meta | replace(from=" · TBD (translator)", to="") }}{% endif %}</span>{% endif %}
                         {% if c.desc %}<span class="topics__member-desc">{{ c.desc }}</span>{% endif %}
                     </a>
                 </li>
@@ -99,7 +98,7 @@
             <h2 class="topics__group-title" id="members-sources">{{ trans(key="topicSources", lang=detected_lang) }} <span class="topics__group-count">{{ t.source_count }}</span></h2>
             <ul class="topics__sources">
                 {% for s in t.sources %}
-                <li><a href="{{ get_url(path=s.url | trim_start_matches(pat='/'), trailing_slash=true) }}">{{ s.label }}</a></li>
+                <li><a href="{{ get_url(path=s.url | trim_start(pat='/'), trailing_slash=true) }}">{{ s.label }}</a></li>
                 {% endfor %}
             </ul>
         </section>

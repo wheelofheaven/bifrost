@@ -1,6 +1,8 @@
-{# Definition Box Shortcode for Wiki Terminology #}
-{% set def_term = term | default(value="") %}
-{% set def_type = type | default(value="standard") %}
+{# Definition Box Component for Wiki Terminology #}
+{% component definition(term="", type="standard") %}
+{% filter regex_replace(pattern=`\n\\s*\n`, rep="\n") %}
+{% set def_term = term %}
+{% set def_type = type %}
 
 <div class="wiki-definition-box wiki-definition-box--{{ def_type }}">
     {% if def_term %}
@@ -11,3 +13,5 @@
         {{ body | markdown | safe }}
     </div>
 </div>
+{% endfilter %}
+{% endcomponent definition %}

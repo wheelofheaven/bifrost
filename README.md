@@ -46,9 +46,9 @@ bifrost/
 ├── theme.toml          # Theme metadata
 ├── templates/          # Tera templates
 │   ├── base.html       # Root template
-│   ├── macros/         # Reusable macros
+│   ├── macros/         # Template components (`ns.name`)
 │   ├── partials/       # Included partials
-│   └── shortcodes/     # Markdown shortcodes
+│   └── shortcodes/     # Components for Markdown content
 ├── sass/               # SCSS (7-1 architecture)
 │   ├── abstracts/      # Variables, mixins
 │   ├── base/           # Reset, typography
@@ -66,7 +66,7 @@ See `theme.toml` for available options.
 
 ## Documentation
 
-Theme architecture, SCSS conventions, shortcode reference, and how to
+Theme architecture, SCSS conventions, component reference, and how to
 extend Bifrost: **<https://docs.wheelofheaven.world/contributing/dev/bifrost-theme/>**.
 
 ## License

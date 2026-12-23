@@ -1,5 +1,4 @@
-{%- import "macros/i18n-url.html" as i18n_url -%}
-{# Scripture quote shortcode.
+{# Scripture quote component.
 
    Pulls one verse, or a verse range, from a hosted book in /library/
    and renders it in a styled block that mirrors the library reader's
@@ -9,81 +8,63 @@
 
    Inline form (no body):
 
-       {{ scripture(book="genesis-woh", chapter=1, verse=6) }}
-       {{ scripture(book="genesis-woh", chapter=1, verse=6, to_verse=8) }}
+       {{ <scripture book="genesis-woh" chapter={1} verse={6} /> }}
+       {{ <scripture book="genesis-woh" chapter={1} verse={6} to_verse={8} /> }}
 
    With per-verse translit override — pairs each Hebrew/source token
    with its romanisation in a word-level interlinear row matching the
    library reader's `__interlinear-word` pattern:
 
-       {{ scripture(book="genesis-woh", chapter=1, verse=6,
-                    translit="Vayomer Elohim yehi raqia ...") }}
+       {{ <scripture book="genesis-woh" chapter={1} verse={6} translit="Vayomer Elohim yehi raqia ..." /> }}
 
    With explicit Hebrew + English overrides — for books whose chapter
    JSON isn't (yet) hosted in a WoH translation. Hebrew + translit
    still produce the word-level interlinear; the cite link points to
    the verse anchor in the book's library entry:
 
-       {{ scripture(book="jeremiah", chapter=1, verse=14,
-                    hebrew="וְהָיָה ...",
-                    translit="Ve-hayah ...",
-                    english="And it shall come to pass...") }}
+       {{ <scripture book="jeremiah" chapter={1} verse={14} hebrew="וְהָיָה ..." translit="Ve-hayah ..." english="And it shall come to pass..." /> }}
 
    Body form (paired) — overrides the displayed translation. When
    `body` is set without an explicit `translit`, the auto-Hebrew is
    skipped because the body is usually a partial clause and the
    JSON's Hebrew is the full verse — pairing them would mislead.
 
-       {% scripture(book="genesis-woh", chapter=1, verse=6) %}
+       {% <scripture book="genesis-woh" chapter={1} verse={6}> %}
        And Elohim said: let there be a firmament in the midst of the waters.
-       {% end %}
+       {% </scripture> %}
 
    Hidden behaviour:
    - Book title + original-language code come from
      `data/library/<book>/_meta.json`. Missing meta = fall back to the
      slug as title and `und` as language (overridden to `he` when
      `hebrew=` is supplied).
-   - If chapter JSON is missing, the shortcode renders from the
+   - If chapter JSON is missing, the component renders from the
      explicit overrides alone — useful for non-hosted books. #}
-
+{% component scripture(book, chapter, verse, to_verse=none, translit="", hebrew="", english="") %}
+{% filter regex_replace(pattern=`\n\\s*\n`, rep="\n") %}
+{%- set lang = <page_lang /> -%}
 {%- set _book = book | trim -%}
 {%- set _chapter = chapter -%}
 {%- set _verse = verse -%}
-{%- set _to_verse = to_verse | default(value=_verse) -%}
-{%- set _body = body | default(value="") | trim -%}
-{%- set _translit = translit | default(value="") | trim -%}
-{%- set _hebrew_override = hebrew | default(value="") | trim -%}
-{%- set _english_override = english | default(value="") | trim -%}
+{%- set _to_verse = to_verse or _verse -%}
+{%- set _body = (body or "") | trim -%}
+{%- set _translit = translit | trim -%}
+{%- set _hebrew_override = hebrew | trim -%}
+{%- set _english_override = english | trim -%}
 
 {%- set _meta = load_data(path="data/library/" ~ _book ~ "/_meta.json", required=false) -%}
 {%- set _book_title = _book -%}
 {%- set _original_lang = "und" -%}
 {%- if _meta -%}
-    {%- if _meta.titles and _meta.titles.en -%}{%- set _book_title = _meta.titles.en -%}
+    {%- if _meta.titles and _meta.titles?.en -%}{%- set _book_title = _meta.titles?.en -%}
     {%- elif _meta.title -%}{%- set _book_title = _meta.title -%}{%- endif -%}
     {%- if _meta.originalLang -%}{%- set _original_lang = _meta.originalLang -%}{%- endif -%}
 {%- endif -%}
 
 {%- set _chapter_data = load_data(path="data/library/" ~ _book ~ "/chapter-" ~ _chapter ~ ".json", required=false) -%}
 
-{# Detect page language from path. Zola's bare `lang` and `page.lang`
-   both report the site default ("en") inside shortcode context — see
-   wiki.html for the full note. #}
-{%- set _p = page.path | default(value=section.path | default(value="/")) -%}
-{%- set _detected = "en" -%}
-{%- if _p is starting_with("/zh-Hant/") -%}{%- set _detected = "zh-Hant" -%}
-{%- elif _p is starting_with("/zh/") -%}{%- set _detected = "zh" -%}
-{%- elif _p is starting_with("/de/") -%}{%- set _detected = "de" -%}
-{%- elif _p is starting_with("/fr/") -%}{%- set _detected = "fr" -%}
-{%- elif _p is starting_with("/es/") -%}{%- set _detected = "es" -%}
-{%- elif _p is starting_with("/ru/") -%}{%- set _detected = "ru" -%}
-{%- elif _p is starting_with("/ja/") -%}{%- set _detected = "ja" -%}
-{%- elif _p is starting_with("/ko/") -%}{%- set _detected = "ko" -%}
-{%- elif _p is starting_with("/he/") -%}{%- set _detected = "he" -%}
-{%- endif -%}
-
 {%- set _anchor = "#c" ~ _chapter ~ "p" ~ _verse -%}
-{%- set _book_url = i18n_url::content(path="library/" ~ _book, lang=_detected) -%}
+{%- set _book_url = <i18n_url.content path={"library/" ~ _book} lang /> -%}
 {%- set _verse_ref = _book_title ~ " " ~ _chapter ~ ":" ~ _verse -%}
 {%- if _to_verse != _verse -%}{%- set _verse_ref = _verse_ref ~ "-" ~ _to_verse -%}{%- endif -%}
 
@@ -98,7 +79,7 @@
 
 {%- set _have_json = _chapter_data and _chapter_data.paragraphs -%}
 
-<blockquote class="scripture" cite="{{ _book_url ~ _anchor | safe }}" data-book="{{ _book }}" data-chapter="{{ _chapter }}" data-verse="{{ _verse }}">
+<blockquote class="scripture" cite="{{ (_book_url ~ _anchor) | safe }}" data-book="{{ _book }}" data-chapter="{{ _chapter }}" data-verse="{{ _verse }}">
     {%- if _have_json -%}
         {%- for p in _chapter_data.paragraphs -%}
             {%- if p.n >= _verse and p.n <= _to_verse -%}
@@ -109,11 +90,11 @@
                    doesn't leak to the outer scope unless the branch's set is the
                    only assignment. So we re-evaluate inline at the use site. #}
                 {%- set _p_translation_initial = "" -%}
-                {%- if p.i18n and p.i18n.en -%}{%- set _p_translation_initial = p.i18n.en -%}
+                {%- if p.i18n and p.i18n?.en -%}{%- set _p_translation_initial = p.i18n?.en -%}
                 {%- elif p.text -%}{%- set _p_translation_initial = p.text -%}{%- endif -%}
 
                 {%- set _p_original_initial = "" -%}
-                {%- if p.i18n and p.i18n.en and p.text -%}{%- set _p_original_initial = p.text -%}{%- endif -%}
+                {%- if p.i18n and p.i18n?.en and p.text -%}{%- set _p_original_initial = p.text -%}{%- endif -%}
 
                 <div class="scripture__verse">
                     <span class="scripture__verse-num" aria-hidden="true">{{ p.n }}</span>
@@ -123,7 +104,7 @@
                         {%- elif _is_target and _english_override -%}
                             <p class="scripture__translation">{{ _english_override | markdown(inline=true) | safe }}</p>
                         {%- elif _p_translation_initial -%}
-                            <p class="scripture__translation">{{ _p_translation_initial | regex_replace(pattern=`\*([^*\s](?:[^*\n]*[^*\s])?)\*`, rep=`<em>${1}</em>`) | safe }}</p>
+                            <p class="scripture__translation">{{ _p_translation_initial | regex_replace(pattern=`\\*([^*\\s](?:[^*\n]*[^*\\s])?)\\*`, rep=`<em>${1}</em>`) | safe }}</p>
                         {%- endif -%}
 
                         {# Original-language + translit. Determine the effective
@@ -196,5 +177,7 @@
             </div>
         </div>
     {%- endif -%}
-    <cite class="scripture__citation"><a class="scripture__cite-link" href="{{ _book_url ~ _anchor | safe }}" title="Read this passage in {{ _book_title }}">{{ _verse_ref }}<span class="scripture__cite-arrow" aria-hidden="true"> →</span></a></cite>
+    <cite class="scripture__citation"><a class="scripture__cite-link" href="{{ (_book_url ~ _anchor) | safe }}" title="Read this passage in {{ _book_title }}">{{ _verse_ref }}<span class="scripture__cite-arrow" aria-hidden="true"> →</span></a></cite>
 </blockquote>
+{% endfilter %}
+{% endcomponent scripture %}

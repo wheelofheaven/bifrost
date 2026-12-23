@@ -1,6 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/genesis.html" as genesis %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
 
 {# Genesis four-lens reader, one chapter (/library/genesis-woh/lenses/N/).
 
@@ -16,19 +14,19 @@
    config.extra.genesis_show_drafts. Production config.toml never sets it. #}
 
 {% block content %}
-{% set n = page.extra.chapter %}
+{% set n = page?.extra?.chapter %}
 {% set chapter = load_data(path="data/library/genesis-woh/chapter-" ~ n ~ ".json") %}
 {% set verses = chapter.paragraphs %}
 {% set lensfile = load_data(path="data/library/genesis-woh/lenses/chapter-" ~ n ~ ".json", required=false) %}
-{% set show_drafts = config.extra.genesis_show_drafts | default(value=false) %}
+{% set show_drafts = config.extra.genesis_show_drafts or false %}
 {% set lens_status = "" %}
-{% if lensfile %}{% set lens_status = lensfile.lens.status | default(value="draft") %}{% endif %}
+{% if lensfile %}{% set lens_status = lensfile.lens?.status or "draft" %}{% endif %}
 {% set has_lenses = lensfile and (lens_status == "stable" or show_drafts) %}
 {% set is_draft = has_lenses and lens_status != "stable" %}
 {# Lens 3 (decoded) is written after the rest: count it, so a chapter
    without any says so once, above its cards. #}
 {% set_global decoded_count = 0 %}
-{% if has_lenses %}{% for p in lensfile.passages %}{% set k = p.decoded | default(value=[]) | length %}{% set_global decoded_count = decoded_count + k %}{% endfor %}{% endif %}
+{% if has_lenses %}{% for p in lensfile.passages %}{% set k = (p.decoded or []) | length %}{% set_global decoded_count = decoded_count + k %}{% endfor %}{% endif %}
 
 {% include "partials/schema/genesis-chapter.html" %}
 
@@ -37,10 +35,10 @@
         <header class="genesis__header">
             <p class="genesis__eyebrow">
                 <a href="{{ get_url(path='library/genesis-woh/lenses/', lang=detected_lang, trailing_slash=true) }}">Genesis</a>
-                <span aria-hidden="true">·</span> {{ page.extra.group_name | default(value="") }}
+                <span aria-hidden="true">·</span> {{ page?.extra?.group_name or "" }}
             </p>
-            <h1 class="genesis__title" id="page-title">{{ page.title }}</h1>
-            <p class="genesis__lede">{{ page.extra.chapter_title | default(value="") }}</p>
+            <h1 class="genesis__title" id="page-title">{{ page?.title }}</h1>
+            <p class="genesis__lede">{{ page?.extra?.chapter_title or "" }}</p>
             {# Reader-facing: what this chapter offers. Versions and review
                state are in the colophon at the foot of the page. #}
             <p class="genesis__meta">
@@ -48,7 +46,7 @@
                 <span aria-hidden="true">·</span>
                 {% if has_lenses %}Four lenses{% else %}Hebrew and literal for now{% endif %}
             </p>
-            {{ genesis::chapter_nav(page=page, chapter=n, lang=detected_lang, show_drafts=show_drafts) }}
+            {{ <genesis.chapter_nav page chapter={n} lang={detected_lang} show_drafts /> }}
             {% if is_draft %}
             <p class="genesis__draft" role="note">
                 <strong>Draft preview.</strong> Reading and Meaning for this chapter are
@@ -60,7 +58,7 @@
             {% endif %}
         </header>
 
-        {{ genesis::lens_slider(has_lenses=has_lenses, chapter=n) }}
+        {{ <genesis.lens_slider has_lenses chapter={n} /> }}
 
         <div class="genesis-reader{% if has_lenses %} genesis-reader--lensed{% endif %}">
             {% if has_lenses %}
@@ -70,10 +68,10 @@
             </p>
             {% endif %}
             {% for passage in lensfile.passages %}
-            {{ genesis::passage(passage=passage, verses=verses, chapter=n, lang=detected_lang, has_lenses=true) }}
+            {{ <genesis.passage passage verses chapter={n} lang={detected_lang} has_lenses={true} /> }}
             {% endfor %}
             {% else %}
-            {{ genesis::passage(passage=false, verses=verses, chapter=n, lang=detected_lang, has_lenses=false) }}
+            {{ <genesis.passage passage={false} verses chapter={n} lang={detected_lang} has_lenses={false} /> }}
             {% endif %}
         </div>
 
@@ -82,22 +80,22 @@
 
         <footer class="genesis__colophon">
             <p class="genesis__colophon-line">
-                Literal translation: <a href="{{ get_url(path='library/genesis-woh/', lang=detected_lang, trailing_slash=true) }}">Genesis, Wheel of Heaven translation</a>, version {{ chapter.translation.version | default(value="") }}, reviewed{% if chapter.translation.signedOffAt | default(value="") %} and signed off {{ chapter.translation.signedOffAt | date(format="%Y-%m-%d") }}{% endif %}.
+                Literal translation: <a href="{{ get_url(path='library/genesis-woh/', lang=detected_lang, trailing_slash=true) }}">Genesis, Wheel of Heaven translation</a>, version {{ chapter.translation?.version or "" }}, reviewed{% if chapter.translation?.signedOffAt or "" %} and signed off {{ chapter.translation?.signedOffAt | date(format="%Y-%m-%d") }}{% endif %}.
             </p>
             {% if has_lenses %}
             <p class="genesis__colophon-line">
-                Reading and Meaning: version {{ lensfile.lens.version }}{% if lens_status == "stable" %}, reviewed{% if lensfile.lens.signedOffAt %} and signed off {{ lensfile.lens.signedOffAt | date(format="%Y-%m-%d") }}{% endif %}{% else %}, {{ lens_status }}{% endif %}.
+                Reading and Meaning: version {{ lensfile.lens?.version }}{% if lens_status == "stable" %}, reviewed{% if lensfile.lens?.signedOffAt %} and signed off {{ lensfile.lens?.signedOffAt | date(format="%Y-%m-%d") }}{% endif %}{% else %}, {{ lens_status }}{% endif %}.
             </p>
             {% endif %}
         </footer>
 
         <nav class="genesis__pager" aria-label="Chapters">
-            {% if page.lower %}
-            <a class="genesis__pager-link genesis__pager-link--prev" href="{{ page.lower.permalink | safe }}" rel="prev"><span aria-hidden="true">←</span> {{ page.lower.title }}</a>
+            {% if page?.lower %}
+            <a class="genesis__pager-link genesis__pager-link--prev" href="{{ page?.lower?.permalink | safe }}" rel="prev"><span aria-hidden="true">←</span> {{ page?.lower?.title }}</a>
             {% else %}<span></span>{% endif %}
             <a class="genesis__pager-link genesis__pager-link--index" href="{{ get_url(path='library/genesis-woh/lenses/', lang=detected_lang, trailing_slash=true) }}">All chapters</a>
-            {% if page.higher %}
-            <a class="genesis__pager-link genesis__pager-link--next" href="{{ page.higher.permalink | safe }}" rel="next">{{ page.higher.title }} <span aria-hidden="true">→</span></a>
+            {% if page?.higher %}
+            <a class="genesis__pager-link genesis__pager-link--next" href="{{ page?.higher?.permalink | safe }}" rel="next">{{ page?.higher?.title }} <span aria-hidden="true">→</span></a>
             {% else %}<span></span>{% endif %}
         </nav>
     </div>
@@ -107,5 +105,5 @@
 {% endblock content %}
 
 {% block trail %}
-{% set_global page_trail = breadcrumbs::generic_page(title=page.title, parent_title="Genesis in Four Lenses", parent_path="library/genesis-woh/lenses/", lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.generic_page title={page?.title} parent_title="Genesis in Four Lenses" parent_path="library/genesis-woh/lenses/" lang={detected_lang} /> %}
 {% endblock trail %}

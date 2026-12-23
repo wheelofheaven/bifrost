@@ -1,6 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/i18n-url.html" as i18n_url %}
 
 {% block content %}
 {% set map_ages = load_data(path="data/map/ages.json") %}
@@ -14,9 +12,9 @@
 
     <header class="map-hero">
         <p class="map-hero__eyebrow">Wheel of Heaven</p>
-        <h1 class="map-hero__title" id="map-title">{{ page.title }}</h1>
+        <h1 class="map-hero__title" id="map-title">{{ page?.title }}</h1>
         <p class="map-hero__lede" data-ai-summary="true">
-            {{ page.description }}
+            {{ page?.description }}
         </p>
     </header>
 
@@ -144,20 +142,20 @@
                         {% for cluster in earth_clusters %}
                         <g class="map-earth-cluster map-earth-cluster--{{ cluster.color }} map-earth-cluster--{{ cluster.id }}" data-earth-cluster="{{ cluster.id }}">
                             {% for node in cluster.nodes %}
-                            {% set node_label = map_copy.earthNodes[node.id] %}
+                            {% set node_label = map_copy.earthNodes?[node.id] %}
                             <a
-                                class="map-earth-node map-earth-node--{{ cluster.color }} map-earth-node--{{ node.emphasis | default(value='normal') }}"
-                                href="{{ i18n_url::content(path=node.href, lang=detected_lang) | safe }}"
+                                class="map-earth-node map-earth-node--{{ cluster.color }} map-earth-node--{{ node.emphasis or 'normal' }}"
+                                href="{{ <i18n_url.content path={node.href} lang={detected_lang} /> | safe }}"
                                 data-earth-node-id="{{ node.id }}"
                                 data-earth-node-ages="{{ node.ages | join(sep=',') }}"
                                 data-earth-node-x="{{ node.x }}"
                                 data-earth-node-y="{{ node.y }}"
                                 data-map-title="{{ node_label }}"
-                                data-map-summary="{{ node.summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
+                                data-map-summary="{{ (node.summary or "") | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}"
                                 transform="translate({{ node.x }} {{ node.y }})"
                             >
                                 <title>{{ node_label | replace(from="\n", to=" ") }}</title>
-                                <text class="map-earth-node__label" text-anchor="{{ node.anchor | default(value='middle') }}" y="5">
+                                <text class="map-earth-node__label" text-anchor="{{ node.anchor or 'middle' }}" y="5">
                                     {%- for line in node_label | split(pat="\n") -%}
                                     <tspan x="0" {% if not loop.first %}dy="1.25em"{% endif %}>{{ line }}</tspan>
                                     {%- endfor -%}
@@ -182,16 +180,16 @@
                     {#- Tera has no object literals: keep the shown traditions as parallel lists. -#}
                     {% set_global shelf_trads = [] %}{% set_global shelf_names = [] %}{% set_global shelf_counts = [] %}
                     {% for t in shelf_catalog.traditions %}
-                        {% set t_n = shelf_catalog.books | filter(attribute="tradition", value=t.id) | length %}
+                        {% set t_n = [it for it in shelf_catalog.books if it.tradition == t.id] | length %}
                         {% if t_n > 0 %}
-                        {% set t_name = t.name[detected_lang] | default(value=t.name.en) %}
-                        {% set_global shelf_trads = shelf_trads | concat(with=t.id) %}
-                        {% set_global shelf_names = shelf_names | concat(with=t_name) %}
-                        {% set_global shelf_counts = shelf_counts | concat(with=t_n) %}
+                        {% set t_name = t.name?[detected_lang] or t.name?.en %}
+                        {% set_global shelf_trads = [...shelf_trads, t.id] %}
+                        {% set_global shelf_names = [...shelf_names, t_name] %}
+                        {% set_global shelf_counts = [...shelf_counts, t_n] %}
                         {% endif %}
                     {% endfor %}
                     {% set shelf_total = shelf_catalog.books | length %}
-                    {% set ds_section = get_section(path="datasets/_index.md") %}
+                    {% set ds_section = get_section(path="datasets/_index.md", lang=config.default_language) %}
                     {% set ds_pages = ds_section.pages | sort(attribute="title") %}
                     {#- Flow layout: estimate each label's width (chars × 7.4 at 14px +
                         count + gap), wrap rows at the chord width, centre each row. -#}
@@ -201,15 +199,15 @@
                     {% for t_id in shelf_trads %}
                         {% set t_name = shelf_names[loop.index0] %}
                         {% set t_len = t_name | length %}{% set t_w = t_len * 7.4 + 52 %}
-                        {% if shelf_cur + t_w > shelf_max %}{% set_global shelf_widths = shelf_widths | concat(with=shelf_cur) %}{% set_global shelf_row = shelf_row + 1 %}{% set_global shelf_cur = 0 %}{% endif %}
-                        {% set_global shelf_rows = shelf_rows | concat(with=shelf_row) %}
-                        {% set_global shelf_offs = shelf_offs | concat(with=shelf_cur) %}
+                        {% if shelf_cur + t_w > shelf_max %}{% set_global shelf_widths = [...shelf_widths, shelf_cur] %}{% set_global shelf_row = shelf_row + 1 %}{% set_global shelf_cur = 0 %}{% endif %}
+                        {% set_global shelf_rows = [...shelf_rows, shelf_row] %}
+                        {% set_global shelf_offs = [...shelf_offs, shelf_cur] %}
                         {% set_global shelf_cur = shelf_cur + t_w %}
                     {% endfor %}
-                    {% set_global shelf_widths = shelf_widths | concat(with=shelf_cur) %}
-                    <g class="map-shelves" role="group" aria-label="{{ map_copy.shelves.library }} · {{ map_copy.shelves.datasets }}">
+                    {% set_global shelf_widths = [...shelf_widths, shelf_cur] %}
+                    <g class="map-shelves" role="group" aria-label="{{ map_copy.shelves?.library }} · {{ map_copy.shelves?.datasets }}">
                         <a class="map-shelf__caption" href="{{ get_url(path='library/', lang=detected_lang, trailing_slash=true) }}" transform="translate(834 2206)">
-                            <text text-anchor="middle">{{ map_copy.shelves.library }} · {{ shelf_total }} {{ map_copy.shelves.texts }}</text>
+                            <text text-anchor="middle">{{ map_copy.shelves?.library }} · {{ shelf_total }} {{ map_copy.shelves?.texts }}</text>
                         </a>
                         {% for t_id in shelf_trads %}
                         {% set t_name = shelf_names[loop.index0] %}{% set t_n = shelf_counts[loop.index0] %}
@@ -218,17 +216,17 @@
                         {% set x = 834 - row_w / 2 + shelf_offs[loop.index0] + 15 %}
                         {% set row_y = 2232 + row * 24 %}
                         <a class="map-shelf__item map-shelf__item--library" href="{{ get_url(path='library/', lang=detected_lang, trailing_slash=true) }}#tradition-{{ t_id }}" transform="translate({{ x }} {{ row_y }})" data-map-title="{{ t_name }}">
-                            <title>{{ t_name }} — {{ t_n }} {{ map_copy.shelves.texts }}</title>
+                            <title>{{ t_name }} — {{ t_n }} {{ map_copy.shelves?.texts }}</title>
                             <text text-anchor="start">{{ t_name }}<tspan class="map-shelf__count" dx="5">{{ t_n }}</tspan></text>
                         </a>
                         {% endfor %}
                         {% set ds_top = 2232 + (shelf_row + 1) * 24 + 12 %}
                         <a class="map-shelf__caption" href="{{ get_url(path='datasets/', trailing_slash=true) }}" transform="translate(834 {{ ds_top }})">
-                            <text text-anchor="middle">{{ map_copy.shelves.datasets }} · {{ map_copy.shelves.datasetsNote }}</text>
+                            <text text-anchor="middle">{{ map_copy.shelves?.datasets }} · {{ map_copy.shelves?.datasetsNote }}</text>
                         </a>
-                        {% set n_ds = ds_pages | length %}{% set ds_half = n_ds / 2 %}{% set ds_cols = ds_half | round(method="ceil") %}
+                        {% set n_ds = ds_pages | length %}{% set ds_half = n_ds / 2 %}{% set ds_cols = ds_half | round(method="ceil") | int %}
                         {% for d in ds_pages %}
-                        {% set row_f = loop.index0 / ds_cols %}{% set row = row_f | round(method="floor") %}
+                        {% set row_f = loop.index0 / ds_cols %}{% set row = row_f | round(method="floor") | int %}
                         {% set col = loop.index0 - row * ds_cols %}
                         {% set x = 254 + (col + 0.5) * (1160 / ds_cols) %}
                         <a class="map-shelf__item map-shelf__item--data" href="{{ d.permalink | safe }}" transform="translate({{ x }} {{ ds_top + 25 + row * 23 }})" data-map-title="{{ d.title }}">
@@ -248,12 +246,12 @@
                             class="map-age map-age--{{ age.color }}{% if age.id == 'age-of-aquarius' %} is-active{% endif %}"
                             href="{{ get_url(path=age.href, lang=detected_lang, trailing_slash=true) }}"
                             data-map-age="{{ age.id }}"
-                            data-map-title="{{ map_copy.ages[age.id] }}"
-                            data-map-summary="{{ age.summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
+                            data-map-title="{{ map_copy.ages?[age.id] }}"
+                            data-map-summary="{{ (age.summary or "") | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}"
                             data-map-point-x="{{ age.x }}"
                             data-map-point-y="{{ age.y }}"
                         >
-                            <title>{{ map_copy.ages[age.id] }} — {{ age.dates }}</title>
+                            <title>{{ map_copy.ages?[age.id] }} — {{ age.dates }}</title>
                             <path class="map-age__hit" d="{{ age.path }}" />
                             <path class="map-age__segment" d="{{ age.path }}" />
                         </a>
@@ -261,14 +259,14 @@
                             class="map-age-label"
                             href="{{ get_url(path=age.href, lang=detected_lang, trailing_slash=true) }}"
                             data-map-age="{{ age.id }}"
-                            data-map-title="{{ map_copy.ages[age.id] }}"
-                            data-map-summary="{{ age.summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
+                            data-map-title="{{ map_copy.ages?[age.id] }}"
+                            data-map-summary="{{ (age.summary or "") | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}"
                         >
                             <text class="map-age-label__name">
-                                <textPath href="#map-age-arc-{{ age.id }}" startOffset="50%" text-anchor="middle">{{ map_copy.ages[age.id] }}</textPath>
+                                <textPath href="#map-age-arc-{{ age.id }}" startOffset="50%" text-anchor="middle">{{ map_copy.ages?[age.id] }}</textPath>
                             </text>
                         </a>
-                        <text class="map-age-stamp" data-map-age="{{ age.id }}" x="{{ age.stamp.x }}" y="{{ age.stamp.y }}" transform="rotate({{ age.stamp.rotate }})" aria-hidden="true">{{ age.stamp.text }}</text>
+                        <text class="map-age-stamp" data-map-age="{{ age.id }}" x="{{ age.stamp?.x }}" y="{{ age.stamp?.y }}" transform="rotate({{ age.stamp?.rotate }})" aria-hidden="true">{{ age.stamp?.text }}</text>
                         {% endfor %}
                     </g>
 
@@ -280,8 +278,8 @@
                         {% for age in map_ages %}
                         {% if age.day_box %}
                         <g class="map-day" data-map-age="{{ age.id }}" aria-hidden="true">
-                            <rect class="map-day__box" x="{{ age.day_box.x }}" y="{{ age.day_box.y }}" width="{{ age.day_box.w }}" height="{{ age.day_box.h }}" rx="2" />
-                            <text class="map-day__label" x="{{ age.day_box.x + age.day_box.w / 2 }}" y="{{ age.day_box.y + age.day_box.h / 2 + 5 }}" text-anchor="middle">{{ map_copy.days[age.id] }}</text>
+                            <rect class="map-day__box" x="{{ age.day_box?.x }}" y="{{ age.day_box?.y }}" width="{{ age.day_box?.w }}" height="{{ age.day_box?.h }}" rx="2" />
+                            <text class="map-day__label" x="{{ age.day_box?.x + age.day_box?.w / 2 }}" y="{{ age.day_box?.y + age.day_box?.h / 2 + 5 }}" text-anchor="middle">{{ map_copy.days?[age.id] }}</text>
                         </g>
                         {% endif %}
                         {% endfor %}
@@ -322,7 +320,7 @@
 
                     <g class="map-notes" aria-hidden="true">
                         {% for note in map_notes %}
-                        {% set note_text = map_copy.notes[note.id] %}
+                        {% set note_text = map_copy.notes?[note.id] %}
                         <text
                             class="map-note map-note--{{ note.size }}{% if note.style %} map-note--{{ note.style }}{% endif %}"
                             x="{{ note.x }}" y="{{ note.y }}"
@@ -340,25 +338,25 @@
                         {% set node_title = "" %}
                         {% set node_summary = node.summary %}
                         {% if node.label_key %}
-                            {% set node_title = map_copy.nodeLabels[node.label_key] %}
+                            {% set node_title = map_copy.nodeLabels?[node.label_key] %}
                         {% else %}
-                            {% set node_page_slug = node.href | trim_end_matches(pat="/") %}
+                            {% set node_page_slug = node.href | trim_end(pat="/") %}
                             {% set node_page_path = node_page_slug ~ ".md" %}
                             {% if detected_lang != "en" %}
                                 {% set node_page_path = detected_lang ~ "/" ~ node_page_path %}
                             {% endif %}
-                            {% set node_page = get_page(path=node_page_path) %}
+                            {% set node_page = get_page(path=node_page_path, lang=config.default_language) %}
                             {% set node_title = node_page.title %}
                             {% set node_summary = node_page.description %}
                         {% endif %}
                         <a
                             class="map-node map-node--{{ node.type }} map-node--priority-{{ node.priority }}{% if node.age == 'age-of-aquarius' or node.age == 'core' %} is-related{% endif %}"
-                            href="{{ i18n_url::content(path=node.href, lang=detected_lang) | safe }}"
+                            href="{{ <i18n_url.content path={node.href} lang={detected_lang} /> | safe }}"
                             data-node-id="{{ node.id }}"
                             data-node-age="{{ node.age }}"
                             data-node-type="{{ node.type }}"
                             data-map-title="{{ node_title }}"
-                            data-map-summary="{{ node_summary | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"
+                            data-map-summary="{{ (node_summary or "") | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}"
                             transform="translate({{ node.x }} {{ node.y }})"
                         >
                             <title>{{ node_title | replace(from="\n", to=" ") }}</title>
@@ -425,5 +423,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::community(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.community page lang={detected_lang} /> %}
 {% endblock trail %}

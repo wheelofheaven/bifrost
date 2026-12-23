@@ -1,6 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/dates.html" as dates %}
 
 {% block content %}
 {% include "partials/schema/faq-page.html" %}
@@ -10,34 +8,34 @@
     <div class="faq__container">
         <article class="faq__article" role="article" aria-labelledby="faq-title">
             <header class="faq__header">
-                <h1 class="faq__title" id="faq-title">{{ page.title }}</h1>
+                <h1 class="faq__title" id="faq-title">{{ page?.title }}</h1>
 
-                {% if page.description %}
-                <p class="faq__description">{{ page.description }}</p>
+                {% if page?.description %}
+                <p class="faq__description">{{ page?.description }}</p>
                 {% endif %}
 
-                {% if page.extra.summary %}
+                {% if page?.extra?.summary %}
                 <div class="faq__summary" data-ai-summary="true">
-                    <p>{{ page.extra.summary }}</p>
+                    <p>{{ page?.extra?.summary }}</p>
                 </div>
                 {% endif %}
 
-                {% if page.extra.last_updated %}
+                {% if page?.extra?.last_updated %}
                 <p class="faq__meta">
-                    <time datetime="{{ page.extra.last_updated }}">{{ trans(key='pageLastUpdated', lang=detected_lang) | trim_end_matches(pat=':') | trim }} {{ dates::day(value=page.extra.last_updated, lang=detected_lang, long=true) }}</time>
+                    <time datetime="{{ page?.extra?.last_updated }}">{{ trans(key='pageLastUpdated', lang=detected_lang) | trim_end(pat=':') | trim }} {{ <dates.day value={page?.extra?.last_updated} lang={detected_lang} long={true} /> }}</time>
                 </p>
                 {% endif %}
             </header>
 
-            {% if page.content and not page.extra.faq_groups %}
-            <div class="faq__content">{{ page.content | safe }}</div>
+            {% if page?.content and not page?.extra?.faq_groups %}
+            <div class="faq__content">{{ page?.content | safe }}</div>
             {% endif %}
 
-            {% if page.extra.faq_groups %}
+            {% if page?.extra?.faq_groups %}
             <nav class="faq__toc" aria-label="{{ trans(key='onThisPage', lang=detected_lang) }}">
                 <h2 class="faq__toc-title">{{ trans(key='onThisPage', lang=detected_lang) }}</h2>
                 <ul class="faq__toc-list">
-                    {% for group in page.extra.faq_groups %}
+                    {% for group in page?.extra?.faq_groups %}
                     <li><a href="#{{ group.slug }}">{{ group.title }}</a></li>
                     {% endfor %}
                 </ul>
@@ -53,7 +51,7 @@
             </div>
             <p class="faq__none" data-faq-none role="status" hidden>{{ trans(key='faqNoMatch', lang=detected_lang) }}</p>
 
-            {% for group in page.extra.faq_groups %}
+            {% for group in page?.extra?.faq_groups %}
             <section class="faq__group" aria-labelledby="{{ group.slug }}">
                 <h2 class="faq__group-title" id="{{ group.slug }}">{{ group.title }}</h2>
                 <div class="faq__list">
@@ -87,5 +85,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::community(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.community page lang={detected_lang} /> %}
 {% endblock trail %}

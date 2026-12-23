@@ -302,7 +302,7 @@ content:
 - `[extra] references` field on wiki entries
 
 The remaining edge cases (generic `<blockquote>` and `<cite>` in
-`_base.scss`, the definition shortcode body) are intentionally left
+`_base.scss`, the definition component body) are intentionally left
 on body sans — `<cite>` is short attribution metadata (layer 4
 territory) and a bare unscoped `<blockquote>` is rare enough on this
 site that the section-specific rules cover the real cases.

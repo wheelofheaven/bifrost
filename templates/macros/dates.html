@@ -2,10 +2,10 @@
    month names, so `%b %d, %Y` printed "Dec 16, 2026" on every translated
    page.
 
-     {{ dates::day(value=page.date, lang=detected_lang) }}
-     {{ dates::day(value=page.date, lang=detected_lang, long=true) }}   English month in full
-     {{ dates::day(value=page.date, lang=detected_lang, year=false) }}  day and month only #}
-{% macro day(value, lang="en", long=false, year=true) %}
+     {{ <dates.day value={page?.date} lang={detected_lang} /> }}
+     {{ <dates.day value={page?.date} lang={detected_lang} long={true} /> }}   English month in full
+     {{ <dates.day value={page?.date} lang={detected_lang} year={false} /> }}  day and month only #}
+{% component dates.day(value, lang="en", long=none, year=true) %}
 {%- set d = value | date(format="%-d") -%}
 {%- set m = value | date(format="%-m") | int -%}
 {%- set y = value | date(format="%Y") -%}
@@ -35,4 +35,4 @@
 {%- else -%}
 {{ value | date(format="%b %-d, %Y") }}
 {%- endif -%}
-{% endmacro day %}
+{% endcomponent dates.day %}

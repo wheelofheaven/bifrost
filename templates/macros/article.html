@@ -1,17 +1,14 @@
-{# Article macros — Articles (Explainers)
+{# Article components — Articles (Explainers)
 
    Render-helpers for the Articles section index. Parallel to
    `macros/dispatch.html`: a `card()` for the chronological feed and a
    `card_lead()` for the magazine-cover treatment at the top.
 
    Usage:
-     {% import "macros/article.html" as article %}
-     {{ article::card_lead(page=entries | first) }}
-     {{ article::card(page=page) }}
+     {{ <article.card_lead page={entries | first} /> }}
+     {{ <article.card page /> }}
 
    See .claude/rules/content-editing.md ("Articles (Explainers)"). #}
-{% import "macros/dates.html" as dates %}
-{% import "macros/category.html" as category_name %}
 
 {# Chip — small pill naming the article's type (Explainer, Comparison).
    The section-type sibling of the Dispatch chip. It is a link: clicking it
@@ -19,9 +16,9 @@
    filter script in articles-section.html).
 
    Usage:
-     {{ article::chip(type=page.extra.article_type | default(value="explainer"), lang=detected_lang) }} #}
-{% macro chip(type="explainer", lang="en") %}
-{%- set _type = type | default(value="explainer") | lower -%}
+     {{ <article.chip type={page?.extra?.article_type | default(value="explainer")} lang={detected_lang} /> }} #}
+{% component article.chip(type="explainer", lang="en") %}
+{%- set _type = (type or "explainer") | lower -%}
 {%- if _type == "comparison" -%}
     {%- set _label = trans(key="articleChipComparison", lang=lang) -%}
 {%- else -%}
@@ -39,12 +36,12 @@
     </svg>
     <span class="article-chip__label">{{ _label }}</span>
 </a>
-{% endmacro chip %}
+{% endcomponent article.chip %}
 
 {# Compact claim-type pill — a tiny color-tinted chip for the card meta
-   row. Use the full `claim-badge.html` macro on the article page itself;
+   row. Use the full `claim-badge.html` component on the article page itself;
    this one trades the affordances for density. #}
-{% macro claim_pill(claim_type="", lang="en") %}
+{% component article.claim_pill(claim_type="", lang="en") %}
 {% if claim_type %}
 {% if claim_type == "direct" %}{% set label = trans(key="claimTypeDirect", lang=lang) %}
 {% elif claim_type == "framework" %}{% set label = trans(key="claimTypeFramework", lang=lang) %}
@@ -55,27 +52,27 @@
 <span class="article-card__claim article-card__claim--{{ claim_type }}"
       title="{{ label }}">{{ label }}</span>
 {% endif %}
-{% endmacro claim_pill %}
+{% endcomponent article.claim_pill %}
 
 {# Card — feed-view entry for an article. #}
-{% macro card(page, lang="en") %}
+{% component article.card(page, lang="en") %}
 <article class="article-card"
          data-title="{{ page.title | lower }}"
-         data-category="{{ page.extra.category | default(value='') | lower }}"
-         data-type="{{ page.extra.article_type | default(value='explainer') | lower }}"
-         data-claim-type="{{ page.extra.claim_type | default(value='') }}"
-         data-date="{{ page.date | default(value='') }}">
+         data-category="{{ (page.extra.category or '') | lower }}"
+         data-type="{{ (page.extra.article_type or 'explainer') | lower }}"
+         data-claim-type="{{ page.extra.claim_type or '' }}"
+         data-date="{{ page.date or '' }}">
     <div class="article-card__meta">
         {% if page.extra.category %}
-        <span class="article-card__category">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span>
+        <span class="article-card__category">{{ <category.name cat={page.extra.category} lang /> }}</span>
         {% endif %}
         {% if page.date %}
         <time class="article-card__date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">
-            {{ dates::day(value=page.date, lang=lang) }}
+            {{ <dates.day value={page.date} lang /> }}
         </time>
         {% endif %}
-        {% if page.word_count %}
-        <span class="article-card__reading-time">{{ (page.word_count / 200) | round(method="ceil") }} {{ trans(key="readingTimeUnit", lang=lang) }}</span>
+        {% if page.reading_time %}
+        <span class="article-card__reading-time">{{ page.reading_time }} {{ trans(key="readingTimeUnit", lang=lang) }}</span>
         {% endif %}
     </div>
     <h2 class="article-card__title">
@@ -84,13 +81,13 @@
     {% if page.extra.card_summary or page.description or page.extra.summary %}
     {# Hoisted set: inline `default()` in output position double-escapes its fallback
        (Tera bug); markdown(inline=true) renders the summary's *emphasis* properly. #}
-    {% set card_summary = page.extra.card_summary | default(value=page.description) | default(value=page.extra.summary) %}
+    {% set card_summary = (page.extra.card_summary or page.description) or page.extra.summary %}
     <p class="article-card__summary">
         {{ card_summary | markdown(inline=true) | safe }}
     </p>
     {% endif %}
 </article>
-{% endmacro card %}
+{% endcomponent article.card %}
 
 {# Lead card — magazine-cover treatment for the featured/most-recent
    article at the top of the section index. Same data, heavier visual
@@ -100,21 +97,21 @@
    Meta row is intentionally lean here — kicker + category + date.
    Claim type and reading time are still on the per-article page; the
    lead exists to hook the reader, not to expose every facet. #}
-{% macro card_lead(page, lang="en") %}
+{% component article.card_lead(page, lang="en") %}
 <article class="article-card article-card--lead"
          data-title="{{ page.title | lower }}"
-         data-category="{{ page.extra.category | default(value='') | lower }}"
-         data-type="{{ page.extra.article_type | default(value='explainer') | lower }}"
-         data-claim-type="{{ page.extra.claim_type | default(value='') }}"
-         data-date="{{ page.date | default(value='') }}">
+         data-category="{{ (page.extra.category or '') | lower }}"
+         data-type="{{ (page.extra.article_type or 'explainer') | lower }}"
+         data-claim-type="{{ page.extra.claim_type or '' }}"
+         data-date="{{ page.date or '' }}">
     <div class="article-card__meta">
         <span class="article-card__lead-kicker">{{ trans(key="articleFeaturedKicker", lang=lang) }}</span>
         {% if page.extra.category %}
-        <span class="article-card__category">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span>
+        <span class="article-card__category">{{ <category.name cat={page.extra.category} lang /> }}</span>
         {% endif %}
         {% if page.date %}
         <time class="article-card__date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">
-            {{ dates::day(value=page.date, lang=lang) }}
+            {{ <dates.day value={page.date} lang /> }}
         </time>
         {% endif %}
     </div>
@@ -124,10 +121,10 @@
     {% if page.extra.card_summary or page.description or page.extra.summary %}
     {# Hoisted set: inline `default()` in output position double-escapes its fallback
        (Tera bug); markdown(inline=true) renders the summary's *emphasis* properly. #}
-    {% set card_summary = page.extra.card_summary | default(value=page.description) | default(value=page.extra.summary) %}
+    {% set card_summary = (page.extra.card_summary or page.description) or page.extra.summary %}
     <p class="article-card__summary">
         {{ card_summary | markdown(inline=true) | safe }}
     </p>
     {% endif %}
 </article>
-{% endmacro card_lead %}
+{% endcomponent article.card_lead %}

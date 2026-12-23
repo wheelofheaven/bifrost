@@ -1,8 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/library.html" as library_macros %}
-{% import "macros/section-icons.html" as section_icons %}
-{% import "macros/i18n-url.html" as i18n_url %}
-{% import "macros/fallback.html" as fallback %}
 
 {% block content %}
 {# Load catalog for auto-discovery #}
@@ -28,11 +24,11 @@
         {% set_global total_paragraphs = total_paragraphs + book_entry.paragraphs %}
         {% for lang in book_entry.availableLangs %}
             {% if lang not in all_languages %}
-                {% set_global all_languages = all_languages | concat(with=lang) %}
+                {% set_global all_languages = [...all_languages, lang] %}
             {% endif %}
         {% endfor %}
     {% elif book_entry.status == "planned" %}
-        {% set_global planned_books = planned_books | concat(with=book_entry) %}
+        {% set_global planned_books = [...planned_books, book_entry] %}
     {% endif %}
 {% endfor %}
 
@@ -45,10 +41,10 @@
     {% if book_entry.status == "complete" or book_entry.status == "partial" %}
         {% set lens_index = load_data(path="data/library/" ~ book_entry.slug ~ "/lenses/_lenses.json", required=false) %}
         {% if lens_index and lens_index.chapters %}
-            {% set lens_stable = lens_index.chapters | filter(attribute="status", value="stable") %}
+            {% set lens_stable = [it for it in lens_index.chapters if it.status == "stable"] %}
             {% if lens_stable | length > 0 %}
-                {% set_global lensed_books = lensed_books | concat(with=book_entry) %}
-                {% set_global lensed_slugs = lensed_slugs | concat(with=book_entry.slug) %}
+                {% set_global lensed_books = [...lensed_books, book_entry] %}
+                {% set_global lensed_slugs = [...lensed_slugs, book_entry.slug] %}
             {% endif %}
         {% endif %}
     {% endif %}
@@ -59,7 +55,7 @@
         <!-- Header with title + count + search -->
         <header class="wiki-header">
             <div class="wiki-header__left">
-                <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="library") }}</span>
+                <span class="section-mark section-mark--hero" aria-hidden="true">{{ <section_icons.section slug="library" /> }}</span>
                 <h1 class="wiki-header__title">{{ section.title }}</h1>
                 <span class="wiki-header__count">{{ available_count }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</span>
                 {# Source sheets are English-only for now, so every language links /sheets/. #}
@@ -96,14 +92,14 @@
                         {% set_global l_book_data = load_data(path="data/library/" ~ lens_book.slug ~ ".json", required=false) %}
                     {% endif %}
                     {% if l_book_data %}
-                    {% set l_title = library_macros::get_book_title(book_data=l_book_data, lang=detected_lang) | trim %}
+                    {% set l_title = <library.get_book_title book_data={l_book_data} lang={detected_lang} /> | trim %}
                     {% set l_index = load_data(path="data/library/" ~ lens_book.slug ~ "/lenses/_lenses.json", required=false) %}
-                    {% set l_chapters = l_index.chapters | filter(attribute="status", value="stable") | map(attribute="chapter") | sort %}
+                    {% set l_chapters = [it.chapter for it in l_index.chapters if it.status == "stable"] | sort %}
                     {% set l_first = l_chapters | first %}
                     {% set l_last = l_chapters | last %}
-                    {% set l_lang = library_macros::lang_name(code=lens_book.originalLang | default(value=""), lang=detected_lang) | trim | replace(from="Ancient ", to="") %}
+                    {% set l_lang = <library.lang_name code={lens_book.originalLang or ""} lang={detected_lang} /> | trim | replace(from="Ancient ", to="") %}
                     <li class="library-lenses__item">
-                        <a class="library-lenses__link" href="{{ i18n_url::content(path='library/' ~ lens_book.slug ~ '/lenses', lang=detected_lang) | safe }}">
+                        <a class="library-lenses__link" href="{{ <i18n_url.content path={'library/' ~ lens_book.slug ~ '/lenses'} lang={detected_lang} /> | safe }}">
                             <span class="library-lenses__text">
                                 <span class="library-lenses__name">{{ l_title }} {{ l_first }}{% if l_last != l_first %}–{{ l_last }}{% endif %}:</span>
                                 {{ trans(key="libraryLensesLede", lang=detected_lang) | replace(from="%lang%", to=l_lang) }}
@@ -126,7 +122,7 @@
             </h2>
             <ul class="library-lenses__list">
                 <li class="library-lenses__item">
-                    <a class="library-lenses__link" href="{{ i18n_url::content(path='datasets/woh-parallel-corpus', lang=detected_lang) | safe }}">
+                    <a class="library-lenses__link" href="{{ <i18n_url.content path="datasets/woh-parallel-corpus" lang={detected_lang} /> | safe }}">
                         <span class="library-lenses__text">
                             <span class="library-lenses__name">{{ trans(key="libraryDatasetsName", lang=detected_lang) }}:</span>
                             {{ trans(key="libraryDatasetsLede", lang=detected_lang) }}
@@ -138,7 +134,7 @@
             <p class="library-datasets__mirrors">
                 <a href="https://huggingface.co/wheelofheaven" rel="external">Hugging Face</a> &middot;
                 <a href="https://www.kaggle.com/zarazinsfuss" rel="external">Kaggle</a> &middot;
-                <a href="{{ i18n_url::content(path='datasets', lang=detected_lang) | safe }}">{{ trans(key="libraryDatasetsAll", lang=detected_lang) }}</a>
+                <a href="{{ <i18n_url.content path="datasets" lang={detected_lang} /> | safe }}">{{ trans(key="libraryDatasetsAll", lang=detected_lang) }}</a>
             </p>
         </section>
 
@@ -149,7 +145,7 @@
            so featuring an entry doesn't remove it from the main flow.
            JS hides this section when a filter/search/curation toggle is
            active (curated overview, not a search result). #}
-        {% set featured_books_raw = catalog.books | filter(attribute="featuredOrder") %}
+        {% set featured_books_raw = [it for it in catalog.books if it.featuredOrder] %}
         {% set featured_books = featured_books_raw | sort(attribute="featuredOrder") %}
         {% if featured_books | length > 0 %}
         <section class="wiki-featured" id="library-featured" aria-labelledby="library-featured-heading">
@@ -167,25 +163,25 @@
                         {% set_global f_book_data = load_data(path="data/library/" ~ book_entry.slug ~ ".json", required=false) %}
                     {% endif %}
                     {% if f_book_data %}
-                        {% set f_title = library_macros::get_book_title(book_data=f_book_data, lang=detected_lang) %}
-                        {% set f_desc = library_macros::get_book_blurb(book_data=f_book_data, lang=detected_lang) | trim %}
+                        {% set f_title = <library.get_book_title book_data={f_book_data} lang={detected_lang} /> %}
+                        {% set f_desc = <library.get_book_blurb book_data={f_book_data} lang={detected_lang} /> | trim %}
                         {# In-house translations whose page sets review_status carry a
                            plain reader description; prefer it over the _meta.json
                            wording, which holds production notes. #}
-                        {% set f_pages = section.pages | filter(attribute="slug", value=book_entry.slug) %}
+                        {% set f_pages = [it for it in section.pages if it.slug == book_entry.slug] %}
                         {% if f_pages | length > 0 %}
                             {% set f_page = f_pages | first %}
-                            {% if f_page.extra.review_status and f_page.description %}
+                            {% if f_page.extra?.review_status and f_page.description %}
                                 {% set f_desc = f_page.description %}
                             {% endif %}
                         {% endif %}
                         {% set_global f_tradition_name = "" %}
                         {% for t in catalog.traditions %}
                             {% if t.id == book_entry.tradition %}
-                                {% set_global f_tradition_name = t.name[detected_lang] | default(value=t.name.en) %}
+                                {% set_global f_tradition_name = t.name?[detected_lang] or t.name?.en %}
                             {% endif %}
                         {% endfor %}
-                <a class="wiki-featured__card" href="{{ i18n_url::content(path='library/' ~ book_entry.slug, lang=detected_lang) | safe }}" data-featured-order="{{ book_entry.featuredOrder }}">
+                <a class="wiki-featured__card" href="{{ <i18n_url.content path={'library/' ~ book_entry.slug} lang={detected_lang} /> | safe }}" data-featured-order="{{ book_entry.featuredOrder }}">
                     {% if f_tradition_name %}
                     <span class="wiki-featured__card-eyebrow">{{ f_tradition_name }}</span>
                     {% endif %}
@@ -195,7 +191,7 @@
                     {% endif %}
                     {% if f_desc %}
                     {# `| safe` keeps autoescape from re-escaping the entities markdown emits (Q&amp;A → Q&amp;amp;A). #}
-                    <p class="wiki-featured__card-desc"{{ fallback::attrs(map=f_book_data.descriptions | default(value=false), lang=detected_lang, instead=f_book_data.subtitles | default(value=false)) }}>{{ f_desc | markdown(inline=true) | striptags | safe }}</p>
+                    <p class="wiki-featured__card-desc"{{ <fallback.attrs map={f_book_data.descriptions or false} lang={detected_lang} instead={f_book_data.subtitles or false} /> }}>{{ f_desc | markdown(inline=true) | striptags | safe }}</p>
                     {% endif %}
                     <span class="wiki-featured__card-arrow" aria-hidden="true">{% include "partials/icons/arrow-right.html" %}</span>
                 </a>
@@ -223,34 +219,34 @@
             <div class="category-rail__track">
                 {% for tradition in catalog.traditions %}
                 {# Hoisted: `default()` in output position escapes "&" twice. #}
-                {% set t_name = tradition.name[detected_lang] | default(value=tradition.name.en) %}
-                {% set t_all = catalog.books | filter(attribute="tradition", value=tradition.id) %}
-                {% set t_published = t_all | filter(attribute="status", value="complete") | length %}
-                {% set t_partial = t_all | filter(attribute="status", value="partial") | length %}
+                {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
+                {% set t_all = [it for it in catalog.books if it.tradition == tradition.id] %}
+                {% set t_published = [it for it in t_all if it.status == "complete"] | length %}
+                {% set t_partial = [it for it in t_all if it.status == "partial"] | length %}
                 {% set t_count = t_published + t_partial %}
                 {% if t_count > 0 %}
                 {# Peek-list of up to 3 book originalTitles for this tradition.
                    Complete books first, then partials so each tile shows
                    something. Tile is a <button> wired to the tradition
                    filter dropdown — same contract as the /wiki/ rail. #}
-                {% set t_complete = t_all | filter(attribute="status", value="complete") %}
-                {% set t_peek = t_complete | concat(with=t_all | filter(attribute="status", value="partial")) %}
+                {% set t_complete = [it for it in t_all if it.status == "complete"] %}
+                {% set t_peek = [...t_complete, ...[it for it in t_all if it.status == "partial"]] %}
                 <button type="button"
                         class="category-rail__tile category-rail__tile--filter"
                         data-tradition="{{ tradition.id }}"
                         data-rail-jump="tradition-{{ tradition.id }}"
                         aria-label="{{ t_name }}">
-                    <span class="category-rail__tile-icon" aria-hidden="true">{{ section_icons::tradition(slug=tradition.id) }}</span>
+                    <span class="category-rail__tile-icon" aria-hidden="true">{{ <section_icons.tradition slug={tradition.id} /> }}</span>
                     <h3 class="category-rail__tile-title">{{ t_name }}</h3>
                     <span class="category-rail__tile-count">{{ t_count }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</span>
                     {% if t_peek | length > 0 %}
                     <ul class="category-rail__tile-entries">
-                        {% for book in t_peek | slice(end=3) %}
+                        {% for book in t_peek[:3] %}
                         {# An edition without an original-language title carries the English
                            one here; show its title in the reader's language instead. #}
-                        {% set peek_title = book.originalTitle | default(value=book.slug) %}
+                        {% set peek_title = book.originalTitle or book.slug %}
                         {% set peek_meta = load_data(path="data/library/" ~ book.slug ~ "/_meta.json", required=false) %}
-                        {% if peek_meta and peek_meta.titles and peek_meta.titles.en == peek_title and peek_meta.titles[detected_lang] %}{% set peek_title = peek_meta.titles[detected_lang] %}{% endif %}
+                        {% if peek_meta and peek_meta.titles and peek_meta.titles?.en == peek_title and peek_meta.titles?[detected_lang] %}{% set peek_title = peek_meta.titles?[detected_lang] %}{% endif %}
                         <li class="category-rail__tile-entry" title="{{ peek_title }}">{{ peek_title }}</li>
                         {% endfor %}
                     </ul>
@@ -280,7 +276,7 @@
                         <option value="">{{ trans(key="libraryFilterAllTraditions", lang=detected_lang) }}</option>
                         {% for tradition in catalog.traditions %}
                         {# Hoisted: `default()` in output position escapes "&" twice. #}
-                        {% set t_name = tradition.name[detected_lang] | default(value=tradition.name.en) %}
+                        {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
                         <option value="{{ tradition.id }}">{{ t_name }}</option>
                         {% endfor %}
                     </select>
@@ -380,10 +376,10 @@
         <div class="wiki-section__pages" id="library-books">
             {% for tradition in catalog.traditions %}
             {# Hoisted: `default()` in output position escapes "&" twice. #}
-            {% set t_name = tradition.name[detected_lang] | default(value=tradition.name.en) %}
-                {% set tradition_all = catalog.books | filter(attribute="tradition", value=tradition.id) %}
-                {% set complete_count = tradition_all | filter(attribute="status", value="complete") | length %}
-                {% set partial_count = tradition_all | filter(attribute="status", value="partial") | length %}
+            {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
+                {% set tradition_all = [it for it in catalog.books if it.tradition == tradition.id] %}
+                {% set complete_count = [it for it in tradition_all if it.status == "complete"] | length %}
+                {% set partial_count = [it for it in tradition_all if it.status == "partial"] | length %}
                 {% if complete_count + partial_count > 0 %}
 
                 {# Per-tradition ordering:
@@ -395,16 +391,16 @@
                 {% if tradition.id == "raelian" %}
                     {% set ordered_books = tradition_all | sort(attribute="publicationYear") %}
                 {% else %}
-                    {% set preferred_books = tradition_all | filter(attribute="wohCurated", value=true) | sort(attribute="slug") %}
+                    {% set preferred_books = [it for it in tradition_all if it.wohCurated == true] | sort(attribute="slug") %}
                     {% set tradition_sorted = tradition_all | sort(attribute="slug") %}
                     {# set_global is required so the accumulator survives the inner-for scope #}
                     {% set_global rest_books = [] %}
                     {% for b in tradition_sorted %}
-                        {% if not b.wohCurated | default(value=false) %}
-                            {% set_global rest_books = rest_books | concat(with=b) %}
+                        {% if not (b.wohCurated or false) %}
+                            {% set_global rest_books = [...rest_books, b] %}
                         {% endif %}
                     {% endfor %}
-                    {% set ordered_books = preferred_books | concat(with=rest_books) %}
+                    {% set ordered_books = [...preferred_books, ...rest_books] %}
                 {% endif %}
 
                 <section class="category-group" id="tradition-{{ tradition.id }}" data-tradition="{{ tradition.id }}">
@@ -412,7 +408,7 @@
                         <summary class="category-group__summary">
                             <div class="category-group__header">
                                 <h2 class="category-group__title">
-                                    <span class="section-mark section-mark--chip category-group__icon" aria-hidden="true">{{ section_icons::tradition(slug=tradition.id) }}</span>
+                                    <span class="section-mark section-mark--chip category-group__icon" aria-hidden="true">{{ <section_icons.tradition slug={tradition.id} /> }}</span>
                                     <span class="category-group__title-text">{{ t_name }}</span>
                                     <span class="category-group__count">{{ complete_count + partial_count }}</span>
                                     <svg class="category-group__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -420,8 +416,8 @@
                                     </svg>
                                 </h2>
                                 {% if tradition.description %}
-                                {% set t_description = tradition.description[detected_lang] | default(value=tradition.description.en) %}
-                                <p class="category-group__description"{% if not tradition.description[detected_lang] %} lang="en" dir="ltr"{% endif %}>{{ t_description }}</p>
+                                {% set t_description = tradition.description?[detected_lang] or tradition.description?.en %}
+                                <p class="category-group__description"{% if not tradition.description?[detected_lang] %} lang="en" dir="ltr"{% endif %}>{{ t_description }}</p>
                                 {% endif %}
                             </div>
                         </summary>
@@ -445,26 +441,26 @@
                                 {% endif %}
 
                                 {% if book_data %}
-                                {% set title = library_macros::get_book_title(book_data=book_data, lang=detected_lang) %}
-                                {% set tradition_name = tradition.name[detected_lang] | default(value=tradition.name.en) %}
-                                {% set is_preferred = book_entry.wohCurated | default(value=false) %}
-                                {% set is_translation_program = book_entry.translationProgram | default(value=false) %}
-                                {% set has_audioplay = book_entry.hasAudio | default(value=false) %}
+                                {% set title = <library.get_book_title book_data lang={detected_lang} /> %}
+                                {% set tradition_name = tradition.name?[detected_lang] or tradition.name?.en %}
+                                {% set is_preferred = book_entry.wohCurated or false %}
+                                {% set is_translation_program = book_entry.translationProgram or false %}
+                                {% set has_audioplay = book_entry.hasAudio or false %}
 
                                 <article class="wiki-card{% if is_preferred %} wiki-card--preferred{% endif %}{% if is_translation_program %} wiki-card--translation-program{% endif %}{% if has_audioplay %} wiki-card--audioplay{% endif %}"
                                          data-title="{{ title | lower }}"
                                          data-tradition="{{ book_entry.tradition }}"
                                          data-tradition-name="{{ tradition_name | lower }}"
                                          data-code="{{ book_entry.code | lower }}"
-                                         data-year="{{ book_entry.publicationYear | default(value='') }}"
-                                         data-tags="{{ book_entry.tags | default(value=[]) | join(sep=',') | lower }}"
+                                         data-year="{{ book_entry.publicationYear or '' }}"
+                                         data-tags="{{ (book_entry.tags or []) | join(sep=',') | lower }}"
                                          {% if is_preferred %}data-preferred="true"{% endif %}
                                          {% if is_translation_program %}data-translation-program="true"{% endif %}
                                          {% if has_audioplay %}data-audioplay="true"{% endif %}>
 
                                     <div class="wiki-card__header">
                                         <h3 class="wiki-card__title">
-                                            <a href="{{ i18n_url::content(path='library/' ~ book_data.slug, lang=detected_lang) | safe }}" class="wiki-card__link">{{ title }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}" title="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}">{% include "partials/brand/logomark.html" %}</span>{% endif %}</a>
+                                            <a href="{{ <i18n_url.content path={'library/' ~ book_data.slug} lang={detected_lang} /> | safe }}" class="wiki-card__link">{{ title }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}" title="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}">{% include "partials/brand/logomark.html" %}</span>{% endif %}</a>
                                         </h3>
                                         {% if book_entry.code %}
                                         <span class="wiki-card__category">{{ book_entry.code }}</span>
@@ -476,7 +472,7 @@
                                            books written in their own original language (Raëlian
                                            originals in French, the Bible book in its native script). #}
                                         {% if book_entry.originalLang and book_entry.primaryLang != book_entry.originalLang %}
-                                        <span class="wiki-card__lang" title="{{ trans(key='libraryOriginalLanguage', lang=detected_lang) }}">{{ library_macros::lang_name(code=book_entry.originalLang, lang=detected_lang) }}</span>
+                                        <span class="wiki-card__lang" title="{{ trans(key='libraryOriginalLanguage', lang=detected_lang) }}">{{ <library.lang_name code={book_entry.originalLang} lang={detected_lang} /> }}</span>
                                         {% endif %}
                                     </div>
 
@@ -487,31 +483,31 @@
                                     {% endif %}
 
                                     {% if book_entry.slug in lensed_slugs %}
-                                    <a href="{{ i18n_url::content(path='library/' ~ book_entry.slug ~ '/lenses', lang=detected_lang) | safe }}" class="lens-badge lens-badge--link" aria-label="{{ title }}: {{ trans(key='libraryLensesRead', lang=detected_lang) }}">
+                                    <a href="{{ <i18n_url.content path={'library/' ~ book_entry.slug ~ '/lenses'} lang={detected_lang} /> | safe }}" class="lens-badge lens-badge--link" aria-label="{{ title }}: {{ trans(key='libraryLensesRead', lang=detected_lang) }}">
                                         <span class="lens-mark" aria-hidden="true"></span>{{ trans(key="libraryLensesBadge", lang=detected_lang) }}
                                     </a>
                                     {% endif %}
 
-                                    {% set card_version = library_macros::get_book_short_version_title(book_data=book_data, lang=detected_lang) | trim %}
+                                    {% set card_version = <library.get_book_short_version_title book_data lang={detected_lang} /> | trim %}
                                     {% if card_version %}
                                     <div class="wiki-card__version">{{ card_version }}</div>
                                     {% endif %}
 
-                                    {% set card_text = library_macros::get_book_blurb(book_data=book_data, lang=detected_lang) | trim %}
-                                    {% if not card_text and first_chapter and first_chapter.paragraphs and first_chapter.paragraphs[0] %}
-                                        {% set card_text = library_macros::get_paragraph_text(paragraph=first_chapter.paragraphs[0], lang=detected_lang) %}
+                                    {% set card_text = <library.get_book_blurb book_data lang={detected_lang} /> | trim %}
+                                    {% if not card_text and first_chapter and first_chapter.paragraphs and first_chapter.paragraphs?[0] %}
+                                        {% set card_text = <library.get_paragraph_text paragraph={first_chapter.paragraphs?[0]} lang={detected_lang} /> %}
                                     {% endif %}
-                                    {% if book_entry.slug is ending_with("-woh") %}
-                                        {% set card_pages = section.pages | filter(attribute="slug", value=book_entry.slug) %}
+                                    {% if book_entry.slug is ending_with(pat="-woh") %}
+                                        {% set card_pages = [it for it in section.pages if it.slug == book_entry.slug] %}
                                         {% if card_pages | length > 0 %}
                                             {% set card_page = card_pages | first %}
-                                            {% if card_page.extra.review_status and card_page.description %}
+                                            {% if card_page.extra?.review_status and card_page.description %}
                                                 {% set card_text = card_page.description %}
                                             {% endif %}
                                         {% endif %}
                                     {% endif %}
                                     {% if card_text %}
-                                    <div class="wiki-card__summary"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang, instead=book_data.subtitles | default(value=false)) }}>
+                                    <div class="wiki-card__summary"{{ <fallback.attrs map={book_data.descriptions or false} lang={detected_lang} instead={book_data.subtitles or false} /> }}>
                                         {{ card_text | markdown(inline=true) | striptags | safe }}
                                     </div>
                                     {% endif %}
@@ -530,7 +526,7 @@
                                             {{ book_entry.chapters }} {{ trans(key="libraryChAbbrev", lang=detected_lang) }} · {{ book_entry.paragraphs }} ¶{% if book_entry.publicationYear %} · {{ book_entry.publicationYear }}{% endif %}{% if book_entry.status == "partial" %} · {{ trans(key="libraryStatusInProgress", lang=detected_lang) }}{% endif %}
                                         </span>
                                         <span class="wiki-card__read-more">
-                                            <a href="{{ i18n_url::content(path='library/' ~ book_data.slug, lang=detected_lang) | safe }}" class="wiki-card__read-link">
+                                            <a href="{{ <i18n_url.content path={'library/' ~ book_data.slug} lang={detected_lang} /> | safe }}" class="wiki-card__read-link">
                                                 {{ trans(key="libraryStartReading", lang=detected_lang) }}
                                                 <svg class="wiki-card__arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                     <path d="M5 12h14"></path>
@@ -596,20 +592,20 @@
                    scope but the local `set tradition_name = ""` at the
                    for-entry scope shadows it at read time, so the chip
                    silently failed to render. #}
-                {% set tradition_obj = catalog.traditions | filter(attribute="id", value=entry.tradition) | first %}
+                {% set tradition_obj = [it for it in catalog.traditions if it.id == entry.tradition] | first %}
                 {% set tradition_name = "" %}
                 {% if tradition_obj %}
-                    {% set tradition_name = tradition_obj.name[detected_lang] | default(value=tradition_obj.name.en) %}
+                    {% set tradition_name = tradition_obj.name?[detected_lang] or tradition_obj.name?.en %}
                 {% endif %}
-                {% set is_preferred = entry.wohCurated | default(value=false) %}
-                {% set is_translation_program = entry.translationProgram | default(value=false) %}
+                {% set is_preferred = entry.wohCurated or false %}
+                {% set is_translation_program = entry.translationProgram or false %}
                 <article class="wiki-card wiki-card--planned{% if is_preferred %} wiki-card--preferred{% endif %}{% if is_translation_program %} wiki-card--translation-program{% endif %}"
                          data-tradition="{{ entry.tradition }}">
                     <div class="wiki-card__header">
                         <h3 class="wiki-card__title">{{ entry.originalTitle }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}" title="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}">{% include "partials/brand/logomark.html" %}</span>{% endif %}</h3>
                         {% if tradition_name %}
                         <span class="wiki-card__category wiki-card__category--tradition" data-tradition="{{ entry.tradition }}">
-                            <span class="section-mark section-mark--inline wiki-card__category-icon" aria-hidden="true">{{ section_icons::tradition(slug=entry.tradition) }}</span>
+                            <span class="section-mark section-mark--inline wiki-card__category-icon" aria-hidden="true">{{ <section_icons.tradition slug={entry.tradition} /> }}</span>
                             <span class="wiki-card__category-text">{{ tradition_name }}</span>
                         </span>
                         {% endif %}
@@ -652,7 +648,7 @@
                     <span class="wiki-footer__stat-label">{{ trans(key="libraryStatChapters", lang=detected_lang) }}</span>
                 </div>
                 <div class="wiki-footer__stat">
-                    <span class="wiki-footer__stat-number">{{ (total_paragraphs / 1000) | round }}k</span>
+                    <span class="wiki-footer__stat-number">{{ (total_paragraphs / 1000) | round | int }}k</span>
                     <span class="wiki-footer__stat-label">{{ trans(key="libraryStatParagraphs", lang=detected_lang) }}</span>
                 </div>
             </div>

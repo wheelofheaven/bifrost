@@ -1,4 +1,4 @@
-{# translation-badge macro
+{# translation-badge component
 
    Surfaces a translated page's status as a small pill. Renders only when:
 
@@ -23,12 +23,11 @@
    in the tooltip; the percentage stays in the data.
 
    Usage:
-     {% import "macros/translation-badge.html" as translation_badge %}
-     {{ translation_badge::render(status=page.extra.translation_status | default(value=""), lang=detected_lang,
-          updated=page.extra.translation_updated | default(value=""), source=page.extra.source_updated | default(value=""),
-          stale=page.extra.translation_stale | default(value=false), sync=page.extra.translation_sync | default(value=100)) }}
+     {{ <translation_badge.render status={page?.extra?.translation_status | default(value="")} lang={detected_lang}
+          updated={page?.extra?.translation_updated | default(value="")} source={page?.extra?.source_updated | default(value="")}
+          stale={page?.extra?.translation_stale | default(value=false)} sync={page?.extra?.translation_sync | default(value=100)} /> }}
 #}
-{% macro render(status="", lang="en", updated="", source="", stale=false, sync=100) %}
+{% component translation_badge.render(status="", lang="en", updated="", source="", stale=none, sync=100) %}
 {% if lang != "en" and status %}
     {% set label = "" %}
     {% set desc = "" %}
@@ -68,4 +67,4 @@
     </span>
     {% endif %}
 {% endif %}
-{% endmacro render %}
+{% endcomponent translation_badge.render %}

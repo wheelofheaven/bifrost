@@ -2,9 +2,9 @@
    Hand-drawn simplifications of the classical zodiac symbols, rendered as
    stroke-based SVGs that inherit color via currentColor. Sized to a 24x24
    viewBox so callers can scale freely with width/height.
-   Usage: {% import "macros/zodiac.html" as zodiac %}{{ zodiac::icon(name='aquarius') }}
+   Usage: {{ <zodiac.icon name="aquarius" /> }}
 #}
-{% macro icon(name, size=24) %}
+{% component zodiac.icon(name, size=24) %}
 <svg xmlns="http://www.w3.org/2000/svg" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 {% if name == "aries" %}
 <path d="M5 18 V11 Q5 5 9 5 Q12 5 12 12 Q12 5 15 5 Q19 5 19 11 V18"/>
@@ -48,4 +48,4 @@
 <line x1="7" y1="12" x2="17" y2="12"/>
 {% endif %}
 </svg>
-{% endmacro icon %}
+{% endcomponent zodiac.icon %}

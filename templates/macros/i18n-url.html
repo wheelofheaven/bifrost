@@ -1,11 +1,10 @@
 {#- Language-aware content URL with an English fallback.
 
     Usage:
-        {% import "macros/i18n-url.html" as i18n_url %}
-        {% set href = i18n_url::content(path="wiki/elohim", lang=detected_lang) %}
+        {% set href = <i18n_url.content path="wiki/elohim" lang={detected_lang} /> %}
 
     `path` is a content path as it appears in frontmatter (see_also,
-    canon_links, map nodes) or in a shortcode: "wiki/elohim",
+    canon_links, map nodes) or in a component: "wiki/elohim",
     "/wiki/elohim/", "library/genesis-woh#c1p1". Leading/trailing
     slashes and an optional #anchor are handled.
 
@@ -23,9 +22,9 @@
          with slug "council-of-the-eternals")             → translated URL,
          i.e. the previous behaviour.
 
-    Macros cannot see `config`, so the default language is the literal
+    Components cannot see `config`, so the default language is the literal
     "en" (config.default_language). -#}
-{%- macro content(path, lang="en") -%}
+{%- component i18n_url.content(path, lang="en") -%}
 {%- set raw = path | trim -%}
 {%- set anchor = "" -%}
 {%- if "#" in raw -%}
@@ -34,7 +33,7 @@
     {%- set frag = parts | last -%}
     {%- set anchor = "#" ~ frag -%}
 {%- endif -%}
-{%- set p = raw | trim_start_matches(pat="/") | trim_end_matches(pat="/") -%}
+{%- set p = raw | trim_start(pat="/") | trim_end(pat="/") -%}
 {%- if lang == "en" -%}
 {{- get_url(path=p, trailing_slash=true) ~ anchor -}}
 {%- else -%}
@@ -62,4 +61,4 @@
         {%- endif -%}
     {%- endif -%}
 {%- endif -%}
-{%- endmacro content -%}
+{%- endcomponent i18n_url.content -%}

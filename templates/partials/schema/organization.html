@@ -3,11 +3,11 @@
 {
   "@context": "https://schema.org",
   "@type": "Organization",
-  "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }},
+  "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }},
   "name": {{ config.title | json_encode | safe }},
   "alternateName": ["WoH", "Wheel of Heaven Project"],
   "url": {{ config.base_url | json_encode | safe }},
-  "description": {{ config.description | json_encode | safe }},
+  "description": {{ (config.languages?[detected_lang]?.description or config.description) | json_encode | safe }},
   {% if config.extra.logo %}
   "logo": {
     "@type": "ImageObject",
@@ -34,7 +34,7 @@
   ],
   {% endif %}
   "areaServed": "Worldwide",
-  "slogan": {{ trans(key='tagline', lang=detected_lang) | default(value='Mapping our engineered origins with evidence.') | json_encode | safe }},
+  "slogan": {{ (trans(key='tagline', lang=detected_lang) or 'Mapping our engineered origins with evidence.') | json_encode | safe }},
   "knowsLanguage": ["en", "de", "fr", "es", "ru", "ja", "zh", "zh-Hant", "ko", "he"],
   "email": "contact@wheelofheaven.world",
   "contactPoint": {

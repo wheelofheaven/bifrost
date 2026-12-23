@@ -10,22 +10,22 @@
    Zola's page.components includes the language prefix for non-default
    languages, so we strip it before reading section/slug. Top-level pages
    (no section dir) map to section="section" matching the manifest layout. #}
-{% set _og_lang = detected_lang | default(value="en") %}
+{% set _og_lang = detected_lang or "en" %}
 {% if page %}
-    {% set _og_comps = page.components %}
+    {% set _og_comps = page?.components %}
     {% if _og_comps | length > 0 and _og_comps | first == _og_lang %}
-        {% set _og_comps = _og_comps | slice(start=1) %}
+        {% set _og_comps = _og_comps[1:] %}
     {% endif %}
     {#- The generator renders a page card only where the live URL is
         /{section}/{slug}/. A page nested deeper (the Genesis lens chapters,
         /sources/tradition/*) has none, so it takes its section's card. -#}
-    {% set _og_url_comps = page.path | trim_start_matches(pat="/" ~ _og_lang ~ "/") | trim_start_matches(pat="/") | trim_end_matches(pat="/") | split(pat="/") %}
+    {% set _og_url_comps = page?.path | trim_start(pat="/" ~ _og_lang ~ "/") | trim_start(pat="/") | trim_end(pat="/") | split(pat="/") %}
     {% if _og_comps | length > 1 and _og_url_comps | length > 2 %}
         {% set _og_section = _og_comps | first %}
         {% set _og_slug = "index" %}
     {% elif _og_comps | length > 1 %}
         {% set _og_section = _og_comps | first %}
-        {% set _og_slug = page.slug %}
+        {% set _og_slug = page?.slug %}
     {% elif _og_comps | length == 1 %}
         {# Top-level page (e.g. /about/, /faq/) — rendered under section/. #}
         {% set _og_section = "section" %}
@@ -35,9 +35,9 @@
         {% set _og_slug = "index" %}
     {% endif %}
 {% elif section %}
-    {% set _og_comps = section.components %}
+    {% set _og_comps = section?.components %}
     {% if _og_comps | length > 0 and _og_comps | first == _og_lang %}
-        {% set _og_comps = _og_comps | slice(start=1) %}
+        {% set _og_comps = _og_comps[1:] %}
     {% endif %}
     {% if _og_comps | length > 0 %}
         {% set _og_section = _og_comps | first %}
@@ -49,38 +49,38 @@
     {% set _og_section = "default" %}
     {% set _og_slug = "index" %}
 {% endif %}
-{% if page.extra.image %}
-    {% if page.extra.image is starting_with("http") %}
-    {% set og_image_url = page.extra.image %}
+{% if page?.extra?.image %}
+    {% if page?.extra?.image is starting_with(pat="http") %}
+    {% set og_image_url = page?.extra?.image %}
     {% else %}
-    {% set og_image_url = get_url(path=page.extra.image) %}
+    {% set og_image_url = get_url(path=page?.extra?.image) %}
     {% endif %}
-{% elif page.extra.header_image %}
-    {% if page.extra.header_image is starting_with("http") %}
-    {% set og_image_url = page.extra.header_image %}
+{% elif page?.extra?.header_image %}
+    {% if page?.extra?.header_image is starting_with(pat="http") %}
+    {% set og_image_url = page?.extra?.header_image %}
     {% else %}
-    {% set og_image_url = get_url(path=page.extra.header_image) %}
+    {% set og_image_url = get_url(path=page?.extra?.header_image) %}
     {% endif %}
 {% elif config.extra.cdn_url %}
     {% set og_image_url = config.extra.cdn_url ~ "/images/og/" ~ _og_lang ~ "/" ~ _og_section ~ "/" ~ _og_slug ~ ".jpg" %}
-{% elif section.extra.image %}
-    {% if section.extra.image is starting_with("http") %}
-    {% set og_image_url = section.extra.image %}
+{% elif section?.extra?.image %}
+    {% if section?.extra?.image is starting_with(pat="http") %}
+    {% set og_image_url = section?.extra?.image %}
     {% else %}
-    {% set og_image_url = get_url(path=section.extra.image) %}
+    {% set og_image_url = get_url(path=section?.extra?.image) %}
     {% endif %}
 {% else %}
     {% set og_image_url = get_url(path="brand/wheel-of-heaven.jpg") %}
 {% endif %}
 
 <!-- Search snippet -->
-<meta name="description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.extra.tldr %}{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}">
+<meta name="description" content="{% if page?.extra?.seo_description %}{{ page?.extra?.seo_description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif page?.description %}{{ page?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif page?.extra?.tldr %}{{ page?.extra?.tldr | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif section?.description %}{{ section?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% endif %}">
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="{% if page %}article{% else %}website{% endif %}">
 <meta property="og:url" content="{{ current_url | safe }}">
-<meta property="og:title" content="{% if page.title %}{{ page.title }}{% elif section.title %}{{ section.title }}{% else %}{{ config.title }}{% endif %}">
-<meta property="og:description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.extra.tldr %}{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}">
+<meta property="og:title" content="{% if page?.title %}{{ page?.title }}{% elif section?.title %}{{ section?.title }}{% else %}{{ config.title }}{% endif %}">
+<meta property="og:description" content="{% if page?.extra?.seo_description %}{{ page?.extra?.seo_description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif page?.extra?.tldr %}{{ page?.extra?.tldr | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif page?.description %}{{ page?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif section?.description %}{{ section?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% endif %}">
 <meta property="og:image" content="{{ og_image_url | safe }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -100,22 +100,22 @@
 {% else %}{% set og_locale = "en_US" %}
 {% endif %}
 <meta property="og:locale" content="{{ og_locale }}">
-{% if page and page.date %}
-<meta property="article:published_time" content="{{ page.date | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00">
+{% if page and page?.date %}
+<meta property="article:published_time" content="{{ page?.date | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00">
 {% endif %}
-{% if page and page.updated %}
-<meta property="article:modified_time" content="{{ page.updated | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00">
+{% if page and page?.updated %}
+<meta property="article:modified_time" content="{{ page?.updated | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00">
 {% endif %}
-{% if page.extra.category %}
-<meta property="article:section" content="{{ page.extra.category }}">
+{% if page?.extra?.category %}
+<meta property="article:section" content="{{ page?.extra?.category }}">
 {% endif %}
-{% if page.taxonomies.authors %}
-    {% for author in page.taxonomies.authors %}
+{% if page?.taxonomies?.authors %}
+    {% for author in page?.taxonomies?.authors %}
 <meta property="article:author" content="{{ author }}">
     {% endfor %}
 {% endif %}
-{% if page.taxonomies.tags %}
-    {% for tag in page.taxonomies.tags %}
+{% if page?.taxonomies?.tags %}
+    {% for tag in page?.taxonomies?.tags %}
 <meta property="article:tag" content="{{ tag }}">
     {% endfor %}
 {% endif %}
@@ -123,8 +123,8 @@
 <!-- Twitter Cards -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="{{ current_url | safe }}">
-<meta name="twitter:title" content="{% if page.title %}{{ page.title }}{% elif section.title %}{{ section.title }}{% else %}{{ config.title }}{% endif %}">
-<meta name="twitter:description" content="{% if page.extra.seo_description %}{{ page.extra.seo_description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.extra.tldr %}{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}">
+<meta name="twitter:title" content="{% if page?.title %}{{ page?.title }}{% elif section?.title %}{{ section?.title }}{% else %}{{ config.title }}{% endif %}">
+<meta name="twitter:description" content="{% if page?.extra?.seo_description %}{{ page?.extra?.seo_description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif page?.extra?.tldr %}{{ page?.extra?.tldr | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif page?.description %}{{ page?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif section?.description %}{{ section?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% endif %}">
 <meta name="twitter:image" content="{{ og_image_url | safe }}">
 {% if config.extra.twitter_username %}
 <meta name="twitter:site" content="@{{ config.extra.twitter_username }}">
@@ -141,79 +141,79 @@
       "follow" so link equity and hreflang still flow to the English core.
       Toggled by config.extra.noindex_translations + index_languages, so a
       locale can be re-opened without a content change. #}
-{% set _noindex_hard = page.extra.noindex or page.extra.source_id %}
+{% set _noindex_hard = page?.extra?.noindex or page?.extra?.source_id %}
 {#- The 404 (no page, no section) is never indexed. -#}
 {% if page is not defined and section is not defined %}{% set _noindex_hard = true %}{% endif %}
-{% set _seo_lang = detected_lang | default(value="en") %}
+{% set _seo_lang = detected_lang or "en" %}
 {% set _noindex_soft = config.extra.noindex_translations and (_seo_lang not in config.extra.index_languages) and not _noindex_hard %}
 {% set _noindex = _noindex_hard or _noindex_soft %}
 <meta name="robots" content="{% if _noindex_hard %}noindex, nofollow{% elif _noindex_soft %}noindex, follow{% else %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endif %}">
 <meta name="googlebot" content="{% if _noindex_hard %}noindex, nofollow{% elif _noindex_soft %}noindex, follow{% else %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endif %}">
 <meta name="bingbot" content="{% if _noindex_hard %}noindex, nofollow{% elif _noindex_soft %}noindex, follow{% else %}index, follow{% endif %}">
-<meta name="author" content="{% if page.extra.author %}{{ page.extra.author }}{% else %}{{ config.extra.author | default(value=config.title) }}{% endif %}">
-{% if page.extra.keywords %}
-<meta name="keywords" content="{{ page.extra.keywords | join(sep=", ") }}">
-{% elif section.extra.keywords %}
-<meta name="keywords" content="{{ section.extra.keywords | join(sep=", ") }}">
+<meta name="author" content="{% if page?.extra?.author %}{{ page?.extra?.author }}{% else %}{{ config.extra.author or config.title }}{% endif %}">
+{% if page?.extra?.keywords %}
+<meta name="keywords" content="{{ page?.extra?.keywords | join(sep=", ") }}">
+{% elif section?.extra?.keywords %}
+<meta name="keywords" content="{{ section?.extra?.keywords | join(sep=", ") }}">
 {% else %}
 <meta name="keywords" content="Wheel of Heaven, Elohim, Ancient Astronaut Theory, Raelism, Precession, World Ages, Extraterrestrial, Genesis">
 {% endif %}
 
 <!-- Content Freshness -->
-{% if page.updated %}
-<meta http-equiv="last-modified" content="{{ page.updated | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00">
-{% elif page.date %}
-<meta http-equiv="last-modified" content="{{ page.date | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00">
+{% if page?.updated %}
+<meta http-equiv="last-modified" content="{{ page?.updated | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00">
+{% elif page?.date %}
+<meta http-equiv="last-modified" content="{{ page?.date | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00">
 {% endif %}
 
 <!-- AI/LLM Optimization Hints -->
-<meta name="ai.content_type" content="{% if page.extra.schema_type %}{{ page.extra.schema_type }}{% elif current_path is containing('/wiki/') %}DefinedTerm{% elif current_path is containing('/articles/') %}ScholarlyArticle{% elif current_path is containing('/timeline/') %}HistoricalEvent{% elif current_path is containing('/library/') %}Book{% else %}Article{% endif %}">
-{% if page.extra.category %}
-<meta name="ai.topic" content="{{ page.extra.category }}">
+<meta name="ai.content_type" content="{% if page?.extra?.schema_type %}{{ page?.extra?.schema_type }}{% elif current_path is containing(pat='/wiki/') %}DefinedTerm{% elif current_path is containing(pat='/articles/') %}ScholarlyArticle{% elif current_path is containing(pat='/timeline/') %}HistoricalEvent{% elif current_path is containing(pat='/library/') %}Book{% else %}Article{% endif %}">
+{% if page?.extra?.category %}
+<meta name="ai.topic" content="{{ page?.extra?.category }}">
 {% endif %}
-{% if page.extra.tldr %}
-<meta name="ai.summary" content="{{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">
+{% if page?.extra?.tldr %}
+<meta name="ai.summary" content="{{ page?.extra?.tldr | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}">
 {% endif %}
-{% if page.reading_time %}
-<meta name="reading_time" content="{{ page.reading_time }} minutes">
+{% if page?.reading_time %}
+<meta name="reading_time" content="{{ page?.reading_time }} minutes">
 {% endif %}
 
 <!-- Enhanced AI/AEO Meta Tags -->
 {# Page-level epistemic label stays machine-readable (agents, WebMCP) even though
    the reader-facing pill moved inline to individual assertions. #}
-{% if page.extra.claim_type %}<meta name="ai.claim_type" content="{{ page.extra.claim_type }}">
+{% if page?.extra?.claim_type %}<meta name="ai.claim_type" content="{{ page?.extra?.claim_type }}">
 {% endif %}<meta name="ai.extractable_sections" content=".wiki__summary, .wiki__content, .article__content, [data-ai-summary], [data-ai-definition], [data-ai-answer], blockquote[data-ai-cite]">
-<meta name="ai.entity_type" content="{% if page %}{% if current_path is containing('/wiki/') %}concept{% elif current_path is containing('/timeline/') %}historical_event{% elif current_path is containing('/library/') %}book{% elif current_path is containing('/articles/') %}explanation{% else %}article{% endif %}{% else %}website{% endif %}">
-{% if page.taxonomies.tags %}
-<meta name="ai.related_topics" content="{{ page.taxonomies.tags | join(sep=', ') }}">
+<meta name="ai.entity_type" content="{% if page %}{% if current_path is containing(pat='/wiki/') %}concept{% elif current_path is containing(pat='/timeline/') %}historical_event{% elif current_path is containing(pat='/library/') %}book{% elif current_path is containing(pat='/articles/') %}explanation{% else %}article{% endif %}{% else %}website{% endif %}">
+{% if page?.taxonomies?.tags %}
+<meta name="ai.related_topics" content="{{ page?.taxonomies?.tags | join(sep=', ') }}">
 {% endif %}
-{% if page.extra.see_also %}
-<meta name="ai.related_content" content="{% for item in page.extra.see_also %}{{ item.title }}{% if not loop.last %}, {% endif %}{% endfor %}">
+{% if page?.extra?.see_also %}
+<meta name="ai.related_content" content="{% for item in page?.extra?.see_also %}{{ item.title }}{% if not loop.last %}, {% endif %}{% endfor %}">
 {% endif %}
-{% if page.extra.references %}
-<meta name="ai.citations" content="{% for ref in page.extra.references %}{% if ref.title %}{{ ref.title | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif ref.id %}{{ ref.id }}{% endif %}{% if ref.author %} by {{ ref.author | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}">
+{% if page?.extra?.references %}
+<meta name="ai.citations" content="{% for ref in page?.extra?.references %}{% if ref.title %}{{ ref.title | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif ref.id %}{{ ref.id }}{% endif %}{% if ref.author %} by {{ ref.author | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}">
 {% endif %}
-<meta name="ai.language" content="{{ detected_lang | default(value='en') }}">
+<meta name="ai.language" content="{{ detected_lang or 'en' }}">
 <meta name="ai.publisher" content="{{ config.title }}">
-{% if page.word_count %}
-<meta name="ai.word_count" content="{{ page.word_count }}">
+{% if page?.word_count %}
+<meta name="ai.word_count" content="{{ page?.word_count }}">
 {% endif %}
 <meta name="ai.license" content="CC0-1.0">
 <meta name="ai.crawlable" content="true">
 <meta name="ai.indexable" content="{% if _noindex %}false{% else %}true{% endif %}">
 {% if page %}
-{% if page.extra.questions_answered %}
-<meta name="ai.questions_answered" content="{{ page.extra.questions_answered | join(sep='; ') }}">
-{% elif current_path is containing('/wiki/') %}
-<meta name="ai.questions_answered" content="What is {{ page.title }}?; What does {{ page.title }} mean?">
+{% if page?.extra?.questions_answered %}
+<meta name="ai.questions_answered" content="{{ page?.extra?.questions_answered | join(sep='; ') }}">
+{% elif current_path is containing(pat='/wiki/') %}
+<meta name="ai.questions_answered" content="What is {{ page?.title }}?; What does {{ page?.title }} mean?">
 {% endif %}
-{% if page.extra.keywords %}
-<meta name="ai.key_concepts" content="{{ page.extra.keywords | join(sep=', ') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">
-{% elif page.extra.alternative_names %}
-<meta name="ai.key_concepts" content="{{ page.title }}, {{ page.extra.alternative_names | join(sep=', ') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}">
+{% if page?.extra?.keywords %}
+<meta name="ai.key_concepts" content="{{ page?.extra?.keywords | join(sep=', ') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}">
+{% elif page?.extra?.alternative_names %}
+<meta name="ai.key_concepts" content="{{ page?.title }}, {{ page?.extra?.alternative_names | join(sep=', ') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}">
 {% endif %}
 {% endif %}
-<meta name="ai.reading_level" content="{% if current_path is containing('/wiki/') %}intermediate{% elif current_path is containing('/articles/') %}advanced{% else %}general{% endif %}">
+<meta name="ai.reading_level" content="{% if current_path is containing(pat='/wiki/') %}intermediate{% elif current_path is containing(pat='/articles/') %}advanced{% else %}general{% endif %}">
 
 <!-- Canonical URL -->
 <link rel="canonical" href="{{ current_url | safe }}">
@@ -251,15 +251,15 @@
    full path, not the language-stripped section. /de/about/ therefore falls
    through and is correctly suppressed rather than advertising an English
    twin. #}
-{% set _api_twin_path = current_path | default(value='/') | trim_start_matches(pat='/') %}
-{% set _api_twin_section = _api_twin_path | trim_start_matches(pat='de/') | trim_start_matches(pat='es/') | trim_start_matches(pat='fr/') | trim_start_matches(pat='he/') | trim_start_matches(pat='ja/') | trim_start_matches(pat='ko/') | trim_start_matches(pat='ru/') | trim_start_matches(pat='zh-Hant/') | trim_start_matches(pat='zh/') %}
+{% set _api_twin_path = (current_path or '/') | trim_start(pat='/') %}
+{% set _api_twin_section = _api_twin_path | trim_start(pat='de/') | trim_start(pat='es/') | trim_start(pat='fr/') | trim_start(pat='he/') | trim_start(pat='ja/') | trim_start(pat='ko/') | trim_start(pat='ru/') | trim_start(pat='zh-Hant/') | trim_start(pat='zh/') %}
 {% if _api_twin_path == 'about/' %}
 <!-- JSON API twin (this page has a structured JSON counterpart at api.wheelofheaven.world/v1/...) -->
 <link rel="alternate" type="application/json" title="{{ config.title }} - JSON API twin" href="https://api.wheelofheaven.world/v1/context/">
 {% elif _api_twin_path == 'method/' %}
 <!-- JSON API twin (this page has a structured JSON counterpart at api.wheelofheaven.world/v1/...) -->
 <link rel="alternate" type="application/json" title="{{ config.title }} - JSON API twin" href="https://api.wheelofheaven.world/v1/context/method/">
-{% elif _api_twin_path == '' or _api_twin_section is starting_with('wiki/') or _api_twin_section is starting_with('timeline/') or _api_twin_section is starting_with('articles/') or _api_twin_section is starting_with('news/') or _api_twin_section is starting_with('library/') or _api_twin_section is starting_with('sources/') %}
+{% elif _api_twin_path == '' or _api_twin_section is starting_with(pat='wiki/') or _api_twin_section is starting_with(pat='timeline/') or _api_twin_section is starting_with(pat='articles/') or _api_twin_section is starting_with(pat='news/') or _api_twin_section is starting_with(pat='library/') or _api_twin_section is starting_with(pat='sources/') %}
 <!-- JSON API twin (this page has a structured JSON counterpart at api.wheelofheaven.world/v1/...) -->
 <link rel="alternate" type="application/json" title="{{ config.title }} - JSON API twin" href="https://api.wheelofheaven.world/v1/{{ _api_twin_path | safe }}">
 {% endif %}
@@ -277,10 +277,10 @@
 {% set home_url = config.base_url ~ '/' %}
 {% set webpage_id = current_url ~ '#webpage' %}
 {#- A section describes itself; the site's own words are for a home page rendered without one. -#}
-{% set _node_name = config.title | default(value="") %}
-{% set _node_desc = config.description | default(value="") %}
-{% if section and section.title %}{% set _node_name = section.title %}{% endif %}
-{% if section and section.description %}{% set _node_desc = section.description %}{% endif %}
+{% set _node_name = config.title or "" %}
+{% set _node_desc = config.description or "" %}
+{% if section and section?.title %}{% set _node_name = section?.title %}{% endif %}
+{% if section and section?.description %}{% set _node_desc = section?.description %}{% endif %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -291,28 +291,28 @@
   "@type": "{% if page %}WebPage{% elif section %}CollectionPage{% else %}WebSite{% endif %}",
   {% if page %}
   "@id": {{ webpage_id | json_encode | safe }},
-  "headline": {{ page.title | default(value="") | json_encode | safe }},
-  "name": {{ page.title | default(value="") | json_encode | safe }},
-  "description": {{ page.description | default(value=config.description) | default(value="") | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
-  {% if page.extra.tldr %}
-  "abstract": {{ page.extra.tldr | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "headline": {{ (page?.title or "") | json_encode | safe }},
+  "name": {{ (page?.title or "") | json_encode | safe }},
+  "description": {{ (page?.description or config.description or "") | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  {% if page?.extra?.tldr %}
+  "abstract": {{ page?.extra?.tldr | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
   {% endif %}
   "url": "{{ current_url | safe }}",
-  {% if page.date %}
-  "datePublished": "{{ page.date | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00",
+  {% if page?.date %}
+  "datePublished": "{{ page?.date | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00",
   {% endif %}
-  {% if page.updated %}
-  "dateModified": "{{ page.updated | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00",
-  {% elif page.date %}
-  "dateModified": "{{ page.date | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00",
+  {% if page?.updated %}
+  "dateModified": "{{ page?.updated | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00",
+  {% elif page?.date %}
+  "dateModified": "{{ page?.date | date(format="%Y-%m-%dT%H:%M:%S") }}+00:00",
   {% endif %}
-  {% if page.extra.image or page.extra.header_image %}
-  {% set image_object_url = page.extra.image | default(value=page.extra.header_image) %}
+  {% if page?.extra?.image or page?.extra?.header_image %}
+  {% set image_object_url = page?.extra?.image or page?.extra?.header_image %}
   {% set image_object_full = get_url(path=image_object_url) %}
-  {% if image_object_url is starting_with("http") %}{% set image_object_full = image_object_url %}{% endif %}
-  {% set image_title = page.title | default(value='') %}
+  {% if image_object_url is starting_with(pat="http") %}{% set image_object_full = image_object_url %}{% endif %}
+  {% set image_title = page?.title or '' %}
   {% set image_desc = 'Featured image for ' ~ image_title %}
-  {% if page.extra.image_alt %}{% set image_desc = page.extra.image_alt %}{% elif page.description %}{% set image_desc = page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | truncate(length=150) %}{% endif %}
+  {% if page?.extra?.image_alt %}{% set image_desc = page?.extra?.image_alt %}{% elif page?.description %}{% set image_desc = page?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | truncate(length=150) %}{% endif %}
   {% set image_name = image_title ~ ' - Featured Image' %}
   "image": {
     "@type": "ImageObject",
@@ -321,29 +321,29 @@
     "description": {{ image_desc | json_encode | safe }},
     "width": 1200,
     "height": 630,
-    "caption": {{ page.extra.image_caption | default(value=page.title | default(value='')) | json_encode | safe }}
+    "caption": {{ (page?.extra?.image_caption or page?.title or '') | json_encode | safe }}
   },
   {% endif %}
-  {% if page.extra.category %}
-  "articleSection": {{ page.extra.category | json_encode | safe }},
+  {% if page?.extra?.category %}
+  "articleSection": {{ page?.extra?.category | json_encode | safe }},
   {% endif %}
-  {% if page.reading_time %}
-  "timeRequired": "PT{{ page.reading_time }}M",
+  {% if page?.reading_time %}
+  "timeRequired": "PT{{ page?.reading_time }}M",
   {% endif %}
-  {% if page.word_count %}
-  "wordCount": {{ page.word_count }},
+  {% if page?.word_count %}
+  "wordCount": {{ page?.word_count }},
   {% endif %}
-  "inLanguage": "{{ detected_lang | default(value='en') }}",
+  "inLanguage": "{{ detected_lang or 'en' }}",
   "isAccessibleForFree": true,
   "author": {
-    "@type": "{{ config.extra.author_type | default(value='Organization') }}",
-    "name": {{ page.extra.author | default(value=config.extra.author) | default(value=config.title) | default(value="") | json_encode | safe }},
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }}
+    "@type": "{{ config.extra.author_type or 'Organization' }}",
+    "name": {{ ((page?.extra?.author or config.extra.author or config.title) or "") | json_encode | safe }},
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }}
   },
   "publisher": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }},
-    "name": {{ config.title | default(value="") | json_encode | safe }},
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }},
+    "name": {{ (config.title or "") | json_encode | safe }},
     "url": {{ config.base_url | json_encode | safe }},
     {% if config.extra.logo %}
     "logo": {
@@ -361,9 +361,9 @@
   {% else %}
   "@id": {{ webpage_id | json_encode | safe }},
   "name": {{ _node_name | json_encode | safe }},
-  "description": {{ _node_desc | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "description": {{ _node_desc | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
-  "inLanguage": "{{ detected_lang | default(value='en') }}",
+  "inLanguage": "{{ detected_lang or 'en' }}",
   {% if config.extra.logo %}
   "logo": {{ get_url(path=config.extra.logo) | json_encode | safe }},
   {% endif %}
@@ -376,7 +376,7 @@
   ],
   "publisher": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }}
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }}
   }
   {% endif %}
 }
@@ -393,10 +393,10 @@
 {% endif %}
 
 <!-- Preload Critical Resources -->
-{% if page.extra.image %}
-<link rel="preload" as="image" href="{% if page.extra.image is starting_with("http") %}{{ page.extra.image | safe }}{% else %}{{ get_url(path=page.extra.image) }}{% endif %}" fetchpriority="high">
-{% elif page.extra.header_image %}
-<link rel="preload" as="image" href="{% if page.extra.header_image is starting_with("http") %}{{ page.extra.header_image | safe }}{% else %}{{ get_url(path=page.extra.header_image) }}{% endif %}" fetchpriority="high">
-{% elif section.extra.image %}
-<link rel="preload" as="image" href="{% if section.extra.image is starting_with("http") %}{{ section.extra.image | safe }}{% else %}{{ get_url(path=section.extra.image) }}{% endif %}" fetchpriority="high">
+{% if page?.extra?.image %}
+<link rel="preload" as="image" href="{% if page?.extra?.image is starting_with(pat="http") %}{{ page?.extra?.image | safe }}{% else %}{{ get_url(path=page?.extra?.image) }}{% endif %}" fetchpriority="high">
+{% elif page?.extra?.header_image %}
+<link rel="preload" as="image" href="{% if page?.extra?.header_image is starting_with(pat="http") %}{{ page?.extra?.header_image | safe }}{% else %}{{ get_url(path=page?.extra?.header_image) }}{% endif %}" fetchpriority="high">
+{% elif section?.extra?.image %}
+<link rel="preload" as="image" href="{% if section?.extra?.image is starting_with(pat="http") %}{{ section?.extra?.image | safe }}{% else %}{{ get_url(path=section?.extra?.image) }}{% endif %}" fetchpriority="high">
 {% endif %}

@@ -1,14 +1,12 @@
-{# Author Blockquote Shortcode #} {% set author_key = author | default(value="")
-%} {% set name = name | default(value="") %} {% set title = title |
-default(value="") %} {% set work = work | default(value="") %} {% set year =
-year | default(value="") %} {% set url = url | default(value="") %} {% if
-author_key %} {% set authors = load_data(path="authors.toml") %} {% set
-author_data = authors.authors[author_key] %} {% endif %}
-
+{# Author Blockquote Component #}
+{% component author(author="", name="", title="", work="", year="", url="") %}
+{% filter regex_replace(pattern=`\n\\s*\n`, rep="\n") %}
+{% set author_key = author %}
+{% if author_key %}{% set authors = load_data(path="authors.toml") %}{% set author_data = authors.authors?[author_key] %}{% endif %}
 <blockquote class="wiki-content">
     <div class="blockquote-content">{{ body | markdown | safe }}</div>
 
-    {% if author_key and author_data %}
+    {% if author_key and author_data is defined and author_data %}
     <div class="author-profile__container">
         <!-- Work Section (Left) -->
         {% if work or url or year %}
@@ -21,7 +19,7 @@ author_data = authors.authors[author_key] %} {% endif %}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
-                    {{ work | default(value="Source") }}
+                    {{ work or "Source" }}
                 </a>
                 {% else %}
                 <span class="author-profile__work-title">{{ work }}</span>
@@ -78,7 +76,7 @@ author_data = authors.authors[author_key] %} {% endif %}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
-                    {{ work | default(value="Source") }}
+                    {{ work or "Source" }}
                 </a>
                 {% else %}
                 <span class="author-profile__work-title">{{ work }}</span>
@@ -109,3 +107,5 @@ author_data = authors.authors[author_key] %} {% endif %}
     <cite>{{ author_key }}</cite>
     {% endif %}
 </blockquote>
+{% endfilter %}
+{% endcomponent author %}

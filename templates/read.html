@@ -1,8 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/section-icons.html" as section_icons %}
-{% import "macros/zodiac.html" as zodiac %}
-{% import "macros/years.html" as years %}
-{% import "macros/category.html" as category_name %}
 
 {% block content %}
 {% set catalog = load_data(path="data/library/catalog.json") %}
@@ -10,10 +6,10 @@
 {# Featured wiki entries for the wiki carousel — the 8 backfilled
    entries that have extra.featured_order set. Sorted by that order. #}
 {% set _lang_prefix = "" %}{% if detected_lang != config.default_language %}{% set _lang_prefix = detected_lang ~ "/" %}{% endif %}
-{% set wiki_section = get_section(path=_lang_prefix ~ "wiki/_index.md") %}
+{% set wiki_section = get_section(path=_lang_prefix ~ "wiki/_index.md", lang=config.default_language) %}
 {% set ages_i18n = load_data(path="data/ages.i18n.json") %}
-{% set ages_strings = ages_i18n[detected_lang] | default(value=ages_i18n.en) %}
-{% set featured_wiki = wiki_section.pages | filter(attribute="extra.featured_order") | sort(attribute="extra.featured_order") %}
+{% set ages_strings = ages_i18n[detected_lang] or ages_i18n.en %}
+{% set featured_wiki = [it for it in wiki_section.pages if it.extra.featured_order] | sort(attribute="extra.featured_order") %}
 
 {# Precessional ages in chronological order from oldest (Capricorn,
    c. -21810) to current (Aquarius, c. 1950+). Hardcoded because
@@ -23,11 +19,11 @@
 
 <div class="read" id="read-root">
     <header class="read__header">
-        <h1 class="read__title">{{ section.title }}</h1>
-        {% if section.extra.lede %}
-        <p class="read__lede" data-ai-summary="true">{{ section.extra.lede }}</p>
-        {% elif section.description %}
-        <p class="read__lede">{{ section.description }}</p>
+        <h1 class="read__title">{{ section?.title }}</h1>
+        {% if section?.extra?.lede %}
+        <p class="read__lede" data-ai-summary="true">{{ section?.extra?.lede }}</p>
+        {% elif section?.description %}
+        <p class="read__lede">{{ section?.description }}</p>
         {% endif %}
         <a class="read__start" href="{{ get_url(path='start', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="startHereLink", lang=detected_lang) }} →</a>
     </header>
@@ -122,18 +118,18 @@
                 </header>
                 <div class="category-rail__track">
                     {% for slug in age_order %}
-                    {% set age_page = get_page(path="timeline/age-of-" ~ slug ~ ".md") %}
+                    {% set age_page = get_page(path="timeline/age-of-" ~ slug ~ ".md", lang=config.default_language) %}
                     {% set age_key = "age-of-" ~ slug %}
                     {% if age_page %}
                     <a class="category-rail__tile" data-zodiac="{{ slug }}"
                        href="{{ get_url(path='timeline/age-of-' ~ slug, lang=detected_lang, trailing_slash=true) }}">
-                        <span class="category-rail__tile-icon" aria-hidden="true">{{ zodiac::icon(name=slug, size=72) }}</span>
-                        <h3 class="category-rail__tile-title">{{ ages_strings[age_key].name | default(value=age_page.title) }}</h3>
-                        {% if age_page.extra.start_year and age_page.extra.end_year %}
-                        <span class="category-rail__tile-count">{{ years::span(from=age_page.extra.start_year, to=age_page.extra.end_year, lang=detected_lang) }}</span>
+                        <span class="category-rail__tile-icon" aria-hidden="true">{{ <zodiac.icon name={slug} size={72} /> }}</span>
+                        <h3 class="category-rail__tile-title">{{ ages_strings[age_key]?.name or age_page.title }}</h3>
+                        {% if age_page.extra?.start_year and age_page.extra?.end_year %}
+                        <span class="category-rail__tile-count">{{ <years.span from={age_page.extra?.start_year} to={age_page.extra?.end_year} lang={detected_lang} /> }}</span>
                         {% endif %}
-                        {% set age_desc = ages_strings[age_key].event | default(value=age_page.description) %}
-                        <p class="category-rail__tile-desc">{{ age_desc | striptags | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+                        {% set age_desc = ages_strings[age_key]?.event or age_page.description %}
+                        <p class="category-rail__tile-desc">{{ age_desc | striptags | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                     </a>
                     {% endif %}
                     {% endfor %}
@@ -162,11 +158,11 @@
                     {% for page in featured_wiki %}
                     <a class="category-rail__tile category-rail__tile--wiki" href="{{ page.permalink | escape_xml | safe }}">
                         {% if page.extra.category %}
-                        <span class="category-rail__tile-badge">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
+                        <span class="category-rail__tile-badge">{{ <category.name cat={page.extra.category} lang={detected_lang} /> }}</span>
                         {% endif %}
                         <h3 class="category-rail__tile-title">{{ page.title }}</h3>
                         {% if page.description %}
-                        <p class="category-rail__tile-desc">{{ page.description | striptags | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+                        <p class="category-rail__tile-desc">{{ page.description | striptags | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                         {% endif %}
                     </a>
                     {% endfor %}
@@ -190,27 +186,27 @@
                 </header>
                 <div class="category-rail__track">
                     {% for tradition in catalog.traditions %}
-                    {% set t_all = catalog.books | filter(attribute="tradition", value=tradition.id) %}
-                    {% set t_published = t_all | filter(attribute="status", value="complete") | length %}
-                    {% set t_partial = t_all | filter(attribute="status", value="partial") | length %}
+                    {% set t_all = [it for it in catalog.books if it.tradition == tradition.id] %}
+                    {% set t_published = [it for it in t_all if it.status == "complete"] | length %}
+                    {% set t_partial = [it for it in t_all if it.status == "partial"] | length %}
                     {% set t_count = t_published + t_partial %}
                     {% if t_count > 0 %}
-                    {% set t_complete = t_all | filter(attribute="status", value="complete") %}
-                    {% set t_peek = t_complete | concat(with=t_all | filter(attribute="status", value="partial")) %}
+                    {% set t_complete = [it for it in t_all if it.status == "complete"] %}
+                    {% set t_peek = [...t_complete, ...[it for it in t_all if it.status == "partial"]] %}
                     <a class="category-rail__tile"
                        data-tradition="{{ tradition.id }}"
                        href="{{ get_url(path='library', lang=detected_lang, trailing_slash=true) }}#tradition-{{ tradition.id | escape_xml | safe }}">
-                        <span class="category-rail__tile-icon" aria-hidden="true">{{ section_icons::tradition(slug=tradition.id) }}</span>
-                        <h3 class="category-rail__tile-title">{{ tradition.name[detected_lang] | default(value=tradition.name.en) }}</h3>
+                        <span class="category-rail__tile-icon" aria-hidden="true">{{ <section_icons.tradition slug={tradition.id} /> }}</span>
+                        <h3 class="category-rail__tile-title">{{ tradition.name?[detected_lang] or tradition.name?.en }}</h3>
                         <span class="category-rail__tile-count">{{ t_count }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</span>
                         {% if t_peek | length > 0 %}
                         <ul class="category-rail__tile-entries">
-                            {% for book in t_peek | slice(end=3) %}
+                            {% for book in t_peek[:3] %}
                             {# An edition without an original-language title carries the English
                                one here; show its title in the reader's language instead. #}
-                            {% set peek_title = book.originalTitle | default(value=book.slug) %}
+                            {% set peek_title = book.originalTitle or book.slug %}
                             {% set peek_meta = load_data(path="data/library/" ~ book.slug ~ "/_meta.json", required=false) %}
-                            {% if peek_meta and peek_meta.titles and peek_meta.titles.en == peek_title and peek_meta.titles[detected_lang] %}{% set peek_title = peek_meta.titles[detected_lang] %}{% endif %}
+                            {% if peek_meta and peek_meta.titles and peek_meta.titles?.en == peek_title and peek_meta.titles?[detected_lang] %}{% set peek_title = peek_meta.titles?[detected_lang] %}{% endif %}
                             <li class="category-rail__tile-entry" title="{{ peek_title }}">{{ peek_title }}</li>
                             {% endfor %}
                         </ul>
@@ -223,9 +219,9 @@
         </section>
     </div>
 
-    {% if section.content %}
+    {% if section?.content %}
     <section class="read__intro">
-        <div class="read__intro-content">{{ section.content | safe }}</div>
+        <div class="read__intro-content">{{ section?.content | safe }}</div>
     </section>
     {% endif %}
 </div>

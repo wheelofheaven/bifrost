@@ -1,7 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/library.html" as library_macros %}
-{% import "macros/section-icons.html" as section_icons %}
-{% import "macros/fallback.html" as fallback %}
 
 {#
    /listen/ landing — directory of every prerecorded ElevenLabs audio play.
@@ -36,7 +33,7 @@
         {% for ab in audioplays_data.books %}
         {# Cross-reference the catalog so we don't duplicate metadata
            (title / tradition / code live in catalog.json). #}
-        {% set book_entry = catalog.books | filter(attribute="slug", value=ab.slug) | first %}
+        {% set book_entry = [it for it in catalog.books if it.slug == ab.slug] | first %}
         {% if book_entry %}
         {# Split-format books (directory with _meta.json) have no {slug}.json
            bundle — try _meta.json first, mirroring library-book.html. #}
@@ -45,9 +42,9 @@
         {% set book_data = load_data(path="data/library/" ~ ab.slug ~ ".json", required=false) %}
         {% endif %}
         {% if book_data %}
-        {% set title = library_macros::get_book_title(book_data=book_data, lang=detected_lang) %}
-        {% set desc = library_macros::get_book_blurb(book_data=book_data, lang=detected_lang) | trim %}
-        {% set langs = ab.languages | default(value=[]) %}
+        {% set title = <library.get_book_title book_data lang={detected_lang} /> %}
+        {% set desc = <library.get_book_blurb book_data lang={detected_lang} /> | trim %}
+        {% set langs = ab.languages or [] %}
         {% set page_lang_has = detected_lang in langs %}
         {% if page_lang_has %}
             {% set target_lang = detected_lang %}
@@ -69,7 +66,7 @@
                 {% endif %}
                 <h2 class="listen__card-title">{{ title }}</h2>
                 {% if desc %}
-                <p class="listen__card-desc"{{ fallback::attrs(map=book_data.descriptions | default(value=false), lang=detected_lang, instead=book_data.subtitles | default(value=false)) }}>{{ desc | markdown(inline=true) | striptags | safe }}</p>
+                <p class="listen__card-desc"{{ <fallback.attrs map={book_data.descriptions or false} lang={detected_lang} instead={book_data.subtitles or false} /> }}>{{ desc | markdown(inline=true) | striptags | safe }}</p>
                 {% endif %}
                 <div class="listen__card-meta">
                     <span class="listen__card-langs-label">{{ trans(key="listenAvailableIn", lang=detected_lang) }}</span>

@@ -1,14 +1,13 @@
 {#
-  Responsive Image Macro
+  Responsive Image Component
 
   Generates <picture> elements with AVIF and WebP sources from the CDN.
 
   Usage:
-    {% import "macros/image.html" as img %}
 
-    {{ img::cdn(path="wiki/human-genesis", alt="Human Genesis illustration") }}
-    {{ img::cdn(path="timeline/equinox_1945", alt="Equinox 1945", class="hero-image", lazy=true) }}
-    {{ img::cdn(path="library/le-message-book", alt="Le Message book cover", sizes="(max-width: 768px) 100vw, 50vw") }}
+    {{ <image.cdn path="wiki/human-genesis" alt="Human Genesis illustration" /> }}
+    {{ <image.cdn path="timeline/equinox_1945" alt="Equinox 1945" class="hero-image" lazy={true} /> }}
+    {{ <image.cdn path="library/le-message-book" alt="Le Message book cover" sizes="(max-width: 768px) 100vw, 50vw" /> }}
 
   Parameters:
     - path: Image path relative to CDN /images/ (without extension)
@@ -21,14 +20,14 @@
 #}
 
 {# CDN base URL from config #}
-{% macro cdn_base() %}{{ config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") }}{% endmacro %}
+{% component image.cdn_base(@config) %}{{ config.extra.cdn_url or "https://assets.wheelofheaven.world" }}{% endcomponent image.cdn_base %}
 
 {#
-  Main CDN image macro
+  Main CDN image component
   Generates a <picture> element with AVIF and WebP sources
 #}
-{% macro cdn(path, alt, class="", lazy=false, sizes="100vw", width="", height="") %}
-{% set base = config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") %}
+{% component image.cdn(path, alt, class="", lazy=none, sizes="100vw", width="", height="", @config) %}
+{% set base = config.extra.cdn_url or "https://assets.wheelofheaven.world" %}
 {% set img_path = "/images/" ~ path %}
 <picture>
   <source
@@ -50,14 +49,14 @@
     {% if height %}height="{{ height }}"{% endif %}
   >
 </picture>
-{% endmacro cdn %}
+{% endcomponent image.cdn %}
 
 {#
   CDN image with thumbnail placeholder for lazy loading
   Shows low-res thumbnail initially, loads full image on scroll
 #}
-{% macro cdn_lazy(path, alt, class="", sizes="100vw", width="", height="") %}
-{% set base = config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") %}
+{% component image.cdn_lazy(path, alt, class="", sizes="100vw", width="", height="", @config) %}
+{% set base = config.extra.cdn_url or "https://assets.wheelofheaven.world" %}
 {% set img_path = "/images/" ~ path %}
 <picture>
   <source
@@ -81,14 +80,14 @@
     {% if height %}height="{{ height }}"{% endif %}
   >
 </picture>
-{% endmacro cdn_lazy %}
+{% endcomponent image.cdn_lazy %}
 
 {#
-  Hero image macro - optimized for above-the-fold hero sections
+  Hero image component - optimized for above-the-fold hero sections
   No lazy loading, preload hint suggested
 #}
-{% macro hero(path, alt, class="", sizes="100vw") %}
-{% set base = config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") %}
+{% component image.hero(path, alt, class="", sizes="100vw", @config) %}
+{% set base = config.extra.cdn_url or "https://assets.wheelofheaven.world" %}
 {% set img_path = "/images/" ~ path %}
 <picture>
   <source
@@ -109,13 +108,13 @@
     decoding="async"
   >
 </picture>
-{% endmacro hero %}
+{% endcomponent image.hero %}
 
 {#
   Thumbnail only - for cards, grids, previews
 #}
-{% macro thumb(path, alt, class="", width="", height="") %}
-{% set base = config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") %}
+{% component image.thumb(path, alt, class="", width="", height="", @config) %}
+{% set base = config.extra.cdn_url or "https://assets.wheelofheaven.world" %}
 {% set img_path = "/images/" ~ path %}
 <picture>
   <source type="image/avif" srcset="{{ base | escape_xml | safe }}{{ img_path | escape_xml | safe }}_thumb.avif">
@@ -130,20 +129,20 @@
     {% if height %}height="{{ height }}"{% endif %}
   >
 </picture>
-{% endmacro thumb %}
+{% endcomponent image.thumb %}
 
 {#
   Background image helper - returns URL for use in CSS/inline styles
   Returns WebP URL (best browser support for backgrounds)
 #}
-{% macro bg_url(path) %}{{ config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") }}/images/{{ path }}.webp{% endmacro bg_url %}
+{% component image.bg_url(path, @config) %}{{ config.extra.cdn_url or "https://assets.wheelofheaven.world" }}/images/{{ path }}.webp{% endcomponent image.bg_url %}
 
 {#
   Preload link for critical images (use in <head>)
   Call from seo.html or base.html for hero images
 #}
-{% macro preload(path) %}
-{% set base = config.extra.cdn_url | default(value="https://assets.wheelofheaven.world") %}
+{% component image.preload(path, @config) %}
+{% set base = config.extra.cdn_url or "https://assets.wheelofheaven.world" %}
 {% set img_path = "/images/" ~ path %}
 <link rel="preload" as="image" type="image/avif" href="{{ base | escape_xml | safe }}{{ img_path | escape_xml | safe }}.avif">
-{% endmacro preload %}
+{% endcomponent image.preload %}

@@ -1,27 +1,23 @@
-{% import "macros/link.html" as link_macros %}
-{% import "macros/i18n-url.html" as i18n_url %}
-{# i18n_url above serves partials/navbar.html (Read menu): an include
-   resolves macros against this template, not its own imports. #}
 {% set detected_lang = "en" %}
 {#- 404.html renders without current_path / current_url; give the partials the 404's own address. -#}
 {% if current_path is not defined %}{% set_global current_path = "/404.html" %}{% endif %}
 {% if current_url is not defined %}{% set_global current_url = config.base_url ~ "/404.html" %}{% endif %}
-{% set _cp = current_path %}{% if _cp is starting_with("/") %}{% set_global _p = _cp %}{% else %}{% set_global _p = "/" ~ _cp %}{% endif %}
-{% if _p is starting_with("/zh-Hant/") %}{% set_global detected_lang = "zh-Hant" %}
-{% elif _p is starting_with("/zh/") %}{% set_global detected_lang = "zh" %}
-{% elif _p is starting_with("/de/") %}{% set_global detected_lang = "de" %}
-{% elif _p is starting_with("/fr/") %}{% set_global detected_lang = "fr" %}
-{% elif _p is starting_with("/es/") %}{% set_global detected_lang = "es" %}
-{% elif _p is starting_with("/ru/") %}{% set_global detected_lang = "ru" %}
-{% elif _p is starting_with("/ja/") %}{% set_global detected_lang = "ja" %}
-{% elif _p is starting_with("/ko/") %}{% set_global detected_lang = "ko" %}
-{% elif _p is starting_with("/he/") %}{% set_global detected_lang = "he" %}
+{% set _cp = current_path %}{% if _cp is starting_with(pat="/") %}{% set_global _p = _cp %}{% else %}{% set_global _p = "/" ~ _cp %}{% endif %}
+{% if _p is starting_with(pat="/zh-Hant/") %}{% set_global detected_lang = "zh-Hant" %}
+{% elif _p is starting_with(pat="/zh/") %}{% set_global detected_lang = "zh" %}
+{% elif _p is starting_with(pat="/de/") %}{% set_global detected_lang = "de" %}
+{% elif _p is starting_with(pat="/fr/") %}{% set_global detected_lang = "fr" %}
+{% elif _p is starting_with(pat="/es/") %}{% set_global detected_lang = "es" %}
+{% elif _p is starting_with(pat="/ru/") %}{% set_global detected_lang = "ru" %}
+{% elif _p is starting_with(pat="/ja/") %}{% set_global detected_lang = "ja" %}
+{% elif _p is starting_with(pat="/ko/") %}{% set_global detected_lang = "ko" %}
+{% elif _p is starting_with(pat="/he/") %}{% set_global detected_lang = "he" %}
 {% endif %}
 {% set page_dir = "ltr" %}
 {% if detected_lang == "he" %}{% set_global page_dir = "rtl" %}{% endif %}
 <!doctype html>
 {#- Hoisted: default() in output position double-escapes the URL. -#}
-{%- set woh_api = config.extra.api_base | default(value="https://api.wheelofheaven.world") %}
+{%- set woh_api = config.extra.api_base or "https://api.wheelofheaven.world" %}
 <html lang="{{ detected_lang }}" dir="{{ page_dir }}" data-woh-api="{{ woh_api | safe }}">
     <head>
         <meta charset="UTF-8" />
@@ -60,11 +56,11 @@
         </script>
         {% endif %}
         <title>
-            {% if page.title %}{{ page.title }} | {% elif section.title and section.title != config.title %}{{ section.title }} | {% endif %}{{ config.title }}
+            {% if page?.title %}{{ page?.title }} | {% elif section?.title and section?.title != config.title %}{{ section?.title }} | {% endif %}{{ config.title }}
         </title>
         <meta
             name="description"
-            content="{% if page.description %}{{ page.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% elif section.description %}{{ section.description | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description }}{% endif %}"
+            content="{% if page?.description %}{{ page?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% elif section?.description %}{{ section?.description | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}{% else %}{{ config.description }}{% endif %}"
         />
         <!-- SEO Meta Tags -->
         {% include "partials/seo.html" %}
@@ -75,12 +71,12 @@
         <!-- Language Alternates -->
         {% include "partials/language-alternates.html" %}
     </head>
-    <body{% if _p == "/map/" or _p is ending_with("/map/") %} class="map-route"{% elif _p is ending_with("/timeline/chronology/") %} class="timeline-space-overlay"{% endif %}>
+    <body{% if _p == "/map/" or _p is ending_with(pat="/map/") %} class="map-route"{% elif _p is ending_with(pat="/timeline/chronology/") %} class="timeline-space-overlay"{% endif %}>
         {% include "partials/reading-progress.html" %}
         {% include "partials/skip-links.html" %}
         {% include "partials/notification-stack.html" %}
         {% include "partials/header.html" %}
-        <main id="main-content" role="main" aria-label="{% if page.title %}{{ page.title }}{% elif section.title %}{{ section.title }}{% else %}{{ config.title }}{% endif %}">{% block content %}{% endblock content %}</main>
+        <main id="main-content" role="main" aria-label="{% if page?.title %}{{ page?.title }}{% elif section?.title %}{{ section?.title }}{% else %}{{ config.title }}{% endif %}">{% block content %}{% endblock content %}</main>
         {% include "partials/totop.html" %}
         {% include "partials/search-fab.html" %}
         {% include "partials/reader-fab.html" %}
@@ -97,7 +93,7 @@
         {% include "partials/scripts.html" %}
         {# Load KaTeX only on pages that actually contain display math, so the
            self-hosted JS + fonts stay off every other page. #}
-        {% if page and page.content and page.content is containing("$$") %}
+        {% if page and page?.content and page?.content is containing(pat="$$") %}
         {% include "partials/katex.html" %}
         {% endif %}
     </body>

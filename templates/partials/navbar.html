@@ -3,9 +3,9 @@
    starting_with('/x') check outside English. Strip the leading locale
    segment (same approach as language-alternates.html) so a translated
    page lights up the same nav item as its English counterpart. #}
-{% set _np_parts = current_path | default(value="/") | trim_start_matches(pat="/") | trim_end_matches(pat="/") | split(pat="/") %}
+{% set _np_parts = (current_path or "/") | trim_start(pat="/") | trim_end(pat="/") | split(pat="/") %}
 {% if _np_parts | length > 0 and _np_parts[0] in ["de", "es", "fr", "he", "ja", "ko", "ru", "zh", "zh-Hant"] %}
-{% set _np_parts = _np_parts | slice(start=1) %}
+{% set _np_parts = _np_parts[1:] %}
 {% endif %}
 {% set _np_joined = _np_parts | join(sep="/") %}
 {% set nav_path = "/" ~ _np_joined %}
@@ -34,8 +34,8 @@
                  menu, so a newcomer has one obvious way in from any page. -->
             <a
                 href="{{ get_url(path='start', lang=detected_lang, trailing_slash=true) }}"
-                class="navbar__menu-start mobile-only{% if nav_path is starting_with('/start') %} navbar__menu-start--active{% endif %}"
-                {% if nav_path is starting_with('/start') %}aria-current="page"{% endif %}
+                class="navbar__menu-start mobile-only{% if nav_path is starting_with(pat='/start') %} navbar__menu-start--active{% endif %}"
+                {% if nav_path is starting_with(pat='/start') %}aria-current="page"{% endif %}
             >
                 <span>{{ trans(key="startHereLink", lang=detected_lang) }}</span>
                 <span aria-hidden="true">&rarr;</span>
@@ -51,9 +51,9 @@
             <!-- Mobile-only Read CTA inside the burger menu -->
             <a
                 href="{{ get_url(path='read', lang=detected_lang, trailing_slash=true) }}"
-                class="navbar__menu-read mobile-only{% if nav_path is starting_with('/read') %} navbar__menu-read--active{% endif %}"
+                class="navbar__menu-read mobile-only{% if nav_path is starting_with(pat='/read') %} navbar__menu-read--active{% endif %}"
                 data-navbar-key="read"
-                {% if nav_path is starting_with('/read') %}aria-current="true"{% endif %}
+                {% if nav_path is starting_with(pat='/read') %}aria-current="true"{% endif %}
             >
                 <span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/book.html" %}</span>
                 <span class="navbar__item-text">
@@ -66,9 +66,9 @@
                  dropdown that carries it on desktop isn't in the burger).
                  A plain navigation link, so the burger's touchmove guard
                  is unaffected. -->
-            {% set lenses_active = nav_path is starting_with('/library/genesis-woh/lenses') %}
+            {% set lenses_active = nav_path is starting_with(pat='/library/genesis-woh/lenses') %}
             <a
-                href="{{ i18n_url::content(path='library/genesis-woh/lenses', lang=detected_lang) | safe }}"
+                href="{{ <i18n_url.content path="library/genesis-woh/lenses" lang={detected_lang} /> | safe }}"
                 class="navbar__menu-read navbar__menu-read--lenses mobile-only{% if lenses_active %} navbar__menu-read--active{% endif %}"
                 data-navbar-key="readLenses"
                 {% if lenses_active %}aria-current="page"{% endif %}
@@ -89,9 +89,9 @@
 
             <a
                 href="{{ get_url(path='articles', lang=detected_lang, trailing_slash=true) }}"
-                class="navbar__link{% if nav_path is starting_with('/articles') %} navbar__link--active{% endif %}"
+                class="navbar__link{% if nav_path is starting_with(pat='/articles') %} navbar__link--active{% endif %}"
                 data-navbar-key="articles"
-                {% if nav_path is starting_with('/articles') %}aria-current="true"{% endif %}
+                {% if nav_path is starting_with(pat='/articles') %}aria-current="true"{% endif %}
             >
                 <span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-dna2.html" %}</span>
                 <span class="navbar__item-text">
@@ -101,9 +101,9 @@
             </a>
             <a
                 href="{{ get_url(path='news', lang=detected_lang, trailing_slash=true) }}"
-                class="navbar__link{% if nav_path is starting_with('/news') %} navbar__link--active{% endif %}"
+                class="navbar__link{% if nav_path is starting_with(pat='/news') %} navbar__link--active{% endif %}"
                 data-navbar-key="news"
-                {% if nav_path is starting_with('/news') %}aria-current="true"{% endif %}
+                {% if nav_path is starting_with(pat='/news') %}aria-current="true"{% endif %}
             >
                 <span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-satellite.html" %}</span>
                 <span class="navbar__item-text">
@@ -114,7 +114,7 @@
             <!-- Knowledge Dropdown Trigger -->
             <div class="navbar__dropdown" data-dropdown="knowledge" role="navigation" aria-label="{{ trans(key='navbarKnowledgeSection', lang=detected_lang) }}">
                 <button
-                    class="navbar__dropdown-trigger{% if nav_path is starting_with('/map') or nav_path is starting_with('/wiki') or nav_path is starting_with('/timeline') or nav_path is starting_with('/resources') or nav_path is starting_with('/library') or nav_path is starting_with('/sources') or nav_path is starting_with('/graph') or nav_path is starting_with('/topics') or nav_path is starting_with('/datasets') or nav_path is starting_with('/gallery') or nav_path is starting_with('/listen') or nav_path is starting_with('/sheets') %} navbar__dropdown-trigger--current{% endif %}"
+                    class="navbar__dropdown-trigger{% if nav_path is starting_with(pat='/map') or nav_path is starting_with(pat='/wiki') or nav_path is starting_with(pat='/timeline') or nav_path is starting_with(pat='/resources') or nav_path is starting_with(pat='/library') or nav_path is starting_with(pat='/sources') or nav_path is starting_with(pat='/graph') or nav_path is starting_with(pat='/topics') or nav_path is starting_with(pat='/datasets') or nav_path is starting_with(pat='/gallery') or nav_path is starting_with(pat='/listen') or nav_path is starting_with(pat='/sheets') %} navbar__dropdown-trigger--current{% endif %}"
                     aria-expanded="false"
                     aria-haspopup="true"
                     aria-controls="knowledge-dropdown"
@@ -132,25 +132,25 @@
                     <h3 class="navbar__dropdown-inline-title" data-navbar-key="knowledge">{{ trans(key="navbarKnowledge", lang=detected_lang) }}</h3>
                     <div class="navbar__dropdown-group">
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarGroupExplore", lang=detected_lang) }}</span>
-                    <a href="{{ get_url(path='map', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/map') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/map') %} aria-current="true"{% endif %} data-navbar-key="map"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/gis-time-map.html" %}</span>{{ trans(key="navbarMap", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='graph', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/graph') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/graph') %} aria-current="true"{% endif %} data-navbar-key="graph"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/lucide-waypoints.html" %}</span>{{ trans(key="navbarGraph", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='topics', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/topics') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/topics') %} aria-current="true"{% endif %} data-navbar-key="topics"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/lucide-tags.html" %}</span>{{ trans(key="navbarTopics", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='map', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/map') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/map') %} aria-current="true"{% endif %} data-navbar-key="map"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/gis-time-map.html" %}</span>{{ trans(key="navbarMap", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='graph', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/graph') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/graph') %} aria-current="true"{% endif %} data-navbar-key="graph"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/lucide-waypoints.html" %}</span>{{ trans(key="navbarGraph", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='topics', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/topics') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/topics') %} aria-current="true"{% endif %} data-navbar-key="topics"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/lucide-tags.html" %}</span>{{ trans(key="navbarTopics", lang=detected_lang) }}</a>
                     </div>
                     <div class="navbar__dropdown-group">
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarGroupTexts", lang=detected_lang) }}</span>
-                    <a href="{{ get_url(path='timeline', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/timeline') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/timeline') %} aria-current="true"{% endif %} data-navbar-key="timeline"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-star-cycle.html" %}</span>{{ trans(key="navbarTimeline", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='library', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/library') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/library') %} aria-current="true"{% endif %} data-navbar-key="library"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-wax-tablet.html" %}</span>{{ trans(key="navbarLibrary", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='wiki', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/wiki') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/wiki') %} aria-current="true"{% endif %} data-navbar-key="wiki"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-dragon-balls.html" %}</span>{{ trans(key="navbarWiki", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='timeline', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/timeline') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/timeline') %} aria-current="true"{% endif %} data-navbar-key="timeline"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-star-cycle.html" %}</span>{{ trans(key="navbarTimeline", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='library', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/library') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/library') %} aria-current="true"{% endif %} data-navbar-key="library"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-wax-tablet.html" %}</span>{{ trans(key="navbarLibrary", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='wiki', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/wiki') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/wiki') %} aria-current="true"{% endif %} data-navbar-key="wiki"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-dragon-balls.html" %}</span>{{ trans(key="navbarWiki", lang=detected_lang) }}</a>
                     </div>
                     <div class="navbar__dropdown-group">
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarGroupReference", lang=detected_lang) }}</span>
-                    <a href="{{ get_url(path='sources', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/sources') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/sources') %} aria-current="true"{% endif %} data-navbar-key="resourcesNav"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-fossil.html" %}</span>{{ trans(key="navbarResourcesNav", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='datasets', lang='en', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/datasets') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/datasets') %} aria-current="true"{% endif %}><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/feather-archive.html" %}</span>{{ trans(key="navbarDatasets", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='sources', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/sources') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/sources') %} aria-current="true"{% endif %} data-navbar-key="resourcesNav"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-fossil.html" %}</span>{{ trans(key="navbarResourcesNav", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='datasets', lang='en', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/datasets') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/datasets') %} aria-current="true"{% endif %}><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/feather-archive.html" %}</span>{{ trans(key="navbarDatasets", lang=detected_lang) }}</a>
                     </div>
                     <div class="navbar__dropdown-group">
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarGroupMedia", lang=detected_lang) }}</span>
-                    <a href="{{ get_url(path='gallery', lang='en', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/gallery') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/gallery') %} aria-current="true"{% endif %}><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/feather-image.html" %}</span>{{ trans(key="footerGallery", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='listen', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/listen') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/listen') %} aria-current="true"{% endif %}><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-lyre.html" %}</span>{{ trans(key="navbarListen", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='gallery', lang='en', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/gallery') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/gallery') %} aria-current="true"{% endif %}><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/feather-image.html" %}</span>{{ trans(key="footerGallery", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='listen', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/listen') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/listen') %} aria-current="true"{% endif %}><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-lyre.html" %}</span>{{ trans(key="navbarListen", lang=detected_lang) }}</a>
                     </div>
                 </div>
             </div>
@@ -158,7 +158,7 @@
             <!-- Community Dropdown Trigger -->
             <div class="navbar__dropdown" data-dropdown="community" role="navigation" aria-label="{{ trans(key='navbarCommunitySection', lang=detected_lang) }}">
                 <button
-                    class="navbar__dropdown-trigger{% if nav_path is starting_with('/about') or nav_path is starting_with('/faq') or nav_path is starting_with('/contributing') %} navbar__dropdown-trigger--current{% endif %}"
+                    class="navbar__dropdown-trigger{% if nav_path is starting_with(pat='/about') or nav_path is starting_with(pat='/faq') or nav_path is starting_with(pat='/contributing') %} navbar__dropdown-trigger--current{% endif %}"
                     aria-expanded="false"
                     aria-haspopup="true"
                     aria-controls="community-dropdown"
@@ -176,17 +176,17 @@
                     <h3 class="navbar__dropdown-inline-title" data-navbar-key="community">{{ trans(key="navbarCommunity", lang=detected_lang) }}</h3>
                     <div class="navbar__dropdown-group">
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarResourcesOrg", lang=detected_lang) }}</span>
-                    <a href="{{ get_url(path='about', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/about') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/about') %} aria-current="true"{% endif %} data-navbar-key="about"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/famicons-telescope-outline.html" %}</span>{{ trans(key="navbarAbout", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='method', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/method') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/method') %} aria-current="true"{% endif %} data-navbar-key="method"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-scales.html" %}</span>{{ trans(key="navbarMethod", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='press', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/press') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/press') %} aria-current="true"{% endif %} data-navbar-key="press"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/feather-newspaper.html" %}</span>{{ trans(key="navbarPress", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='about', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/about') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/about') %} aria-current="true"{% endif %} data-navbar-key="about"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/famicons-telescope-outline.html" %}</span>{{ trans(key="navbarAbout", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='method', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/method') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/method') %} aria-current="true"{% endif %} data-navbar-key="method"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-scales.html" %}</span>{{ trans(key="navbarMethod", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='press', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/press') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/press') %} aria-current="true"{% endif %} data-navbar-key="press"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/feather-newspaper.html" %}</span>{{ trans(key="navbarPress", lang=detected_lang) }}</a>
                     <a href="https://docs.wheelofheaven.world" class="navbar__dropdown-inline-link" rel="noopener" data-navbar-key="docs"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/book-marked.html" %}</span>{{ trans(key="navbarDocs", lang=detected_lang) }}</a>
                     </div>
                     <div class="navbar__dropdown-group">
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarResourcesCommunity", lang=detected_lang) }}</span>
-                    <a href="{{ get_url(path='code-of-conduct', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/code-of-conduct') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/code-of-conduct') %} aria-current="true"{% endif %} data-navbar-key="codeOfConduct"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/octicon-code-of-conduct.html" %}</span>{{ trans(key="navbarCodeOfConduct", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='contributing', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/contributing') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/contributing') %} aria-current="true"{% endif %} data-navbar-key="contributing"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/user-plus.html" %}</span>{{ trans(key="navbarContributing", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='forums', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/forums') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/forums') %} aria-current="true"{% endif %} data-navbar-key="forums"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/message-square.html" %}</span>{{ trans(key="navbarForums", lang=detected_lang) }}</a>
-                    <a href="{{ get_url(path='faq', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with('/faq') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with('/faq') %} aria-current="true"{% endif %} data-navbar-key="faq"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/tdesign-questionnaire-double.html" %}</span>{{ trans(key="navbarFAQ", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='code-of-conduct', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/code-of-conduct') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/code-of-conduct') %} aria-current="true"{% endif %} data-navbar-key="codeOfConduct"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/octicon-code-of-conduct.html" %}</span>{{ trans(key="navbarCodeOfConduct", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='contributing', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/contributing') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/contributing') %} aria-current="true"{% endif %} data-navbar-key="contributing"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/user-plus.html" %}</span>{{ trans(key="navbarContributing", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='forums', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/forums') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/forums') %} aria-current="true"{% endif %} data-navbar-key="forums"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/message-square.html" %}</span>{{ trans(key="navbarForums", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='faq', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/faq') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/faq') %} aria-current="true"{% endif %} data-navbar-key="faq"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/tdesign-questionnaire-double.html" %}</span>{{ trans(key="navbarFAQ", lang=detected_lang) }}</a>
                     <a href="https://x.com/wheelofheaven" class="navbar__dropdown-inline-link" target="_blank" rel="noopener noreferrer" data-navbar-key="followX"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/x-logo.html" %}</span>{{ trans(key="navbarFollowX", lang=detected_lang) }}</a>
                     </div>
                 </div>
@@ -326,9 +326,9 @@
         <div class="navbar__dropdown navbar__cta-split desktop-only" data-dropdown="read" role="navigation" aria-label="{{ trans(key='navbarReadSection', lang=detected_lang) }}">
             <a
                 href="{{ get_url(path='read', lang=detected_lang, trailing_slash=true) }}"
-                class="navbar__cta-split__main{% if nav_path is starting_with('/read') %} navbar__cta-split__main--active{% endif %}"
+                class="navbar__cta-split__main{% if nav_path is starting_with(pat='/read') %} navbar__cta-split__main--active{% endif %}"
                 data-navbar-key="read"
-                {% if nav_path is starting_with('/read') %}aria-current="true"{% endif %}
+                {% if nav_path is starting_with(pat='/read') %}aria-current="true"{% endif %}
             >
                 {{ trans(key="navbarRead", lang=detected_lang) }}
             </a>
@@ -775,7 +775,7 @@
                         </div>
                     </a>
                     {# Four-lens reader (English; other locales fall back to it). #}
-                    <a href="{{ i18n_url::content(path='library/genesis-woh/lenses', lang=detected_lang) | safe }}" class="navbar-dropdown__link navbar-dropdown__link--lenses">
+                    <a href="{{ <i18n_url.content path="library/genesis-woh/lenses" lang={detected_lang} /> | safe }}" class="navbar-dropdown__link navbar-dropdown__link--lenses">
                         <span class="navbar-dropdown__link-icon">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="8" cy="8" r="5"/>

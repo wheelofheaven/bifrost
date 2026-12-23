@@ -5,12 +5,12 @@
    every page; Zola serialises the whole section, every page with its rendered
    HTML, on each call, which made this partial half of the build's CPU time.
    The selection rule is unchanged: same category first, then section order. #}
-{% if page and page.path %}
-{% set rc_key = page.path | trim_start_matches(pat="/") | trim_end_matches(pat="/") %}
+{% if page and page?.path %}
+{% set rc_key = page?.path | trim_start(pat="/") | trim_end(pat="/") %}
 {% set rc_all = load_data(path="data/related/" ~ detected_lang ~ ".json", required=false) %}
 {% set related_pages = [] %}
 {% if rc_all and rc_all.pages and rc_key in rc_all.pages %}
-    {% set related_pages = rc_all.pages[rc_key] %}
+    {% set related_pages = rc_all.pages?[rc_key] %}
 {% endif %}
 
 {# Render the related content section if we have items #}
@@ -27,7 +27,7 @@
             {% endif %}
             <h3 class="related-content__card-title">{{ related.title }}</h3>
             {% if related.description %}
-            <p class="related-content__card-desc">{{ related.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+            <p class="related-content__card-desc">{{ related.description | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
             {% endif %}
             <span class="related-content__card-link">
                 {{ trans(key="readMore", lang=detected_lang) }}

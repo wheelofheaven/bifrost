@@ -1,22 +1,21 @@
-{% import "macros/i18n-url.html" as i18n_url %}
-{# Wiki Macros - Reusable components for wiki pages #}
+{# Wiki Components - Reusable components for wiki pages #}
 
-{# Macro for rendering a table of contents item #}
-{% macro toc_item(item, level=1) %}
+{# Component for rendering a table of contents item #}
+{% component wiki.toc_item(item, level=1) %}
     <li class="wiki__toc-item wiki__toc-item--level-{{ level }}">
         <a href="#{{ item.id }}" class="wiki__toc-link">{{ item.title }}</a>
         {% if item.children %}
             <ul class="wiki__toc-sublist">
                 {% for child in item.children %}
-                    {{ self::toc_item(item=child, level=level + 1) }}
+                    {{ <wiki.toc_item item={child} level={level + 1} /> }}
                 {% endfor %}
             </ul>
         {% endif %}
     </li>
-{% endmacro toc_item %}
+{% endcomponent wiki.toc_item %}
 
-{# Macro for rendering a reference entry #}
-{% macro reference_entry(ref, index) %}
+{# Component for rendering a reference entry #}
+{% component wiki.reference_entry(ref, index) %}
     <li class="wiki__reference-item" id="ref-{{ index }}">
         {% if ref.url %}
             <a href="{{ ref.url | escape_xml | safe }}" class="wiki__reference-link" target="_blank" rel="noopener noreferrer">
@@ -31,7 +30,7 @@
         {% endif %}
 
         {% if ref.publication %}
-            <span class="wiki__reference-publication">{{ ref.publication | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+            <span class="wiki__reference-publication">{{ ref.publication | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
         {% endif %}
 
         {% if ref.date %}
@@ -39,28 +38,28 @@
         {% endif %}
 
         {% if ref.description %}
-            <p class="wiki__reference-description">{{ ref.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+            <p class="wiki__reference-description">{{ ref.description | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
         {% endif %}
     </li>
-{% endmacro reference_entry %}
+{% endcomponent wiki.reference_entry %}
 
-{# Macro for rendering a see also item #}
-{% macro see_also_item(item, lang="en") %}
+{# Component for rendering a see also item #}
+{% component wiki.see_also_item(item, lang="en") %}
     <li class="wiki__link-item">
         {% if item.url %}
             <a href="{{ item.url | escape_xml | safe }}" class="wiki__link">{{ item.title }}</a>
         {% else %}
-            {% set item_path = item.path | trim_start_matches(pat="/") %}
-            <a href="{{ i18n_url::content(path=item_path, lang=lang) | safe }}" class="wiki__link">{{ item.title }}</a>
+            {% set item_path = item.path | trim_start(pat="/") %}
+            <a href="{{ <i18n_url.content path={item_path} lang /> | safe }}" class="wiki__link">{{ item.title }}</a>
         {% endif %}
         {% if item.description %}
-            <span class="wiki__link-description">{{ item.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+            <span class="wiki__link-description">{{ item.description | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
         {% endif %}
     </li>
-{% endmacro see_also_item %}
+{% endcomponent wiki.see_also_item %}
 
-{# Macro for rendering an external link item #}
-{% macro external_link_item(link) %}
+{# Component for rendering an external link item #}
+{% component wiki.external_link_item(link) %}
     <li class="wiki__link-item">
         <a href="{{ link.url | escape_xml | safe }}" class="wiki__link wiki__link--external" target="_blank" rel="noopener noreferrer">
             {{ link.title }}
@@ -71,13 +70,13 @@
             </svg>
         </a>
         {% if link.description %}
-            <span class="wiki__link-description">{{ link.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+            <span class="wiki__link-description">{{ link.description | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
         {% endif %}
     </li>
-{% endmacro external_link_item %}
+{% endcomponent wiki.external_link_item %}
 
-{# Macro for rendering wiki card in section view #}
-{% macro wiki_card(page) %}
+{# Component for rendering wiki card in section view #}
+{% component wiki.wiki_card(page) %}
     <article class="wiki-card">
         <div class="wiki-card__header">
             <h3 class="wiki-card__title">
@@ -90,7 +89,7 @@
 
         {% if page.extra.summary or page.description %}
         <div class="wiki-card__summary">
-            {{ page.extra.summary | default(value=page.description) | markdown(inline=true) | safe }}
+            {{ (page.extra.summary or page.description) | markdown(inline=true) | safe }}
         </div>
         {% endif %}
 
@@ -111,10 +110,10 @@
             </span>
         </div>
     </article>
-{% endmacro wiki_card %}
+{% endcomponent wiki.wiki_card %}
 
-{# Macro for rendering breadcrumbs #}
-{% macro breadcrumbs(page, lang="en") %}
+{# Component for rendering breadcrumbs #}
+{% component wiki.breadcrumbs(page, lang="en", @detected_lang = "en") %}
     <nav class="wiki__breadcrumbs" aria-label="Breadcrumb">
         <ol class="wiki__breadcrumb-list">
             {# Leading slashes on the path cause get_url to emit a
@@ -135,22 +134,22 @@
             </li>
         </ol>
     </nav>
-{% endmacro breadcrumbs %}
+{% endcomponent wiki.breadcrumbs %}
 
-{# Macro for rendering a definition box #}
-{% macro definition_box(term, definition) %}
+{# Component for rendering a definition box #}
+{% component wiki.definition_box(term, definition) %}
     <div class="wiki__definition-box">
         <div class="wiki__definition-term">{{ term }}</div>
         <div class="wiki__definition-content">{{ definition | markdown | safe }}</div>
     </div>
-{% endmacro definition_box %}
+{% endcomponent wiki.definition_box %}
 
-{# Macro for rendering an info box #}
-{% macro info_box(title, content, type="info") %}
+{# Component for rendering an info box #}
+{% component wiki.info_box(title, content, type="info") %}
     <div class="wiki__info-box wiki__info-box--{{ type }}">
         {% if title %}
         <div class="wiki__info-box-title">{{ title }}</div>
         {% endif %}
         <div class="wiki__info-box-content">{{ content | markdown | safe }}</div>
     </div>
-{% endmacro info_box %}
+{% endcomponent wiki.info_box %}

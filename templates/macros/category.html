@@ -2,17 +2,17 @@
 
    `extra.category` in the front matter stays English on every page, because
    filters, icons and `#category-…` links match on it. Only the printed name
-   goes through this macro, which looks it up in the site's
+   goes through this component, which looks it up in the site's
    `[extra.category_names]` table. A category without a row prints as it is.
 
-     {{ category_name::name(cat=page.extra.category, lang=detected_lang) }} #}
-{% macro name(cat, lang="en") %}
+     {{ <category.name cat={page?.extra?.category} lang={detected_lang} /> }} #}
+{% component category.name(cat, lang="en", @config) %}
 {#- `get`, not `_names[cat]`: an index with a space or an accent is not found. -#}
-{%- set _names = config.extra.category_names | default(value=false) -%}
+{%- set _names = config.extra.category_names or false -%}
 {%- set _name = cat -%}
 {%- if _names and lang != "en" and cat in _names -%}
     {%- set _row = _names | get(key=cat) -%}
     {%- set_global _name = _row | get(key=lang, default=cat) -%}
 {%- endif -%}
 {{ _name }}
-{%- endmacro name %}
+{%- endcomponent category.name %}

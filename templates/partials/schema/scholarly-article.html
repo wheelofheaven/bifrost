@@ -5,30 +5,30 @@
   "@context": "https://schema.org",
   "@type": "ScholarlyArticle",
   "@id": "{{ current_url | safe }}",
-  "headline": {{ page.title | json_encode | safe }},
-  "description": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
-  "abstract": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "headline": {{ page?.title | json_encode | safe }},
+  "description": {{ (page?.description or '') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "abstract": {{ (page?.description or '') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
-  {% if page.extra.header_image %}
+  {% if page?.extra?.header_image %}
   "image": {
     "@type": "ImageObject",
-    "url": {{ get_url(path=page.extra.header_image) | json_encode | safe }},
+    "url": {{ get_url(path=page?.extra?.header_image) | json_encode | safe }},
     "width": 1200,
     "height": 630
   },
   {% endif %}
-  {% if page.extra.category %}
-  "articleSection": {{ page.extra.category | json_encode | safe }},
-  "keywords": [{{ page.extra.category | json_encode | safe }}, "Wheel of Heaven", "Ancient Astronaut Theory"],
+  {% if page?.extra?.category %}
+  "articleSection": {{ page?.extra?.category | json_encode | safe }},
+  "keywords": [{{ page?.extra?.category | json_encode | safe }}, "Wheel of Heaven", "Ancient Astronaut Theory"],
   {% endif %}
   "author": {
-    "@type": "{{ config.extra.author_type | default(value='Organization') }}",
-    "name": {{ page.extra.author | default(value=config.extra.author) | default(value=config.title) | json_encode | safe }},
+    "@type": "{{ config.extra.author_type or 'Organization' }}",
+    "name": {{ (page?.extra?.author or config.extra.author or config.title) | json_encode | safe }},
     "url": {{ about_url | json_encode | safe }}
   },
   "publisher": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }},
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }},
     "name": {{ config.title | json_encode | safe }},
     {% if config.extra.logo %}
     "logo": {
@@ -37,25 +37,25 @@
     }
     {% endif %}
   },
-  {% if page.date %}
-  "datePublished": "{{ page.date | date(format='%Y-%m-%d') }}",
+  {% if page?.date %}
+  "datePublished": "{{ page?.date | date(format='%Y-%m-%d') }}",
   {% endif %}
-  {% if page.updated %}
-  "dateModified": "{{ page.updated | date(format='%Y-%m-%d') }}",
+  {% if page?.updated %}
+  "dateModified": "{{ page?.updated | date(format='%Y-%m-%d') }}",
   {% endif %}
-  {% if page.reading_time %}
-  "timeRequired": "PT{{ page.reading_time }}M",
+  {% if page?.reading_time %}
+  "timeRequired": "PT{{ page?.reading_time }}M",
   {% endif %}
-  {% if page.extra.references %}
+  {% if page?.extra?.references %}
   "citation": [
-    {% for ref in page.extra.references %}
+    {% for ref in page?.extra?.references %}
     {
       "@type": "CreativeWork",
-      "name": {{ ref.title | default(value=ref.id) | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }}
+      "name": {{ ((ref.title or ref.id) or '') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }}
       {% if ref.author %},
       "author": {
         "@type": "Person",
-        "name": {{ ref.author | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }}
+        "name": {{ ref.author | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }}
       }
       {% endif %}
       {% if ref.publication %},

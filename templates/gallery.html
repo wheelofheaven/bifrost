@@ -1,13 +1,12 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
 
 {% block content %}
 {% set gallery = load_data(path="data/gallery.json") %}
 <div class="gallery" data-gallery>
 
     <header class="gallery__header">
-        <h1 class="gallery__title" id="gallery-title">{{ page.title }}</h1>
-        <p class="gallery__desc">{{ page.description }}</p>
+        <h1 class="gallery__title" id="gallery-title">{{ page?.title }}</h1>
+        <p class="gallery__desc">{{ page?.description }}</p>
 
         {# Category filter chips — "All" + one per populated category. #}
         <div class="gallery__filters" role="group" aria-label="Filter by category">
@@ -37,7 +36,7 @@
                     data-category="{{ img.category }}"
                     data-name="{{ img.name }}"
                     data-used='{{ img.used_on | json_encode }}'
-                    aria-label="{{ img.alt | default(value=img.name) | escape }}">
+                    aria-label="{{ (img.alt or img.name) | escape }}">
                 <picture>
                     <source srcset="{{ img.thumb | escape_xml | safe }}" type="image/avif">
                     <source srcset="{{ img.thumb_webp | escape_xml | safe }}" type="image/webp">
@@ -71,7 +70,7 @@
         <button class="gallery__lightbox-step gallery__lightbox-step--next" type="button" data-lb-step="1" aria-label="Next image">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
-        <button class="gallery__lightbox-close" type="button" data-lb-close aria-label="{{ trans(key='close', lang=detected_lang) | default(value='Close') }}">
+        <button class="gallery__lightbox-close" type="button" data-lb-close aria-label="{{ trans(key='close', lang=detected_lang) or 'Close' }}">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
     </div>
@@ -84,5 +83,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::generic(title=page.title, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.generic title={page?.title} lang={detected_lang} /> %}
 {% endblock trail %}

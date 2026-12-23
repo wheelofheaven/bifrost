@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
 
 {% block content %}
 <div class="contributors">
@@ -46,5 +45,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::generic(title=section.title, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.generic title={section.title} lang={detected_lang} /> %}
 {% endblock trail %}

@@ -1,5 +1,5 @@
 <!-- Social Share Buttons -->
-<div class="social-share" data-title="{{ page.title | default(value='') | escape }}" data-url="{{ current_url | safe }}">
+<div class="social-share" data-title="{{ (page?.title or '') | escape }}" data-url="{{ current_url | safe }}">
     <span class="social-share__label">{{ trans(key="shareThis", lang=detected_lang) }}</span>
 
     <div class="social-share__buttons">
@@ -57,9 +57,9 @@
             class="social-share__btn social-share__btn--bookmark"
             data-bookmark
             data-url="{{ current_url | safe }}"
-            data-title="{{ page.title | default(value='') | escape }}"
-            data-description="{{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | escape }}"
-            data-section="{% if section %}{{ section.title | default(value='') | escape }}{% endif %}"
+            data-title="{{ (page?.title or '') | escape }}"
+            data-description="{{ (page?.description or '') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | escape }}"
+            data-section="{% if section %}{{ (section?.title or '') | escape }}{% endif %}"
             aria-pressed="false"
             aria-label="{{ trans(key='bookmarkThis', lang=detected_lang) }}"
         >

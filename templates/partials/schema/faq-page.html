@@ -3,7 +3,7 @@
 {% set_global faq_items = [] %}
 {% for group in page.extra.faq_groups %}
     {% for item in group.items %}
-        {% set_global faq_items = faq_items | concat(with=item) %}
+        {% set_global faq_items = [...faq_items, item] %}
     {% endfor %}
 {% endfor %}
 {% elif page.extra.faq %}

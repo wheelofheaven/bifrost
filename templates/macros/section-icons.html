@@ -1,36 +1,32 @@
 {# Section / subcategory iconography.
 
    Reads bindings from data/icons.json (the central registry), so the
-   slug → icon_id mapping lives in data. Each macro is a no-op for
+   slug → icon_id mapping lives in data. Each component is a no-op for
    unknown slugs.
 
    Public API:
-     {% import "macros/section-icons.html" as section_icons %}
-     {{ section_icons::section(slug="library") }}
-     {{ section_icons::tradition(slug="raelian") }}
-     {{ section_icons::event_type(slug="announcement") }}
-     {{ section_icons::render(id="arrow-right") }}    {# generic by-id #}
+     {{ <section_icons.section slug="library" /> }}
+     {{ <section_icons.tradition slug="raelian" /> }}
+     {{ <section_icons.event_type slug="announcement" /> }}
+     {{ <section_icons.render id="arrow-right" /> }}    (by id)
 
    Adding a new icon:
      1. drop SVG into partials/icons/<id>.html
      2. add an entry under `icons` in data/icons.json
-     3. add a render-branch in the relevant macro below
+     3. add a render-branch in the relevant component below
 
    Adding a new binding (e.g. a new tradition):
      1. edit `bindings` in icons.json
      2. ensure the chosen icon_id has a render-branch in the relevant
-        macro below
+        component below
 
-   Why every macro has its own if-elif chain: Tera does not support
-   computed include paths (include cannot take a variable), and Tera
-   1.x stack-overflows on self-import — so a shared render(id) macro
-   delegated to by the semantic resolvers is not possible in one
-   file. The duplication is small: each kind-macro only branches on
-   the icons actually bound to that kind. #}
+   Why every component has its own if-elif chain: Tera has no computed
+   include paths (include cannot take a variable). The duplication is
+   small: each component only branches on the icons bound to its kind. #}
 
-{% macro section(slug) %}
+{% component section_icons.section(slug) %}
 {% set registry = load_data(path="data/icons.json") %}
-{% set id = registry.bindings.section[slug] | default(value="") %}
+{% set id = registry.bindings?.section?[slug] or "" %}
 {% if id == "game-book-pile" %}{% include "partials/icons/game-book-pile.html" %}
 {% elif id == "game-dna2" %}{% include "partials/icons/game-dna2.html" %}
 {% elif id == "game-dragon-balls" %}{% include "partials/icons/game-dragon-balls.html" %}
@@ -40,23 +36,23 @@
 {% elif id == "game-wax-tablet" %}{% include "partials/icons/game-wax-tablet.html" %}
 {% elif id == "gis-time-map" %}{% include "partials/icons/gis-time-map.html" %}
 {% endif %}
-{% endmacro section %}
+{% endcomponent section_icons.section %}
 
 {# Services are off-www endpoints that live on their own FQDN
    (api.wheelofheaven.world, assets.wheelofheaven.world, …). Distinct
    from `section` which covers /library/, /wiki/, etc. on www. #}
-{% macro service(slug) %}
+{% component section_icons.service(slug) %}
 {% set registry = load_data(path="data/icons.json") %}
-{% set id = registry.bindings.service[slug] | default(value="") %}
+{% set id = registry.bindings?.service?[slug] or "" %}
 {% if id == "feather-code" %}{% include "partials/icons/feather-code.html" %}
 {% elif id == "feather-globe" %}{% include "partials/icons/feather-globe.html" %}
 {% elif id == "feather-image" %}{% include "partials/icons/feather-image.html" %}
 {% endif %}
-{% endmacro service %}
+{% endcomponent section_icons.service %}
 
-{% macro tradition(slug) %}
+{% component section_icons.tradition(slug) %}
 {% set registry = load_data(path="data/icons.json") %}
-{% set id = registry.bindings.tradition[slug] | default(value="") %}
+{% set id = registry.bindings?.tradition?[slug] or "" %}
 {% if id == "game-broken-tablet" %}{% include "partials/icons/game-broken-tablet.html" %}
 {% elif id == "game-circling-fish" %}{% include "partials/icons/game-circling-fish.html" %}
 {% elif id == "game-colombian-statue" %}{% include "partials/icons/game-colombian-statue.html" %}
@@ -83,27 +79,27 @@
 {% elif id == "faith-mountain-tree" %}{% include "partials/icons/faith-mountain-tree.html" %}
 {% elif id == "faith-dharma-wheel" %}{% include "partials/icons/faith-dharma-wheel.html" %}
 {% endif %}
-{% endmacro tradition %}
+{% endcomponent section_icons.tradition %}
 
-{% macro event_type(slug) %}
+{% component section_icons.event_type(slug) %}
 {% set registry = load_data(path="data/icons.json") %}
-{% set id = registry.bindings.event_type[slug] | default(value="") %}
+{% set id = registry.bindings?.event_type?[slug] or "" %}
 {% if id == "game-megaphone" %}{% include "partials/icons/game-megaphone.html" %}
 {% endif %}
-{% endmacro event_type %}
+{% endcomponent section_icons.event_type %}
 
 {# Wiki category resolver — bound to the 18 distinct categories that appear
    on /wiki/. Slug here is the raw category string from `extra.category`
-   (e.g. "Cosmology & Framework", "Raëlism") so the macro is called as
-   `section_icons::wiki_category(slug=page.extra.category)`. #}
-{% macro wiki_category(slug) %}
+   (e.g. "Cosmology & Framework", "Raëlism") so the component is called as
+   `<section_icons.wiki_category … />`. #}
+{% component section_icons.wiki_category(slug) %}
 {% set registry = load_data(path="data/icons.json") %}
 {# Tera 1.20 bracket-access (`dict[key]`) panics on multi-byte UTF-8 keys
    (e.g. CJK category strings landed via accidental translation of
    `extra.category` on a few zh/ja/zh-Hant pages). Iterate the dict
    instead so missing-or-non-ASCII keys silently fall through to "". #}
 {% set_global id = "" %}
-{% for k, v in registry.bindings.wiki_category %}
+{% for k, v in registry.bindings?.wiki_category %}
     {% if k == slug %}{% set_global id = v %}{% endif %}
 {% endfor %}
 {% if id == "game-bookmarklet" %}{% include "partials/icons/game-bookmarklet.html" %}
@@ -125,14 +121,14 @@
 {% elif id == "game-treasure-map" %}{% include "partials/icons/game-treasure-map.html" %}
 {% elif id == "game-ufo" %}{% include "partials/icons/game-ufo.html" %}
 {% endif %}
-{% endmacro wiki_category %}
+{% endcomponent section_icons.wiki_category %}
 
 {# Generic by-id renderer. Covers every icon in the registry so it
    can be used for any icon-by-id rendering need (e.g. preview pages,
    future debug/listing tooling). Templates that already know the
    icon by name can also still use the direct partial include — the
    registry doesn't replace direct includes, it sits on top of them. #}
-{% macro render(id) %}
+{% component section_icons.render(id) %}
 {% if id == "arrow-left" %}{% include "partials/icons/arrow-left.html" %}
 {% elif id == "arrow-right" %}{% include "partials/icons/arrow-right.html" %}
 {% elif id == "book" %}{% include "partials/icons/book.html" %}
@@ -219,4 +215,4 @@
 {% elif id == "user-plus" %}{% include "partials/icons/user-plus.html" %}
 {% elif id == "x-logo" %}{% include "partials/icons/x-logo.html" %}
 {% endif %}
-{% endmacro render %}
+{% endcomponent section_icons.render %}

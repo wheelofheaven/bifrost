@@ -1,14 +1,11 @@
-{% extends "base.html" %} {% import "macros/wiki.html" as wiki_macros %}
-{% import "macros/section-icons.html" as section_icons %}
-{% import "macros/dates.html" as dates %}
-{% import "macros/category.html" as category_name %}
+{% extends "base.html" %}
 {% block content %}
 <div class="wiki-section">
     <div class="wiki-section__container">
         <!-- Minimal Header with Search -->
         <header class="wiki-header">
             <div class="wiki-header__left">
-                <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="wiki") }}</span>
+                <span class="section-mark section-mark--hero" aria-hidden="true">{{ <section_icons.section slug="wiki" /> }}</span>
                 <h1 class="wiki-header__title">{{ section.title }}</h1>
                 {% if section.pages %}
                 <span class="wiki-header__count">{{ section.pages | length }} {{ trans(key="wikiCountSuffix", lang=detected_lang) }}</span>
@@ -36,7 +33,7 @@
         {% set_global first_letters_raw = [] %}
         {% for page in section.pages %}
             {% set page_letter = page.title | truncate(length=1, end="") | upper %}
-            {% set_global first_letters_raw = first_letters_raw | concat(with=page_letter) %}
+            {% set_global first_letters_raw = [...first_letters_raw, page_letter] %}
         {% endfor %}
         {% set first_letters = first_letters_raw | unique | sort %}
 
@@ -66,7 +63,7 @@
            group below, so featuring an entry doesn't remove it from
            the main flow. JS hides this section when a filter/search
            is active or when group-by is not alpha. #}
-        {% set featured_pages_raw = section.pages | filter(attribute="extra.featured_order") %}
+        {% set featured_pages_raw = [it for it in section.pages if it.extra.featured_order] %}
         {% set featured_pages = featured_pages_raw | sort(attribute="extra.featured_order") %}
         {% if featured_pages | length > 0 %}
         <section class="wiki-featured" id="wiki-featured" aria-labelledby="wiki-featured-heading">
@@ -78,13 +75,13 @@
                 {% for page in featured_pages %}
                 <a class="wiki-featured__card" href="{{ page.permalink | escape_xml | safe }}" data-featured-order="{{ page.extra.featured_order }}">
                     {% if page.extra.category and page.extra.category != page.title %}
-                    <span class="wiki-featured__card-eyebrow">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
+                    <span class="wiki-featured__card-eyebrow">{{ <category.name cat={page.extra.category} lang={detected_lang} /> }}</span>
                     {% endif %}
                     <h3 class="wiki-featured__card-title">{{ page.title }}</h3>
                     {% if page.extra.summary or page.description %}
                     {# Hoisted set: an inline `default()` in output position escapes its
                        fallback twice under autoescape (Tera bug) — visible &#x27; on cards. #}
-                    {% set card_desc = page.extra.summary | default(value=page.description) %}
+                    {% set card_desc = page.extra.summary or page.description %}
                     <p class="wiki-featured__card-desc">{{ card_desc | markdown(inline=true) | striptags | safe }}</p>
                     {% endif %}
                     <span class="wiki-featured__card-arrow" aria-hidden="true">{% include "partials/icons/arrow-right.html" %}</span>
@@ -98,8 +95,8 @@
            wiki category that has at least one entry, sorted by entry
            count descending. Clicking a tile sets the category filter
            and scrolls into the filtered view. #}
-        {% set cat_pages_raw = section.pages | filter(attribute="extra.category") %}
-        {% set rail_categories = cat_pages_raw | map(attribute="extra.category") | unique %}
+        {% set cat_pages_raw = [it for it in section.pages if it.extra.category] %}
+        {% set rail_categories = [it.extra.category for it in cat_pages_raw if it.extra.category] | unique %}
         {% if rail_categories | length > 0 %}
         <section class="category-rail category-rail--glass" aria-labelledby="wiki-rail-heading">
             <header class="category-rail__header">
@@ -121,30 +118,30 @@
                    dict literals, so this is the cleanest workaround. #}
                 {% set_global rail_lines = [] %}
                 {% for category in rail_categories %}
-                    {% set c_count = cat_pages_raw | filter(attribute="extra.category", value=category) | length %}
+                    {% set c_count = [it for it in cat_pages_raw if it.extra.category == category] | length %}
                     {% if c_count < 10 %}{% set padded = "00" ~ c_count %}
                     {% elif c_count < 100 %}{% set padded = "0" ~ c_count %}
-                    {% else %}{% set padded = c_count | string %}{% endif %}
-                    {% set_global rail_lines = rail_lines | concat(with=padded ~ "::" ~ category) %}
+                    {% else %}{% set padded = c_count | str %}{% endif %}
+                    {% set_global rail_lines = [...rail_lines, padded ~ "::" ~ category] %}
                 {% endfor %}
                 {% set rail_sorted = rail_lines | sort | reverse %}
                 {% for line in rail_sorted %}
                     {% set parts = line | split(pat="::") %}
                     {% set category = parts[1] %}
-                    {% set c_pages = cat_pages_raw | filter(attribute="extra.category", value=category) %}
+                    {% set c_pages = [it for it in cat_pages_raw if it.extra.category == category] %}
                     {% set c_count = c_pages | length %}
                 <button type="button"
                         class="category-rail__tile category-rail__tile--filter"
                         data-rail-filter="wiki-category-filter"
                         data-rail-filter-value="{{ category }}"
-                        aria-label="{{ category_name::name(cat=category, lang=detected_lang) }}">
-                    <span class="category-rail__tile-icon" aria-hidden="true">{{ section_icons::wiki_category(slug=category) }}</span>
-                    <h3 class="category-rail__tile-title">{{ category_name::name(cat=category, lang=detected_lang) }}</h3>
+                        aria-label="{{ <category.name cat={category} lang={detected_lang} /> }}">
+                    <span class="category-rail__tile-icon" aria-hidden="true">{{ <section_icons.wiki_category slug={category} /> }}</span>
+                    <h3 class="category-rail__tile-title">{{ <category.name cat={category} lang={detected_lang} /> }}</h3>
                     <span class="category-rail__tile-count">{{ c_count }} {{ trans(key="wikiCountSuffix", lang=detected_lang) }}</span>
                     {# Peek of up to 4 entry titles in this category so each
                        tile reads as a category card, not just a filter chip. #}
                     <ul class="category-rail__tile-entries">
-                        {% for page in c_pages | slice(end=4) %}
+                        {% for page in c_pages[:4] %}
                         <li class="category-rail__tile-entry" title="{{ page.title }}">{{ page.title }}</li>
                         {% endfor %}
                     </ul>
@@ -165,13 +162,13 @@
             <div class="wiki-filters">
                 <div class="wiki-filters__left">
                     <!-- Category Filter -->
-                    {% set all_categories = section.pages | map(attribute="extra.category") | unique | sort %}
+                    {% set all_categories = [it.extra.category for it in section.pages if it.extra.category] | unique | sort %}
                     {% if all_categories %}
                     <select class="wiki-filters__select" id="wiki-category-filter" aria-label="{{ trans(key='wikiFilterAllTopics', lang=detected_lang) }}">
                         <option value="">{{ trans(key="wikiFilterAllTopics", lang=detected_lang) }}</option>
                         {% for category in all_categories %}
                         {% if category %}
-                        <option value="{{ category }}">{{ category_name::name(cat=category, lang=detected_lang) }}</option>
+                        <option value="{{ category }}">{{ <category.name cat={category} lang={detected_lang} /> }}</option>
                         {% endif %}
                         {% endfor %}
                     </select>
@@ -248,7 +245,7 @@
                 {% for page in section.pages %}
                     {% set page_letter = page.title | truncate(length=1, end="") | upper %}
                     {% if page_letter == letter %}
-                        {% set_global letter_pages = letter_pages | concat(with=page) %}
+                        {% set_global letter_pages = [...letter_pages, page] %}
                     {% endif %}
                 {% endfor %}
 
@@ -263,11 +260,11 @@
                         <article class="wiki-card"
                                  data-title="{{ page.title | lower }}"
                                  data-title-display="{{ page.title }}"
-                                 {% if page.extra.alternative_names %}data-names="{{ page.extra.alternative_names | join(sep=' | ') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) }}"{% endif %}
-                                 data-category="{{ page.extra.category | default(value="") | lower }}"
-                                 data-category-display="{{ page.extra.category | default(value="") }}"
-                                 {% if page.extra.category %}data-category-label="{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}"{% endif %}
-                                 data-pass="{{ page.extra.editorial_pass | default(value="") }}"
+                                 {% if page.extra.alternative_names %}data-names="{{ page.extra.alternative_names | join(sep=' | ') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) }}"{% endif %}
+                                 data-category="{{ (page.extra.category or "") | lower }}"
+                                 data-category-display="{{ page.extra.category or "" }}"
+                                 {% if page.extra.category %}data-category-label="{{ <category.name cat={page.extra.category} lang={detected_lang} /> }}"{% endif %}
+                                 data-pass="{{ page.extra.editorial_pass or "" }}"
                                  data-letter="{{ page.title | truncate(length=1, end="") | upper }}">
 
                             <div class="wiki-card__header">
@@ -276,14 +273,14 @@
                                 </h3>
                                 {% if page.extra.category %}
                                 <span class="wiki-card__category">
-                                    <span class="wiki-card__category-icon" aria-hidden="true">{{ section_icons::wiki_category(slug=page.extra.category) }}</span>
-                                    <span class="wiki-card__category-text">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
+                                    <span class="wiki-card__category-icon" aria-hidden="true">{{ <section_icons.wiki_category slug={page.extra.category} /> }}</span>
+                                    <span class="wiki-card__category-text">{{ <category.name cat={page.extra.category} lang={detected_lang} /> }}</span>
                                 </span>
                                 {% endif %}
                             </div>
 
                             {% if page.extra.summary or page.description %}
-                            {% set card_summary = page.extra.summary | default(value=page.description) %}
+                            {% set card_summary = page.extra.summary or page.description %}
                             <div class="wiki-card__summary">
                                 {{ card_summary | markdown(inline=true) | safe }}
                             </div>
@@ -292,8 +289,8 @@
                             {% if page.extra.alternative_names %}
                             <div class="wiki-card__alternatives">
                                 <span class="wiki-card__alternatives-label">{{ trans(key="wikiCardAlsoLabel", lang=detected_lang) }}</span>
-                                {% for name in page.extra.alternative_names | slice(end=3) %}
-                                <bdi class="wiki-card__alternative-name">{{ name | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</bdi>{% if not loop.last %}, {% endif %}
+                                {% for name in page?.extra?.alternative_names[:3] %}
+                                <bdi class="wiki-card__alternative-name">{{ name | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</bdi>{% if not loop.last %}, {% endif %}
                                 {% endfor %}
                                 {% if page.extra.alternative_names | length > 3 %}
                                 <span class="wiki-card__alternatives-more">+{{ page.extra.alternative_names | length - 3 }} {{ trans(key="wikiCardMore", lang=detected_lang) }}</span>
@@ -304,7 +301,7 @@
                             <div class="wiki-card__meta">
                                 {% if page.date %}
                                 <time class="wiki-card__date">
-                                    {{ trans(key="wikiCardUpdated", lang=detected_lang) }} {{ dates::day(value=page.date, lang=detected_lang) }}
+                                    {{ trans(key="wikiCardUpdated", lang=detected_lang) }} {{ <dates.day value={page.date} lang={detected_lang} /> }}
                                 </time>
                                 {% endif %}
                                 <span class="wiki-card__read-more">
@@ -347,7 +344,7 @@
             <h2 class="wiki-section__subsections-title">{{ trans(key="wikiCategoriesHeading", lang=detected_lang) }}</h2>
             <div class="wiki-section__subsection-grid">
                 {% for subsection_path in section.subsections %} {% set
-                subsection = get_section(path=subsection_path) %}
+                subsection = get_section(path=subsection_path, lang=config.default_language) %}
                 <div class="wiki-subsection-card">
                     <h3 class="wiki-subsection-card__title">
                         <a
@@ -387,7 +384,7 @@
                     <span class="wiki-footer__stat-number">{{ section.pages | length }}</span>
                     <span class="wiki-footer__stat-label">{{ trans(key="wikiStatArticles", lang=detected_lang) }}</span>
                 </div>
-                {% set categories = section.pages | map(attribute="extra.category") | unique %}
+                {% set categories = [it.extra.category for it in section.pages if it.extra.category] | unique %}
                 {% set category_count = 0 %}
                 {% for cat in categories %}{% if cat %}{% set_global category_count = category_count + 1 %}{% endif %}{% endfor %}
                 {% if category_count > 0 %}
@@ -401,15 +398,15 @@
                     {% set_global total_words = total_words + page.word_count %}
                 {% endfor %}
                 <div class="wiki-footer__stat">
-                    <span class="wiki-footer__stat-number">{{ (total_words / 1000) | round }}k</span>
+                    <span class="wiki-footer__stat-number">{{ (total_words / 1000) | round | int }}k</span>
                     <span class="wiki-footer__stat-label">{{ trans(key="wikiStatWords", lang=detected_lang) }}</span>
                 </div>
             </div>
 
             <!-- Recently Updated -->
-            {% set pages_with_dates = section.pages | filter(attribute="date") %}
+            {% set pages_with_dates = [it for it in section.pages if it.date] %}
             {% if pages_with_dates | length > 0 %}
-            {% set recent_pages = pages_with_dates | sort(attribute="date") | reverse | slice(end=4) %}
+            {% set recent_pages = (pages_with_dates | sort(attribute="date") | reverse)[:4] %}
             <div class="wiki-footer__recent">
                 <h3 class="wiki-footer__recent-title">{{ trans(key="wikiRecentlyUpdated", lang=detected_lang) }}</h3>
                 <div class="wiki-footer__recent-grid">
@@ -417,7 +414,7 @@
                     <a href="{{ page.permalink | escape_xml | safe }}" class="wiki-footer__recent-link">
                         {{ page.title }}
                         {% if page.date %}
-                        <span class="wiki-footer__recent-date">{{ dates::day(value=page.date, lang=detected_lang, year=false) }}</span>
+                        <span class="wiki-footer__recent-date">{{ <dates.day value={page.date} lang={detected_lang} year={false} /> }}</span>
                         {% endif %}
                     </a>
                     {% endfor %}
@@ -431,14 +428,14 @@
 
 {# Pre-render a category-name → inline-SVG map so the dynamic "Group by
    Topics" rebuild in regroup() can attach the matching icon to each
-   generated category-group header. Server-side macro call here means
+   generated category-group header. Server-side component call here means
    the JS doesn't need its own copy of the binding table — single
    source of truth in data/icons.json. #}
 <script>
 window.WIKI_CATEGORY_ICONS = {
-{% set all_categories = section.pages | map(attribute="extra.category") | unique | sort %}
+{% set all_categories = [it.extra.category for it in section.pages if it.extra.category] | unique | sort %}
 {% for category in all_categories %}{% if category %}
-    {{ category | json_encode | safe }}: {{ section_icons::wiki_category(slug=category) | json_encode | safe }}{% if not loop.last %},{% endif %}
+    {{ category | json_encode | safe }}: {{ <section_icons.wiki_category slug={category} /> | json_encode | safe }}{% if not loop.last %},{% endif %}
 {% endif %}{% endfor %}
 };
 </script>
@@ -554,7 +551,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // the dynamically-rebuilt header matches the
                 // server-rendered rail tiles and card chips. Lookup table
                 // is pre-rendered into `window.WIKI_CATEGORY_ICONS` from
-                // the same `section_icons::wiki_category` macro.
+                // the same `section_icons.wiki_category` component.
                 if (mode === 'topics') {
                     const iconSvg = (window.WIKI_CATEGORY_ICONS || {})[key];
                     if (iconSvg) {

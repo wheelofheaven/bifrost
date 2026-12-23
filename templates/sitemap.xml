@@ -12,23 +12,23 @@
    lifted, revert BOTH: set config.extra.noindex_translations = false (robots)
    AND remove the _is_translation guard here (sitemap). #}
 {% for sitemap_entry in entries %}
-{%- set _is_translation = sitemap_entry.permalink is containing('/de/') or sitemap_entry.permalink is containing('/fr/') or sitemap_entry.permalink is containing('/es/') or sitemap_entry.permalink is containing('/ru/') or sitemap_entry.permalink is containing('/ja/') or sitemap_entry.permalink is containing('/ko/') or sitemap_entry.permalink is containing('/zh/') or sitemap_entry.permalink is containing('/zh-Hant/') or sitemap_entry.permalink is containing('/he/') -%}
+{%- set _is_translation = sitemap_entry.permalink is containing(pat='/de/') or sitemap_entry.permalink is containing(pat='/fr/') or sitemap_entry.permalink is containing(pat='/es/') or sitemap_entry.permalink is containing(pat='/ru/') or sitemap_entry.permalink is containing(pat='/ja/') or sitemap_entry.permalink is containing(pat='/ko/') or sitemap_entry.permalink is containing(pat='/zh/') or sitemap_entry.permalink is containing(pat='/zh-Hant/') or sitemap_entry.permalink is containing(pat='/he/') -%}
 {# Zola's first pagination URL is an HTML redirect to the section root. #}
-{%- set _is_pagination_redirect = sitemap_entry.permalink is ending_with('/page/1/') -%}
-{% if not sitemap_entry.extra.noindex and not sitemap_entry.extra.source_id and not _is_translation and not _is_pagination_redirect %}
+{%- set _is_pagination_redirect = sitemap_entry.permalink is ending_with(pat='/page/1/') -%}
+{% if not sitemap_entry.extra?.noindex and not sitemap_entry.extra?.source_id and not _is_translation and not _is_pagination_redirect %}
     <url>
         <loc>{{ sitemap_entry.permalink | safe }}</loc>
         {% if sitemap_entry.updated %}
         <lastmod>{{ sitemap_entry.updated | date(format="%Y-%m-%d") }}</lastmod>
         {% endif %}
-        <changefreq>{% if sitemap_entry.permalink is containing('/wiki/') %}monthly{% elif sitemap_entry.permalink is containing('/timeline/') %}monthly{% elif sitemap_entry.permalink is containing('/articles/') %}weekly{% elif sitemap_entry.permalink is containing('/read/') %}monthly{% else %}weekly{% endif %}</changefreq>
-        <priority>{% if sitemap_entry.permalink is matching("^https?://[^/]+/?$") %}1.0{% elif sitemap_entry.permalink is containing('/read/') %}0.9{% elif sitemap_entry.permalink is containing('/wiki/') %}0.7{% elif sitemap_entry.permalink is containing('/timeline/') %}0.7{% elif sitemap_entry.permalink is containing('/library/') %}0.7{% elif sitemap_entry.permalink is containing('/articles/') %}0.6{% else %}0.5{% endif %}</priority>
+        <changefreq>{% if sitemap_entry.permalink is containing(pat='/wiki/') %}monthly{% elif sitemap_entry.permalink is containing(pat='/timeline/') %}monthly{% elif sitemap_entry.permalink is containing(pat='/articles/') %}weekly{% elif sitemap_entry.permalink is containing(pat='/read/') %}monthly{% else %}weekly{% endif %}</changefreq>
+        <priority>{% if sitemap_entry.permalink is matching(pat="^https?://[^/]+/?$") %}1.0{% elif sitemap_entry.permalink is containing(pat='/read/') %}0.9{% elif sitemap_entry.permalink is containing(pat='/wiki/') %}0.7{% elif sitemap_entry.permalink is containing(pat='/timeline/') %}0.7{% elif sitemap_entry.permalink is containing(pat='/library/') %}0.7{% elif sitemap_entry.permalink is containing(pat='/articles/') %}0.6{% else %}0.5{% endif %}</priority>
         {#- Add image if available in extra data -#}
-        {%- if sitemap_entry.extra.image and sitemap_entry.extra.image is containing("/") -%}
+        {%- if sitemap_entry.extra?.image and sitemap_entry.extra?.image is containing(pat="/") -%}
         <image:image>
-            <image:loc>{% if sitemap_entry.extra.image is starting_with("http") %}{{ sitemap_entry.extra.image | safe }}{% else %}{{ get_url(path=sitemap_entry.extra.image) | safe }}{% endif %}</image:loc>
-            {%- if sitemap_entry.extra.image_alt -%}
-            <image:caption>{{ sitemap_entry.extra.image_alt | escape }}</image:caption>
+            <image:loc>{% if sitemap_entry.extra?.image is starting_with(pat="http") %}{{ sitemap_entry.extra?.image | safe }}{% else %}{{ get_url(path=sitemap_entry.extra?.image) | safe }}{% endif %}</image:loc>
+            {%- if sitemap_entry.extra?.image_alt -%}
+            <image:caption>{{ sitemap_entry.extra?.image_alt | escape }}</image:caption>
             {%- endif -%}
         </image:image>
         {%- endif -%}

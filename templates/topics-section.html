@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/topics.html" as topics %}
 
 {#- /topics/ — every topic of the knowledge graph, grouped by kind.
     Data: data/graph/topics.json (scripts/build_graph.py); the section's pages are
@@ -27,13 +26,13 @@
             <h2 class="topics__group-title" id="topics-{{ kind }}">{{ kind_title }}</h2>
             <ul class="topics__grid">
                 {% for p in section.pages %}
-                {% set t = data.topics[p.extra.topic] %}
+                {% set t = data.topics?[p.extra?.topic] %}
                 {% if t and t.kind == kind %}
                 <li class="topics__card">
                     <a class="topics__card-link" href="{{ p.permalink | escape_xml | safe }}">
                         <span class="topics__card-title">{{ t.name }}</span>
                         <span class="topics__card-desc">{{ t.description }}</span>
-                        <span class="topics__card-count">{{ t.count }} {{ topics::plural(n=t.count, one=trans(key="topicPagesOne", lang=detected_lang), few=trans(key="topicPagesFew", lang=detected_lang), many=trans(key="topicPagesMany", lang=detected_lang), lang=detected_lang) }}{% if t.source_count %} · {{ t.source_count }} {{ topics::plural(n=t.source_count, one=trans(key="topicSourcesOne", lang=detected_lang), few=trans(key="topicSourcesFew", lang=detected_lang), many=trans(key="topicSourcesMany", lang=detected_lang), lang=detected_lang) }}{% endif %}</span>
+                        <span class="topics__card-count">{{ t.count }} {{ <topics.plural n={t.count} one={trans(key="topicPagesOne", lang=detected_lang)} few={trans(key="topicPagesFew", lang=detected_lang)} many={trans(key="topicPagesMany", lang=detected_lang)} lang={detected_lang} /> }}{% if t.source_count %} · {{ t.source_count }} {{ <topics.plural n={t.source_count} one={trans(key="topicSourcesOne", lang=detected_lang)} few={trans(key="topicSourcesFew", lang=detected_lang)} many={trans(key="topicSourcesMany", lang=detected_lang)} lang={detected_lang} /> }}{% endif %}</span>
                     </a>
                 </li>
                 {% endif %}

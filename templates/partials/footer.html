@@ -12,8 +12,8 @@
         <div class="footer__trail">{{ page_trail | safe }}</div>
         {% else %}
         {%- set _tr_home = get_url(path='', lang=detected_lang, trailing_slash=true) -%}
-        {%- if page is defined -%}{%- set _tr_anc = page.ancestors -%}{%- set _tr_title = page.title -%}
-        {%- elif section is defined -%}{%- set _tr_anc = section.ancestors -%}{%- set _tr_title = section.title -%}
+        {%- if page is defined -%}{%- set _tr_anc = page?.ancestors -%}{%- set _tr_title = page?.title -%}
+        {%- elif section is defined -%}{%- set _tr_anc = section?.ancestors -%}{%- set _tr_title = section?.title -%}
         {%- else -%}{%- set _tr_anc = [] -%}{%- set _tr_title = "" -%}{%- endif -%}
         {% if _tr_title and current_url is defined and current_url != _tr_home %}
         <div class="footer__trail">
@@ -26,13 +26,13 @@
                         </a>
                     </li>
                     {% for _a in _tr_anc %}
-                    {%- set _s = get_section(path=_a, metadata_only=true) -%}
+                    {%- set _s = get_section(path=_a, metadata_only=true, lang=config.default_language) -%}
                     {% if _s.permalink != _tr_home %}
                     <li class="breadcrumbs__item"><a href="{{ _s.permalink }}" class="breadcrumbs__link">{{ _s.title }}</a></li>
                     {% endif %}
                     {% endfor %}
                     {# The generated source records have no section above them. #}
-                    {% if page is defined and page.extra.source_id %}
+                    {% if page is defined and page?.extra?.source_id %}
                     <li class="breadcrumbs__item"><a href="{{ get_url(path='sources', lang=detected_lang, trailing_slash=true) }}" class="breadcrumbs__link">{{ trans(key="navbarSources", lang=detected_lang) }}</a></li>
                     {% endif %}
                     <li class="breadcrumbs__item"><span class="breadcrumbs__current">{{ _tr_title }}</span></li>
@@ -92,27 +92,27 @@
           <li><a href="{{ get_url(path='forums', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="navbarForums", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='contributing', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerContributing", lang=detected_lang) }}</a></li>
           <li><a href="{{ get_url(path='code-of-conduct', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="footerCodeOfConduct", lang=detected_lang) }}</a></li>
-          <li>{{ link_macros::smart_link(url="https://github.com/orgs/wheelofheaven/discussions", text=trans(key="footerGithubDiscussion", lang=detected_lang)) }}</li>
-          <li>{{ link_macros::smart_link(url="https://opencollective.com/wheelofheaven", text="Open Collective") }}</li>
+          <li>{{ <link.smart_link url="https://github.com/orgs/wheelofheaven/discussions" text={trans(key="footerGithubDiscussion", lang=detected_lang)} /> }}</li>
+          <li>{{ <link.smart_link url="https://opencollective.com/wheelofheaven" text="Open Collective" /> }}</li>
         </ul>
 
         <h2 class="footer__col-title">{{ trans(key="footerSocialMedia", lang=detected_lang) }}</h2>
         <ul>
-          <li>{{ link_macros::smart_link(url="https://github.com/wheelofheaven/", text="GitHub") }}</li>
-          <li>{{ link_macros::smart_link(url="https://t.me/wheelofheaven", text="Telegram") }}</li>
-          <li>{{ link_macros::smart_link(url="https://x.com/wheelofheaven", text="X (Twitter)") }}</li>
+          <li>{{ <link.smart_link url="https://github.com/wheelofheaven/" text="GitHub" /> }}</li>
+          <li>{{ <link.smart_link url="https://t.me/wheelofheaven" text="Telegram" /> }}</li>
+          <li>{{ <link.smart_link url="https://x.com/wheelofheaven" text="X (Twitter)" /> }}</li>
           {% set yt_url = trans(key="youtubeChannelUrl", lang=detected_lang) %}
-          <li>{{ link_macros::smart_link(url=yt_url, text="YouTube") }}</li>
-          <li>{{ link_macros::smart_link(url="https://huggingface.co/wheelofheaven", text="Hugging Face") }}</li>
+          <li>{{ <link.smart_link url={yt_url} text="YouTube" /> }}</li>
+          <li>{{ <link.smart_link url="https://huggingface.co/wheelofheaven" text="Hugging Face" /> }}</li>
         </ul>
       </div>
 
       <div class="footer__col">
         <h2 class="footer__col-title">{{ trans(key="footerDevelopment", lang=detected_lang) }}</h2>
         <ul>
-          <li>{{ link_macros::smart_link(url="https://github.com/wheelofheaven/www.wheelofheaven.world", text=trans(key="footerSourceCode", lang=detected_lang)) }}</li>
-          <li>{{ link_macros::smart_link(url="https://github.com/wheelofheaven/www.wheelofheaven.world/issues", text=trans(key="footerReportIssue", lang=detected_lang)) }}</li>
-          <li>{{ link_macros::smart_link(url="https://docs.wheelofheaven.world", text="Documentation") }}</li>
+          <li>{{ <link.smart_link url="https://github.com/wheelofheaven/www.wheelofheaven.world" text={trans(key="footerSourceCode", lang=detected_lang)} /> }}</li>
+          <li>{{ <link.smart_link url="https://github.com/wheelofheaven/www.wheelofheaven.world/issues" text={trans(key="footerReportIssue", lang=detected_lang)} /> }}</li>
+          <li>{{ <link.smart_link url="https://docs.wheelofheaven.world" text="Documentation" /> }}</li>
           {% set footer_feed_path = "rss.xml" %}
           {% if detected_lang != config.default_language %}{% set footer_feed_path = "articles/rss.xml" %}{% endif %}
           <li><a href="{{ get_url(path=footer_feed_path, lang=detected_lang) }}">{{ trans(key="footerRssFeed", lang=detected_lang) }}</a></li>

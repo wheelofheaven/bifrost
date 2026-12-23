@@ -1,13 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/claim-badge.html" as claim_badge %}
-{% import "macros/article.html" as article %}
-{% import "macros/relatedness-graph.html" as relatedness_graph %}
-{% import "macros/cite.html" as cite %}
-{% import "macros/i18n-url.html" as i18n_url %}
-{% import "macros/translation-badge.html" as translation_badge %}
-{% import "macros/dates.html" as dates %}
-{% import "macros/category.html" as category_name %}
 
 {% block content %}
 {% include "partials/schema/scholarly-article.html" %}
@@ -21,9 +12,9 @@
                    category). The author/date/reading-time provenance moves to
                    the byline under the headline (editorial best practice). #}
                 <div class="article__meta">
-                    {{ article::chip(type=page.extra.article_type | default(value="explainer"), lang=detected_lang) }}
+                    {{ <article.chip type={page.extra.article_type or "explainer"} lang={detected_lang} /> }}
                     {% if page.extra.category %}
-                    <span class="article__category">{{ category_name::name(cat=page.extra.category, lang=detected_lang) }}</span>
+                    <span class="article__category">{{ <category.name cat={page.extra.category} lang={detected_lang} /> }}</span>
                     {% endif %}
                 </div>
 
@@ -32,17 +23,17 @@
                 {# Byline: author · date · reading time, grouped under the
                    headline. Author defaults to Zara Zinsfuss (the corpus
                    author); set page.extra.author / author_slug to override. #}
-                {% set byline_name = page.extra.author | default(value="Zara Zinsfuss") %}
-                {% set byline_slug = page.extra.author_slug | default(value="zara-zinsfuss") %}
+                {% set byline_name = page.extra.author or "Zara Zinsfuss" %}
+                {% set byline_slug = page.extra.author_slug or "zara-zinsfuss" %}
                 <p class="article__byline">
                     <span class="article__byline-label">{{ trans(key="referenceBy", lang=detected_lang) }}</span>
                     {% if byline_slug %}<a class="article__byline-link" href="{{ get_url(path='author/' ~ byline_slug, trailing_slash=true) }}" rel="author">{{ byline_name }}</a>{% else %}<span class="article__byline-name">{{ byline_name }}</span>{% endif %}
-                    {% if page.date %}<span class="article__byline-sep" aria-hidden="true">·</span><time class="article__byline-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ dates::day(value=page.date, lang=detected_lang) }}</time>{% endif %}
+                    {% if page.date %}<span class="article__byline-sep" aria-hidden="true">·</span><time class="article__byline-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ <dates.day value={page.date} lang={detected_lang} /> }}</time>{% endif %}
                     {% if page.reading_time %}<span class="article__byline-sep" aria-hidden="true">·</span><span class="article__byline-readtime">{{ page.reading_time }} {{ trans(key="readingTimeUnit", lang=detected_lang) }}</span>{% endif %}
-                    {% if detected_lang != "en" and page.extra.translation_status %}<span class="article__byline-sep" aria-hidden="true">·</span>{{ translation_badge::render(status=page.extra.translation_status, lang=detected_lang, updated=page.extra.translation_updated | default(value=""), source=page.extra.source_updated | default(value=""), stale=page.extra.translation_stale | default(value=false), sync=page.extra.translation_sync | default(value=100)) }}{% endif %}
+                    {% if detected_lang != "en" and page.extra.translation_status %}<span class="article__byline-sep" aria-hidden="true">·</span>{{ <translation_badge.render status={page.extra.translation_status} lang={detected_lang} updated={page.extra.translation_updated or ""} source={page.extra.source_updated or ""} stale={page.extra.translation_stale or false} sync={page.extra.translation_sync | default(value=100)} /> }}{% endif %}
                 </p>
 
-                {% set summary_text = page.extra.summary | default(value=page.extra.tldr | default(value=page.description | default(value=""))) %}
+                {% set summary_text = page.extra.summary or page.extra.tldr or page.description or "" %}
                 {% if summary_text %}
                 {# Summaries run to 2,500 characters: the opening lines show, the
                    rest is one tap away (summary-fold.js). #}
@@ -103,15 +94,15 @@
             {% if page.extra.see_also %}
             <section class="article__see-also" role="complementary" aria-label="{{ trans(key='sectionSeeAlso', lang=detected_lang) }}">
                 <h2 class="article__section-title">{{ trans(key="sectionSeeAlso", lang=detected_lang) }}</h2>
-                {{ relatedness_graph::neighborhood(title=page.title, see_also=page.extra.see_also, lang=detected_lang, page_path=page.path) }}
+                {{ <relatedness_graph.neighborhood title={page.title} see_also={page.extra.see_also} lang={detected_lang} page_path={page.path} /> }}
                 <ul class="article__link-list">
                     {% for item in page.extra.see_also %}
                     <li class="article__link-item">
                         {% if item.url %}
                         <a href="{{ item.url | escape_xml | safe }}" class="article__link">{{ item.title }}</a>
                         {% else %}
-                        {% set item_path = item.path | trim_start_matches(pat="/") %}
-                        <a href="{{ i18n_url::content(path=item_path, lang=detected_lang) | safe }}" class="article__link">{{ item.title }}</a>
+                        {% set item_path = item.path | trim_start(pat="/") %}
+                        <a href="{{ <i18n_url.content path={item_path} lang={detected_lang} /> | safe }}" class="article__link">{{ item.title }}</a>
                         {% endif %}
                         {% if item.description %}
                         <span class="article__link-description">— {{ item.description }}</span>
@@ -140,14 +131,14 @@
 
             {# Explanatory footnotes (page.extra.footnotes) — distinct from the
                bibliographic references below. Rendered as lettered notes (a, b,
-               c, …) to match the `footnote` shortcode's superscript markers. #}
+               c, …) to match the `footnote` component's superscript markers. #}
             {% if page.extra.footnotes %}
             <section class="article__footnotes" role="doc-endnotes" aria-label="{{ trans(key='footnotesLabel', lang=detected_lang) }}" data-ai-cite="true">
                 <h2 class="article__section-title" id="notes">{{ trans(key="sectionFootnotes", lang=detected_lang) }}</h2>
                 <ol class="article__footnote-list">
                     {% set letters = "a b c d e f g h i j k l m n o p q r s t u v w x y z" | split(pat=" ") %}
                     {% for fn in page.extra.footnotes %}
-                    {% set display = letters[loop.index0] | default(value=loop.index) %}
+                    {% set display = letters[loop.index0] or loop.index %}
                     <li class="article__footnote-item" id="fn-{{ loop.index }}">
                         <a href="#fnref-{{ loop.index }}" class="article__footnote-backlink" aria-label="{{ trans(key="backToNote", lang=detected_lang) }} ({{ display }})" title="{{ trans(key="backToNote", lang=detected_lang) }}">{{ display }}.</a>
                         <span class="article__footnote-content">{{ fn.content | markdown(inline=true) | safe }}</span>
@@ -168,10 +159,10 @@
                         {# Source-ID lookup in data/sources/by-id.json (title, authors, date only). A
                            missing id falls through to the {% else %} branch and renders the bare ref.id. #}
                         {% if sources_by_id and sources_by_id.sources and ref.id in sources_by_id.sources %}
-                        {% set source = sources_by_id.sources[ref.id] %}
+                        {% set source = sources_by_id.sources?[ref.id] %}
                         <a href="{{ get_url(path='sources/' ~ source.id, lang=detected_lang, trailing_slash=true) }}" class="article__source-link">{{ source.title }}</a>
                         {% if source.authored_by %}
-                        <span class="article__source-outlet">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+                        <span class="article__source-outlet">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
                         {% endif %}
                         {% if source.publish_date %}
                         <span class="article__source-date">({{ source.publish_date }})</span>
@@ -185,13 +176,13 @@
                         <span>{{ ref.title }}</span>
                         {% endif %}
                         {% if ref.locator %}
-                        <span class="article__source-outlet">{{ ref.locator | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+                        <span class="article__source-outlet">{{ ref.locator | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
                         {% endif %}
                         {% if ref.author %}
-                        <span class="article__source-outlet">{{ ref.author | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+                        <span class="article__source-outlet">{{ ref.author | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
                         {% endif %}
                         {% if ref.publication %}
-                        <span class="article__source-outlet">{{ ref.publication | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
+                        <span class="article__source-outlet">{{ ref.publication | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>
                         {% endif %}
                         {% if ref.date %}
                         <span class="article__source-date">({{ ref.date }})</span>
@@ -294,5 +285,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::articles(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.articles page lang={detected_lang} /> %}
 {% endblock trail %}

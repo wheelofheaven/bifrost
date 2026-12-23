@@ -30,7 +30,7 @@
                     <a class="sheet__passage-label" href="{{ get_url(path='library/' ~ item.book ~ '/', trailing_slash=true) }}#{{ item.anchor }}">{{ book_title }} {{ item.suffix }}</a>
                     <a class="sheet__address" href="/ref/{{ item.ref }}" title="Passage page">{{ item.ref }}</a>
                 </header>
-                {% if translation %}<blockquote class="sheet__translation">{{ translation | escape | regex_replace(pattern=`\*([^*\s](?:[^*\n]*[^*\s])?)\*`, rep=`<em>${1}</em>`) | safe }}</blockquote>{% endif %}
+                {% if translation %}<blockquote class="sheet__translation">{{ translation | escape | regex_replace(pattern=`\\*([^*\\s](?:[^*\n]*[^*\\s])?)\\*`, rep=`<em>${1}</em>`) | safe }}</blockquote>{% endif %}
                 {% if item.original %}<p class="sheet__original" lang="{{ item.originalLang }}"{% if item.originalLang in rtl_langs %} dir="rtl"{% endif %}>{{ item.original }}</p>{% endif %}
                 {% if spec and spec.note %}<div class="sheet__note">{{ spec.note | markdown | safe }}</div>{% endif %}
             </li>

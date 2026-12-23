@@ -1,5 +1,5 @@
 {# One page classification, or the complete static key. Descriptions stay shared. #}
-{% macro render(claim_type="", legend=false, lang="en") %}
+{% component claim_badge.render(claim_type="", legend=none, lang="en") %}
 {% set types = ["direct", "framework", "inferred", "speculative"] %}
 {% set labels = [trans(key="claimTypeDirect", lang=lang), trans(key="claimTypeFramework", lang=lang), trans(key="claimTypeInferred", lang=lang), trans(key="claimTypeSpeculative", lang=lang)] %}
 {% set descriptions = [trans(key="claimBadgeDirectDesc", lang=lang), trans(key="claimBadgeFrameworkDesc", lang=lang), trans(key="claimBadgeInferredDesc", lang=lang), trans(key="claimBadgeSpeculativeDesc", lang=lang)] %}
@@ -28,4 +28,4 @@
 {% endif %}
 {% endfor %}
 {% endif %}
-{% endmacro render %}
+{% endcomponent claim_badge.render %}

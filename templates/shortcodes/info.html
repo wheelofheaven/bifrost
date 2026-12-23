@@ -1,7 +1,9 @@
-{# Info Box Shortcode for Wiki Content #}
-{% set box_type = type | default(value="info") %}
-{% set box_title = title | default(value="") %}
-{% set box_icon = icon | default(value="") %}
+{# Info Box Component for Wiki Content #}
+{% component info(title="", type="info", icon="") %}
+{% filter regex_replace(pattern=`\n\\s*\n`, rep="\n") %}
+{% set box_type = type %}
+{% set box_title = title %}
+{% set box_icon = icon %}
 
 <div class="wiki-info-box wiki-info-box--{{ box_type }}">
     {% if box_title or box_icon %}
@@ -20,3 +22,5 @@
         {{ body | markdown | safe }}
     </div>
 </div>
+{% endfilter %}
+{% endcomponent info %}

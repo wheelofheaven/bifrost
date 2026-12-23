@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
 
 {% block content %}
 <div class="contact-page">
@@ -13,9 +12,9 @@
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
             </div>
-            <h1 class="contact-hero__title">{{ page.title }}</h1>
-            {% if page.description %}
-            <p class="contact-hero__description">{{ page.description }}</p>
+            <h1 class="contact-hero__title">{{ page?.title }}</h1>
+            {% if page?.description %}
+            <p class="contact-hero__description">{{ page?.description }}</p>
             {% endif %}
         </div>
     </header>
@@ -217,5 +216,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::community(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.community page lang={detected_lang} /> %}
 {% endblock trail %}

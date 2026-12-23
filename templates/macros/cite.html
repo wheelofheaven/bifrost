@@ -3,12 +3,12 @@
      - partials/cite-this.html  → page citation  (is_book=false, title-first, @misc)
      - partials/cite-book.html  → book citation  (is_book=true, author-first, @book)
    The copy-to-clipboard behaviour lives in static/js/cite-copy.js (core bundle),
-   so this macro emits no inline script. #}
-{% macro widget(label, title, url, slug, year, site, author="", is_book=false, entry_type="misc", note="CC0-1.0 public domain", lang="en") %}
+   so this component emits no inline script. #}
+{% component cite.widget(label, title, url, slug, year, site, author="", is_book=none, entry_type="misc", note="CC0-1.0 public domain", lang="en") %}
 {%- set lb = "{" -%}{%- set rb = "}" -%}
 {# Skip the period after a title that already ends in terminal punctuation. #}
 {%- set_global _dot = "." -%}
-{%- if title is ending_with("?") or title is ending_with("!") or title is ending_with(".") -%}{%- set_global _dot = "" -%}{%- endif -%}
+{%- if title is ending_with(pat="?") or title is ending_with(pat="!") or title is ending_with(pat=".") -%}{%- set_global _dot = "" -%}{%- endif -%}
 <details class="cite" data-ai-cite="true">
     <summary class="cite__summary">{{ label }}</summary>
     <div class="cite__body">
@@ -36,4 +36,4 @@
         </div>
     </div>
 </details>
-{% endmacro widget %}
+{% endcomponent cite.widget %}

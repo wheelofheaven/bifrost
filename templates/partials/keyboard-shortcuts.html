@@ -1,4 +1,4 @@
-{% set in_book = page and page.relative_path is containing("library/") %}
+{% set in_book = page and page?.relative_path is containing(pat="library/") %}
 <!-- Keyboard Shortcuts -->
 <div class="keyboard-shortcuts-modal" id="keyboardShortcutsModal" role="dialog" aria-labelledby="shortcutsTitle" aria-hidden="true">
     <div class="keyboard-shortcuts-modal__backdrop"></div>

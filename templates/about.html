@@ -1,6 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/claim-badge.html" as claim_badge %}
 
 {% block content %}
 {# Organization schema is emitted once by partials/seo.html (via base.html);
@@ -11,24 +9,24 @@
     <div class="about__container">
         <article class="about__article" role="article" aria-labelledby="about-title">
             <header class="about__header">
-                <h1 class="about__title" id="about-title">{{ page.title }}</h1>
+                <h1 class="about__title" id="about-title">{{ page?.title }}</h1>
 
-                {% if page.description %}
-                <p class="about__description">{{ page.description }}</p>
+                {% if page?.description %}
+                <p class="about__description">{{ page?.description }}</p>
                 {% endif %}
 
             </header>
 
-            {% if page.content %}
-            <div class="about__content">{{ page.content | safe }}</div>
+            {% if page?.content %}
+            <div class="about__content">{{ page?.content | safe }}</div>
             {% endif %}
 
-            {% if page.extra.commitments %}
+            {% if page?.extra?.commitments %}
             <section class="about__commitments" aria-labelledby="commitments-title">
                 <h2 class="about__group-title" id="commitments-title">{{ trans(key="aboutCommitmentsTitle", lang=detected_lang) }}</h2>
                 <p class="about__commitments-intro">{{ trans(key="aboutCommitmentsIntro", lang=detected_lang) }}</p>
                 <ol class="about__commitment-list">
-                    {% for c in page.extra.commitments %}
+                    {% for c in page?.extra?.commitments %}
                     <li class="about__commitment" id="{{ c.slug }}">
                         <h3 class="about__commitment-title">{{ c.title }}</h3>
                         <p class="about__commitment-body">{{ c.body }}</p>
@@ -56,5 +54,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::community(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.community page lang={detected_lang} /> %}
 {% endblock trail %}

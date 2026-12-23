@@ -4,29 +4,29 @@
   "@context": "https://schema.org",
   "@type": "Dataset",
   "@id": "{{ current_url | safe }}",
-  "name": {{ page.extra.dataset_name | default(value=page.title) | json_encode | safe }},
-  "description": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "name": {{ (page?.extra?.dataset_name or page?.title) | json_encode | safe }},
+  "description": {{ (page?.description or '') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
-  "license": {{ page.extra.license_url | default(value='https://creativecommons.org/publicdomain/zero/1.0/') | json_encode | safe }},
+  "license": {{ (page?.extra?.license_url or 'https://creativecommons.org/publicdomain/zero/1.0/') | json_encode | safe }},
   "isAccessibleForFree": true,
   "inLanguage": "en",
-  {% if page.extra.dataset_version %}"version": {{ page.extra.dataset_version | json_encode | safe }},{% endif %}
-  {% if page.extra.keywords %}"keywords": [{% for k in page.extra.keywords %}{{ k | json_encode | safe }}{% if not loop.last %}, {% endif %}{% endfor %}],{% endif %}
-  {% if page.extra.updated %}"datePublished": {{ page.extra.updated | json_encode | safe }},{% endif %}
+  {% if page?.extra?.dataset_version %}"version": {{ page?.extra?.dataset_version | json_encode | safe }},{% endif %}
+  {% if page?.extra?.keywords %}"keywords": [{% for k in page?.extra?.keywords %}{{ k | json_encode | safe }}{% if not loop.last %}, {% endif %}{% endfor %}],{% endif %}
+  {% if page?.extra?.updated %}"datePublished": {{ page?.extra?.updated | json_encode | safe }},{% endif %}
   "creator": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }},
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }},
     "name": {{ config.title | json_encode | safe }}
   },
   "publisher": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }}
-  }{% if page.extra.downloads %},
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }}
+  }{% if page?.extra?.downloads %},
   "distribution": [
-    {% for d in page.extra.downloads %}{
+    {% for d in page?.extra?.downloads %}{
       "@type": "DataDownload",
-      "encodingFormat": {{ d.format | default(value='application/json') | json_encode | safe }},
-      "contentUrl": {% if d.url is starting_with("/") %}{{ get_url(path=d.url) | json_encode | safe }}{% else %}{{ d.url | json_encode | safe }}{% endif %}
+      "encodingFormat": {{ (d.format or 'application/json') | json_encode | safe }},
+      "contentUrl": {% if d.url is starting_with(pat="/") %}{{ get_url(path=d.url) | json_encode | safe }}{% else %}{{ d.url | json_encode | safe }}{% endif %}
     }{% if not loop.last %},{% endif %}
     {% endfor %}
   ]{% endif %}

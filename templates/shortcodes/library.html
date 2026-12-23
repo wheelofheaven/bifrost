@@ -1,12 +1,11 @@
-{%- import "macros/i18n-url.html" as i18n_url -%}
-{# Library quote shortcode.
+{# Library quote component.
 
    Paired-tag form, body is the quoted text:
-       {% library(book="genesis-woh", chapter=1, verse=1) %}
+       {% <library book="genesis-woh" chapter={1} verse={1}> %}
        When the Elohim began to shape the skies and the land—
-       {% end %}
+       {% </library> %}
 
-   When `book` is set, the shortcode auto-resolves the link to
+   When `book` is set, the component auto-resolves the link to
    /library/<book>/ and (if `chapter` + `verse` are present) appends
    the deep-link anchor `#c<chapter>p<verse>` so the reader lands on
    the exact verse. It also looks up the book's English title from
@@ -15,28 +14,14 @@
    Legacy/manual mode still works: pass `path="/library/some-book/"`
    and `title="Some Book"` directly. Manual `path` always wins over
    the resolved one. #}
-
-{%- set _book = book | default(value="") | trim -%}
-{%- set _chapter = chapter | default(value="") -%}
-{%- set _verse = verse | default(value="") -%}
-{%- set _path_arg = path | default(value="") | trim -%}
-{%- set _title_arg = title | default(value="") | trim -%}
-
-{# Detect page language from path. Zola's bare `lang` and `page.lang`
-   both report the site default ("en") inside shortcode context — see
-   wiki.html for the full note. #}
-{%- set _p = page.path | default(value=section.path | default(value="/")) -%}
-{%- set _detected = "en" -%}
-{%- if _p is starting_with("/zh-Hant/") -%}{%- set _detected = "zh-Hant" -%}
-{%- elif _p is starting_with("/zh/") -%}{%- set _detected = "zh" -%}
-{%- elif _p is starting_with("/de/") -%}{%- set _detected = "de" -%}
-{%- elif _p is starting_with("/fr/") -%}{%- set _detected = "fr" -%}
-{%- elif _p is starting_with("/es/") -%}{%- set _detected = "es" -%}
-{%- elif _p is starting_with("/ru/") -%}{%- set _detected = "ru" -%}
-{%- elif _p is starting_with("/ja/") -%}{%- set _detected = "ja" -%}
-{%- elif _p is starting_with("/ko/") -%}{%- set _detected = "ko" -%}
-{%- elif _p is starting_with("/he/") -%}{%- set _detected = "he" -%}
-{%- endif -%}
+{% component library(book="", chapter=none, verse=none, verse_end=none, interlinear=false, path="", title="") %}
+{% filter regex_replace(pattern=`\n\\s*\n`, rep="\n") %}
+{%- set lang = <page_lang /> -%}
+{%- set _book = book | trim -%}
+{%- set _chapter = chapter -%}
+{%- set _verse = verse -%}
+{%- set _path_arg = path | trim -%}
+{%- set _title_arg = title | trim -%}
 
 {# Resolve book metadata if `book` was provided. #}
 {%- set _resolved_title = "" -%}
@@ -44,8 +29,8 @@
 {%- if _book -%}
     {%- set _meta = load_data(path="data/library/" ~ _book ~ "/_meta.json", required=false) -%}
     {%- if _meta -%}
-        {%- if _meta.titles and _meta.titles.en -%}
-            {%- set _resolved_title = _meta.titles.en -%}
+        {%- if _meta.titles and _meta.titles?.en -%}
+            {%- set _resolved_title = _meta.titles?.en -%}
         {%- elif _meta.title -%}
             {%- set _resolved_title = _meta.title -%}
         {%- endif -%}
@@ -57,7 +42,7 @@
     {%- elif _chapter -%}
         {%- set _anchor = "#chapter-" ~ _chapter -%}
     {%- endif -%}
-    {%- set _resolved_path = i18n_url::content(path=_book_path ~ _anchor, lang=_detected) -%}
+    {%- set _resolved_path = <i18n_url.content path={_book_path ~ _anchor} lang /> -%}
 {%- endif -%}
 
 {# Manual `path` and `title` win over resolved values. #}
@@ -76,15 +61,15 @@
    visible beneath each translated line. Mirrors the field logic of
    macros/library.html `render_verse`, but static (no toggle) and scoped to
    the quote. Falls back to `body` if the data can't be resolved. #}
-{%- set _interlinear = interlinear | default(value=false) -%}
-{%- set _vstart = verse | default(value=0) -%}
-{%- set _vend = verse_end | default(value=verse | default(value=0)) -%}
+{%- set _interlinear = interlinear -%}
+{%- set _vstart = verse or 0 -%}
+{%- set _vend = verse_end or verse or 0 -%}
 {%- set_global _il_verses = [] -%}
 {%- set _il_lang = "" -%}
 {%- if _interlinear and _book and _chapter -%}
     {%- set _bmeta = load_data(path="data/library/" ~ _book ~ "/_meta.json", required=false) -%}
     {%- if _bmeta -%}
-        {%- set _il_lang = _bmeta.originalLang | default(value="") -%}
+        {%- set _il_lang = _bmeta.originalLang or "" -%}
         {%- set_global _il_file = "" -%}
         {%- if _bmeta.chapterFiles -%}
             {%- for cf in _bmeta.chapterFiles -%}
@@ -97,11 +82,11 @@
                 {%- set_global _il_all = [] -%}
                 {%- if _cdata.paragraphs -%}{%- set_global _il_all = _cdata.paragraphs -%}
                 {%- elif _cdata.lines -%}{%- set_global _il_all = _cdata.lines -%}
-                {%- elif _cdata.tablets -%}{%- set_global _il_all = _cdata.tablets[0].lines -%}
-                {%- elif _cdata.segments -%}{%- for _seg in _cdata.segments -%}{%- set_global _il_all = _il_all | concat(with=_seg.lines) -%}{%- endfor -%}
+                {%- elif _cdata.tablets -%}{%- set_global _il_all = _cdata.tablets?[0]?.lines -%}
+                {%- elif _cdata.segments -%}{%- for _seg in _cdata.segments -%}{%- set_global _il_all = [..._il_all, ..._seg.lines] -%}{%- endfor -%}
                 {%- endif -%}
                 {%- for _v in _il_all -%}
-                    {%- if _v.n >= _vstart and _v.n <= _vend -%}{%- set_global _il_verses = _il_verses | concat(with=[_v]) -%}{%- endif -%}
+                    {%- if _v.n >= _vstart and _v.n <= _vend -%}{%- set_global _il_verses = [..._il_verses, _v] -%}{%- endif -%}
                 {%- endfor -%}
             {%- endif -%}
         {%- endif -%}
@@ -115,35 +100,35 @@
             {%- for _v in _il_verses -%}
             <div class="library-quote__il-verse">
                 {#- *word* = a word kept in the original language; same rule as formatted_text in macros/library.html -#}
-                <div class="library-quote__il-en">{{ _v.i18n[_detected] | default(value=_v.i18n.en | default(value=_v.text | default(value=""))) | escape | regex_replace(pattern=`\*([^*\s](?:[^*\n]*[^*\s])?)\*`, rep=`<em>${1}</em>`) | safe }}</div>
-                {%- set _src = _v.text | default(value=_v.he | default(value=_v.translit | default(value=""))) -%}
-                {%- set _has_cun = _v.cuneiform | default(value="") | trim != "" -%}
-                {%- set _has_he_pair = _v.he | default(value="") | trim != "" and _v.translit | default(value="") | trim != "" -%}
-                {%- set _has_txt_pair = _v.text | default(value="") | trim != "" and _v.translit | default(value="") | trim != "" -%}
+                <div class="library-quote__il-en">{{ (_v.i18n?[lang] or _v.i18n?.en or _v.text or "") | escape | regex_replace(pattern=`\\*([^*\\s](?:[^*\n]*[^*\\s])?)\\*`, rep=`<em>${1}</em>`) | safe }}</div>
+                {%- set _src = _v.text or _v.he or _v.translit or "" -%}
+                {%- set _has_cun = (_v.cuneiform or "") | trim != "" -%}
+                {%- set _has_he_pair = (_v.he or "") | trim != "" and (_v.translit or "") | trim != "" -%}
+                {%- set _has_txt_pair = (_v.text or "") | trim != "" and (_v.translit or "") | trim != "" -%}
                 {# Direction/lang from the verse's own text_lang when present (a
                    book's meta originalLang can differ from the script actually
                    carried per verse — e.g. Enoch is catalogued Aramaic but the
                    verse text is Greek). #}
-                {%- set _vlang = _v.text_lang | default(value=_il_lang) -%}
+                {%- set _vlang = _v.text_lang or _il_lang -%}
                 {%- set _vrtl = _vlang == "he" or _vlang == "arc" or _vlang == "ar" or _vlang == "arb" or _vlang == "syr" -%}
                 {%- if _has_cun -%}
                 {%- set _cun_tokens = _v.cuneiform | split(pat=" ") -%}
                 {%- set _tr_tokens = _src | split(pat=" ") -%}
                 <div class="library-quote__il-original" lang="{{ _il_lang }}">
-                    {%- for _ct in _cun_tokens -%}<span class="library-quote__il-word"><span class="library-quote__il-script" lang="{{ _il_lang }}-Xsux">{{ _ct }}</span><span class="library-quote__il-translit">{{ _tr_tokens[loop.index0] | default(value="") }}</span></span>{%- endfor -%}
+                    {%- for _ct in _cun_tokens -%}<span class="library-quote__il-word"><span class="library-quote__il-script" lang="{{ _il_lang }}-Xsux">{{ _ct }}</span><span class="library-quote__il-translit">{{ _tr_tokens[loop.index0] or "" }}</span></span>{%- endfor -%}
                     {%- if _v.cuneiform_confidence == "partial" -%}<span class="library-quote__il-badge" title="Partial cuneiform back-rendering — a reading aid, not an attested tablet score">◑</span>{%- endif -%}
                 </div>
                 {%- elif _has_he_pair -%}
                 {%- set _heb_tokens = _v.he | split(pat=" ") -%}
                 {%- set _tr_tokens = _v.translit | split(pat=" ") -%}
                 <div class="library-quote__il-original" lang="he">
-                    {%- for _ht in _heb_tokens -%}<span class="library-quote__il-word"><span class="library-quote__il-script" lang="he" dir="rtl">{{ _ht }}</span><span class="library-quote__il-translit">{{ _tr_tokens[loop.index0] | default(value="") }}</span></span>{%- endfor -%}
+                    {%- for _ht in _heb_tokens -%}<span class="library-quote__il-word"><span class="library-quote__il-script" lang="he" dir="rtl">{{ _ht }}</span><span class="library-quote__il-translit">{{ _tr_tokens[loop.index0] or "" }}</span></span>{%- endfor -%}
                 </div>
                 {%- elif _has_txt_pair -%}
                 {%- set _txt_tokens = _v.text | split(pat=" ") -%}
                 {%- set _tr_tokens = _v.translit | split(pat=" ") -%}
                 <div class="library-quote__il-original" lang="{{ _vlang }}"{% if _vrtl %} dir="rtl"{% endif %}>
-                    {%- for _tt in _txt_tokens -%}<span class="library-quote__il-word"><span class="library-quote__il-script"{% if _vrtl %} dir="rtl"{% endif %}>{{ _tt }}</span><span class="library-quote__il-translit">{{ _tr_tokens[loop.index0] | default(value="") }}</span></span>{%- endfor -%}
+                    {%- for _tt in _txt_tokens -%}<span class="library-quote__il-word"><span class="library-quote__il-script"{% if _vrtl %} dir="rtl"{% endif %}>{{ _tt }}</span><span class="library-quote__il-translit">{{ _tr_tokens[loop.index0] or "" }}</span></span>{%- endfor -%}
                 </div>
                 {%- elif _src | trim != "" -%}
                 <div class="library-quote__il-original library-quote__il-original--plain" lang="{{ _vlang }}"{% if _vrtl %} dir="rtl"{% endif %}>{{ _src }}</div>
@@ -165,8 +150,8 @@
 
         {% if _final_path %}
         <div class="library-quote__link">
-            <a href="{{ _final_path | safe }}" class="library-quote__button" title="{{ trans(key='quoteReadIn', lang=_detected) | replace(from='{title}', to=_final_title) }}">
-                <span class="library-quote__button-text">{{ trans(key="quoteRead", lang=_detected) }}</span>
+            <a href="{{ _final_path | safe }}" class="library-quote__button" title="{{ trans(key='quoteReadIn', lang=lang) | replace(from='{title}', to=_final_title) }}">
+                <span class="library-quote__button-text">{{ trans(key="quoteRead", lang=lang) }}</span>
                 <svg class="library-quote__arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M5 12h14"></path>
                     <path d="M12 5l7 7-7 7"></path>
@@ -177,3 +162,5 @@
     </div>
     {% endif %}
 </blockquote>
+{% endfilter %}
+{% endcomponent library %}

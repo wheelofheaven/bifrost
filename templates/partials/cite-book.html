@@ -5,17 +5,17 @@
 {%- set_global _cb_author = "" -%}
 {%- set_global _cb_year = "n.d." -%}
 {%- if current_book_entry -%}
-{%- set_global _cb_author = current_book_entry.author | default(value="") -%}
+{%- set_global _cb_author = current_book_entry.author or "" -%}
 {%- if current_book_entry.publicationYear %}{% set_global _cb_year = current_book_entry.publicationYear %}{% endif -%}
 {%- endif -%}
-{{ cite::widget(lang=detected_lang,
-    label=trans(key="citeThisText", lang=detected_lang),
-    title=book_title | default(value=page.title),
-    url=page.permalink,
-    slug=book_slug,
-    year=_cb_year,
-    site=config.title,
-    author=_cb_author,
-    is_book=true,
-    entry_type="book",
-    note=config.title ~ " digital edition, CC0-1.0") }}
+{{ <cite.widget lang={detected_lang}
+    label={trans(key="citeThisText", lang=detected_lang)}
+    title={book_title or page?.title}
+    url={page?.permalink}
+    slug={book_slug}
+    year={_cb_year}
+    site={config.title}
+    author={_cb_author}
+    is_book={true}
+    entry_type="book"
+    note={config.title ~ " digital edition, CC0-1.0"} /> }}

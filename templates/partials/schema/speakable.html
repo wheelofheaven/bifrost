@@ -1,21 +1,21 @@
 <!-- Schema.org Speakable - For voice assistant optimization -->
 {% set website_id = config.base_url ~ '/#website' %}
 {% set webpage_id = current_url ~ '#webpage' %}
-{% set speak_name = config.title | default(value='Wheel of Heaven') %}
-{% if page and page.title %}{% set speak_name = page.title %}{% elif section and section.title %}{% set speak_name = section.title %}{% endif %}
-{% set speak_desc = config.description | default(value='Wheel of Heaven - Exploring the hypothesis of our engineered origins') %}
-{% if page and page.description %}{% set speak_desc = page.description %}{% elif section and section.description %}{% set speak_desc = section.description %}{% endif %}
+{% set speak_name = config.title or 'Wheel of Heaven' %}
+{% if page and page?.title %}{% set speak_name = page?.title %}{% elif section and section?.title %}{% set speak_name = section?.title %}{% endif %}
+{% set speak_desc = config.description or 'Wheel of Heaven - Exploring the hypothesis of our engineered origins' %}
+{% if page and page?.description %}{% set speak_desc = page?.description %}{% elif section and section?.description %}{% set speak_desc = section?.description %}{% endif %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "@id": {{ webpage_id | json_encode | safe }},
   "name": {{ speak_name | json_encode | safe }},
-  "description": {{ speak_desc | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "description": {{ speak_desc | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "speakable": {
     "@type": "SpeakableSpecification",
     "cssSelector": [
-      {% if current_path is containing('/wiki/') %}
+      {% if current_path is containing(pat='/wiki/') %}
       ".wiki__summary",
       ".wiki__summary-content",
       ".wiki__tldr",
@@ -23,12 +23,12 @@
       ".wiki__content > p:nth-of-type(2)",
       "[data-ai-summary]",
       "[data-ai-definition]"
-      {% elif current_path is containing('/timeline/') %}
+      {% elif current_path is containing(pat='/timeline/') %}
       ".timeline__summary",
       ".timeline__content > p:first-of-type",
       "[data-ai-summary]",
       ".event__description"
-      {% elif current_path is containing('/library/') %}
+      {% elif current_path is containing(pat='/library/') %}
       ".book__summary",
       ".book__content > p:first-of-type",
       "[data-ai-summary]"
@@ -41,7 +41,7 @@
       {% endif %}
     ]
   },
-  "inLanguage": "{{ detected_lang | default(value='en') }}",
+  "inLanguage": "{{ detected_lang or 'en' }}",
   "isPartOf": {
     "@type": "WebSite",
     "@id": {{ website_id | json_encode | safe }}

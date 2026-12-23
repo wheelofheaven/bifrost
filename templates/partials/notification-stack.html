@@ -44,7 +44,7 @@
                 <button type="button"
                         class="notification-card__cta"
                         data-card-action="reload">
-                    {{ trans(key="refresh", lang=detected_lang) | default(value="Reload") }}
+                    {{ trans(key="refresh", lang=detected_lang) or "Reload" }}
                 </button>
                 <button type="button"
                         class="notification-card__dismiss"

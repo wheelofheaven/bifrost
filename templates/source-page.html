@@ -1,9 +1,7 @@
 {% extends "base.html" %}
-{% import "macros/section-icons.html" as section_icons %}
-{% import "macros/i18n-url.html" as i18n_url %}
 
 {% block content %}
-{% set source_id = page.extra.source_id | default(value=page.slug) %}
+{% set source_id = page.extra.source_id or page.slug %}
 
 {# One small file per source, data/sources/records/<id>.json, written by
    scripts/build_sources.py. Loading the 900 KB manifest plus the cited-by
@@ -23,7 +21,7 @@
 {% else %}
     {% set sources_manifest = load_data(path="data/sources.json", required=false) %}
     {% if sources_manifest and sources_manifest.sources %}
-        {% set source_matches = sources_manifest.sources | filter(attribute="id", value=source_id) %}
+        {% set source_matches = [it for it in sources_manifest.sources if it.id == source_id] %}
         {% if source_matches | length > 0 %}
             {% set_global source = source_matches | first %}
         {% endif %}
@@ -31,7 +29,7 @@
 
     {% set cited_by_manifest = load_data(path="data/sources/cited-by.json", required=false) %}
     {% if cited_by_manifest and cited_by_manifest.sources %}
-        {% set backlink_matches = cited_by_manifest.sources | filter(attribute="id", value=source_id) %}
+        {% set backlink_matches = [it for it in cited_by_manifest.sources if it.id == source_id] %}
         {% if backlink_matches | length > 0 %}
             {% set backlink_record = backlink_matches | first %}
             {% if backlink_record.cited_by %}
@@ -47,7 +45,7 @@
 {% elif source and source.title %}
     {% set source_title = source.title %}
 {% endif %}
-{% set source_description = page.description | default(value="") %}
+{% set source_description = page.description or "" %}
 {% if source and source.description %}
     {% set source_description = source.description %}
 {% endif %}
@@ -56,7 +54,7 @@
     <div class="source-page__container">
         <header class="source-page__header">
             <div class="source-page__kind-row">
-                <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="sources") }}</span>
+                <span class="section-mark section-mark--hero" aria-hidden="true">{{ <section_icons.section slug="sources" /> }}</span>
                 <a class="source-page__kind source-page__back" href="{{ get_url(path='sources', lang=detected_lang, trailing_slash=true) }}">{{ trans(key="navbarSources", lang=detected_lang) }}</a>
                 {% if source and source.cite_count > 0 %}
                 <span class="source-page__kind">{% if source.cite_count == 1 %}{{ trans(key="sourcesCiteOne", lang=detected_lang) }}{% else %}{{ trans(key="sourcesCites", lang=detected_lang) | replace(from="{count}", to=source.cite_count ~ "") }}{% endif %}</span>
@@ -64,11 +62,11 @@
             </div>
             <h1 class="source-page__title" id="page-title">{{ source_title }}</h1>
             {% if source and source.authored_by and source.authored_by | length > 0 %}
-            <p class="source-page__summary">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% if source.publish_date %} · {{ source.publish_date }}{% endif %}</p>
+            <p class="source-page__summary">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}{% if source.publish_date %} · {{ source.publish_date }}{% endif %}</p>
             {% elif source and source.publish_date %}
             <p class="source-page__summary">{{ source.publish_date }}</p>
             {% elif source_description %}
-            <p class="source-page__summary">{{ source_description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+            <p class="source-page__summary">{{ source_description | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
             {% endif %}
         </header>
 
@@ -79,7 +77,7 @@
                 {% if source_description or page.content %}
                 <div class="source-page__content">
                     {% if source and source.note and source.note != source_description %}
-                    <p class="source-page__note">{{ source.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+                    <p class="source-page__note">{{ source.note | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                     {% endif %}
                     {% if source_description %}
                     {# Harvested blurbs may carry markdown links/emphasis;
@@ -101,8 +99,8 @@
                     <ul class="source-page__source-list">
                         {% for cite in backlinks %}
                         <li class="source-page__source-item">
-                            {% set cite_path = cite.path | trim_start_matches(pat="/") %}
-                            <a href="{{ i18n_url::content(path=cite_path, lang=detected_lang) | safe }}" class="source-page__source-link">
+                            {% set cite_path = cite.path | trim_start(pat="/") %}
+                            <a href="{{ <i18n_url.content path={cite_path} lang={detected_lang} /> | safe }}" class="source-page__source-link">
                                 <span class="source-page__source-title">{{ cite.title }}</span>
                                 <span class="source-page__source-family">{% if cite.section == "wiki" %}{{ trans(key="navbarWiki", lang=detected_lang) }}{% elif cite.section == "articles" %}{{ trans(key="navbarArticles", lang=detected_lang) }}{% elif cite.section == "timeline" %}{{ trans(key="navbarTimeline", lang=detected_lang) }}{% elif cite.section == "library" %}{{ trans(key="navbarLibrary", lang=detected_lang) }}{% else %}{{ cite.section }}{% endif %}</span>
                             </a>
@@ -122,7 +120,7 @@
                         {% if source.authored_by and source.authored_by | length > 0 %}
                         <div class="source-page__fact">
                             <dt class="source-page__fact-label">{{ trans(key="resourcesAuthoredBy", lang=detected_lang) }}</dt>
-                            <dd class="source-page__fact-value">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</dd>
+                            <dd class="source-page__fact-value">{{ source.authored_by | join(sep=", ") | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</dd>
                         </div>
                         {% endif %}
                         {% if source.publish_date %}
@@ -162,7 +160,7 @@
                         <li><a class="source-page__library-link" href="{{ get_url(path='library', lang=detected_lang, trailing_slash=true) }}">{{ source.library | length }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</a></li>
                         {% else %}
                         {% for book in source.library %}
-                        <li><a class="source-page__library-link" href="{{ i18n_url::content(path='library/' ~ book.slug, lang=detected_lang) | safe }}">{{ book.titles[detected_lang] | default(value=book.titles.en) }}{% if book.edition %} <span class="source-page__library-edition">{{ book.edition }}</span>{% endif %}</a></li>
+                        <li><a class="source-page__library-link" href="{{ <i18n_url.content path={'library/' ~ book.slug} lang={detected_lang} /> | safe }}">{{ book.titles?[detected_lang] or book.titles?.en }}{% if book.edition %} <span class="source-page__library-edition">{{ book.edition }}</span>{% endif %}</a></li>
                         {% endfor %}
                         {% endif %}
                     </ul>

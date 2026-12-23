@@ -8,22 +8,22 @@
 {% set _bc_home = get_url(path='', lang=detected_lang, trailing_slash=true) %}
 {% set _bc_root = config.base_url ~ '/' %}
 {% set _bc_title = "" %}{% set _bc_anc = [] %}
-{% if page is defined and page.title %}{% set _bc_title = page.title %}{% set _bc_anc = page.ancestors | default(value=[]) %}
-{% elif section is defined and section.title %}{% set _bc_title = section.title %}{% set _bc_anc = section.ancestors | default(value=[]) %}{% endif %}
+{% if page is defined and page?.title %}{% set _bc_title = page?.title %}{% set _bc_anc = page?.ancestors or [] %}
+{% elif section is defined and section?.title %}{% set _bc_title = section?.title %}{% set _bc_anc = section?.ancestors or [] %}{% endif %}
 {% if _bc_title and current_url is defined and current_url != _bc_home and current_url != _bc_root %}
 {% set_global _bc_names = [trans(key="footerHome", lang=detected_lang)] %}
 {% set_global _bc_urls = [_bc_home] %}
 {% for _a in _bc_anc %}
-    {%- set _s = get_section(path=_a, metadata_only=true) -%}
+    {%- set _s = get_section(path=_a, metadata_only=true, lang=config.default_language) -%}
     {%- if _s.permalink != _bc_home and _s.permalink != _bc_root and _s.title -%}
-        {%- set_global _bc_names = _bc_names | concat(with=_s.title) -%}
-        {%- set_global _bc_urls = _bc_urls | concat(with=_s.permalink) -%}
+        {%- set_global _bc_names = [..._bc_names, _s.title] -%}
+        {%- set_global _bc_urls = [..._bc_urls, _s.permalink] -%}
     {%- endif -%}
 {% endfor %}
 {# The generated source records have no section above them. #}
-{% if page is defined and page.extra.source_id %}
-    {%- set_global _bc_names = _bc_names | concat(with=trans(key="navbarSources", lang=detected_lang)) -%}
-    {%- set_global _bc_urls = _bc_urls | concat(with=get_url(path='sources', lang=detected_lang, trailing_slash=true)) -%}
+{% if page is defined and page?.extra?.source_id %}
+    {%- set_global _bc_names = [..._bc_names, trans(key="navbarSources", lang=detected_lang)] -%}
+    {%- set_global _bc_urls = [..._bc_urls, get_url(path='sources', lang=detected_lang, trailing_slash=true)] -%}
 {% endif %}
 <script type="application/ld+json">
 {

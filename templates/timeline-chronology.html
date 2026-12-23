@@ -1,6 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/zodiac.html" as zodiac %}
-{% import "macros/years.html" as years %}
 
 {% block content %}
 {# /timeline/chronology — "The Equinox Observatory".
@@ -24,7 +22,7 @@
    (revealed by <noscript>) keeps the chronology crawlable without JS. #}
 {% set ages_data = load_data(path="data/ages.json") %}
 {% set ages_i18n = load_data(path="data/ages.i18n.json") %}
-{% set ages_strings = ages_i18n[detected_lang] | default(value=ages_i18n.en) %}
+{% set ages_strings = ages_i18n[detected_lang] or ages_i18n.en %}
 {% set node_count = ages_data | length %}
 
 {# Slug → IAU constellation id used by the sky dataset. "In the beginning"
@@ -39,8 +37,8 @@
 {% for age in ages_data %}
     {% set s = age.start | replace(from="−", to="") | replace(from="-", to="") | int %}
     {% set e = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
-    {% set s_signed = s %}{% if age.start is starting_with("−") %}{% set s_signed = 0 - s %}{% endif %}
-    {% set e_signed = e %}{% if age.end is starting_with("−") %}{% set e_signed = 0 - e %}{% endif %}
+    {% set s_signed = s %}{% if age.start is starting_with(pat="−") %}{% set s_signed = 0 - s %}{% endif %}
+    {% set e_signed = e %}{% if age.end is starting_with(pat="−") %}{% set e_signed = 0 - e %}{% endif %}
     {% if today_year >= s_signed and today_year < e_signed %}
         {% set_global today_index = loop.index0 %}
     {% endif %}
@@ -57,9 +55,9 @@
     {# Visually-hidden hero keeps the h1/lede for SEO and screen readers;
        the visible title lives in the stage overlay. Mirrors /map. #}
     <header class="chronology__hero">
-        <h1 id="chronology-title">{{ page.title }}</h1>
-        {% if page.content %}
-        <div data-ai-summary="true">{{ page.content | safe }}</div>
+        <h1 id="chronology-title">{{ page?.title }}</h1>
+        {% if page?.content %}
+        <div data-ai-summary="true">{{ page?.content | safe }}</div>
         {% endif %}
     </header>
 
@@ -104,7 +102,7 @@
                     {{ trans(key="timelineBackToHub", lang=detected_lang) }}
                 </a>
                 <span class="chronology__eyebrow">{{ trans(key="timelineOverviewEyebrow", lang=detected_lang) }}</span>
-                <span class="chronology__title">{{ page.title }}</span>
+                <span class="chronology__title">{{ page?.title }}</span>
             </div>
             <div class="chronology__hud-year">
                 <span class="chronology__hud-year-label">{{ trans(key="chronologyYearLabel", lang=detected_lang) }}</span>
@@ -133,12 +131,12 @@
                     {% for age in ages_data %}
                     {% set slug = age.link | split(pat="/") | nth(n=2) %}
                     {% set zslug = slug | replace(from="age-of-", to="") %}
-                    {% set age_name = ages_strings[slug].name | default(value=ages_i18n.en[slug].name) %}
-                    {% set age_event = ages_strings[slug].event | default(value=ages_i18n.en[slug].event) %}
+                    {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}
+                    {% set age_event = ages_strings[slug]?.event or ages_i18n.en?[slug]?.event %}
                     {% set sy = age.start | replace(from="−", to="") | replace(from="-", to="") | int %}
                     {% set ey = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
-                    {% set s_signed = sy %}{% if age.start is starting_with("−") %}{% set s_signed = 0 - sy %}{% endif %}
-                    {% set e_signed = ey %}{% if age.end is starting_with("−") %}{% set e_signed = 0 - ey %}{% endif %}
+                    {% set s_signed = sy %}{% if age.start is starting_with(pat="−") %}{% set s_signed = 0 - sy %}{% endif %}
+                    {% set e_signed = ey %}{% if age.end is starting_with(pat="−") %}{% set e_signed = 0 - ey %}{% endif %}
                     <li class="chronology__stop-slot">
                         <button type="button"
                                 class="chronology__stop{% if loop.index0 == today_index %} is-active is-today{% endif %}"
@@ -149,13 +147,13 @@
                                 data-start-year="{{ s_signed }}"
                                 data-end-year="{{ e_signed }}"
                                 data-const="{{ const_ids | nth(n=loop.index0) }}"
-                                data-vignette="{{ age.vignette | default(value='') }}"
+                                data-vignette="{{ age.vignette or '' }}"
                                 data-href="{{ get_url(path='timeline/' ~ slug, lang=detected_lang, trailing_slash=true) }}"
                                 {% if loop.index0 == today_index %}data-today="true"{% endif %}
-                                aria-label="{{ age_name }} · {{ years::span(from=age.start, to=age.end, lang=detected_lang) }}"
+                                aria-label="{{ age_name }} · {{ <years.span from={age.start} to={age.end} lang={detected_lang} /> }}"
                                 title="{{ age_name }}">
                             <span class="chronology__stop-glyph" data-glyph-src aria-hidden="true">
-                                {% if slug == "in-the-beginning" %}<span class="chronology__stop-spark">✦</span>{% else %}{{ zodiac::icon(name=zslug, size=18) }}{% endif %}
+                                {% if slug == "in-the-beginning" %}<span class="chronology__stop-spark">✦</span>{% else %}{{ <zodiac.icon name={zslug} size={18} /> }}{% endif %}
                             </span>
                         </button>
                         {% if loop.index0 == today_index %}
@@ -179,8 +177,8 @@
            before/without JS. --- #}
     {% set today_age = ages_data | nth(n=today_index) %}
     {% set today_slug = today_age.link | split(pat="/") | nth(n=2) %}
-    {% set today_name = ages_strings[today_slug].name | default(value=ages_i18n.en[today_slug].name) %}
-    {% set today_event = ages_strings[today_slug].event | default(value=ages_i18n.en[today_slug].event) %}
+    {% set today_name = ages_strings[today_slug]?.name or ages_i18n.en?[today_slug]?.name %}
+    {% set today_event = ages_strings[today_slug]?.event or ages_i18n.en?[today_slug]?.event %}
     <section class="chronology__chapter" id="chronology-chapter" aria-live="polite">
         {% if today_age.vignette %}
         {% set t_avif = today_age.vignette | replace(from=".webp", to=".avif") %}
@@ -218,14 +216,14 @@
     <ol class="chronology__fallback">
         {% for age in ages_data %}
         {% set slug = age.link | split(pat="/") | nth(n=2) %}
-        {% set age_name = ages_strings[slug].name | default(value=ages_i18n.en[slug].name) %}
-        {% set age_event = ages_strings[slug].event | default(value=ages_i18n.en[slug].event) %}
+        {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}
+        {% set age_event = ages_strings[slug]?.event or ages_i18n.en?[slug]?.event %}
         {% set sy = age.start | replace(from="−", to="") | replace(from="-", to="") | int %}
         {% set ey = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
         <li class="chronology__fallback-item">
             <a href="{{ get_url(path='timeline/' ~ slug, lang=detected_lang, trailing_slash=true) }}">
                 <strong>{{ age_name }}</strong>
-                <span>{{ years::span(from=age.start, to=age.end, lang=detected_lang) }}</span>
+                <span>{{ <years.span from={age.start} to={age.end} lang={detected_lang} /> }}</span>
                 <span>{{ age_event }}</span>
             </a>
         </li>

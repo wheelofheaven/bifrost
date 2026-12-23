@@ -1,6 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/claim-badge.html" as claim_badge %}
 
 {% block content %}
 <div class="info-page">
@@ -29,7 +27,7 @@
                 <p class="info-page__footer-text">{{ page.extra.cta_text }}</p>
                 {% endif %}
                 <p class="info-page__footer-cta">
-                    <a href="{{ page.extra.cta_url | escape_xml | safe }}"{% if page.extra.cta_external %} target="_blank" rel="noopener"{% endif %}>{{ page.extra.cta_label | default(value="Continue") }} →</a>
+                    <a href="{{ page.extra.cta_url | escape_xml | safe }}"{% if page.extra.cta_external %} target="_blank" rel="noopener"{% endif %}>{{ page.extra.cta_label or "Continue" }} →</a>
                 </p>
             </footer>
             {% endif %}
@@ -42,5 +40,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::community(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.community page lang={detected_lang} /> %}
 {% endblock trail %}

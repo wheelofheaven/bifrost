@@ -1,6 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/claim-badge.html" as claim_badge %}
 
 {% block content %}
 {% include "partials/schema/person.html" %}
@@ -10,60 +8,60 @@
     <div class="author__container">
         <article class="author__article" role="article" aria-labelledby="author-title">
             <header class="author__header">
-                {% if page.extra.image %}
+                {% if page?.extra?.image %}
                 <div class="author__portrait">
                     <picture>
-                        {% if page.extra.image_avif %}<source srcset="{{ page.extra.image_avif | escape_xml | safe }}" type="image/avif">{% endif %}
-                        <img src="{{ page.extra.image | escape_xml | safe }}" alt="{{ page.extra.image_alt | default(value=page.title) | escape }}" width="176" height="176" decoding="async">
+                        {% if page?.extra?.image_avif %}<source srcset="{{ page?.extra?.image_avif | escape_xml | safe }}" type="image/avif">{% endif %}
+                        <img src="{{ page?.extra?.image | escape_xml | safe }}" alt="{{ (page?.extra?.image_alt or page?.title) | escape }}" width="176" height="176" decoding="async">
                     </picture>
                 </div>
                 {% endif %}
 
-                {% if page.extra.role %}
-                <p class="author__role">{{ page.extra.role }}</p>
+                {% if page?.extra?.role %}
+                <p class="author__role">{{ page?.extra?.role }}</p>
                 {% endif %}
 
-                <h1 class="author__title" id="author-title">{{ page.title }}</h1>
+                <h1 class="author__title" id="author-title">{{ page?.title }}</h1>
 
-                {% if page.description %}
-                <p class="author__description">{{ page.description }}</p>
+                {% if page?.description %}
+                <p class="author__description">{{ page?.description }}</p>
                 {% endif %}
 
             </header>
 
-            {% set has_card = page.extra.location or page.extra.profession or page.extra.languages_read or page.extra.on_the_corpus %}
+            {% set has_card = page?.extra?.location or page?.extra?.profession or page?.extra?.languages_read or page?.extra?.on_the_corpus %}
             {% if has_card %}
             <aside class="author__card" aria-label="{{ trans(key='authorAtAGlance', lang=detected_lang) }}">
                 <h2 class="author__card-title">{{ trans(key='authorAtAGlance', lang=detected_lang) }}</h2>
                 <dl class="author__card-list">
-                    {% if page.extra.location %}
+                    {% if page?.extra?.location %}
                     <dt>{{ trans(key='authorLocation', lang=detected_lang) }}</dt>
-                    <dd>{{ page.extra.location }}</dd>
+                    <dd>{{ page?.extra?.location }}</dd>
                     {% endif %}
-                    {% if page.extra.profession %}
+                    {% if page?.extra?.profession %}
                     <dt>{{ trans(key='authorProfession', lang=detected_lang) }}</dt>
-                    <dd>{{ page.extra.profession }}</dd>
+                    <dd>{{ page?.extra?.profession }}</dd>
                     {% endif %}
-                    {% if page.extra.languages_read %}
+                    {% if page?.extra?.languages_read %}
                     <dt>{{ trans(key='authorLanguages', lang=detected_lang) }}</dt>
-                    <dd>{{ page.extra.languages_read | join(sep="; ") }}</dd>
+                    <dd>{{ page?.extra?.languages_read | join(sep="; ") }}</dd>
                     {% endif %}
-                    {% if page.extra.on_the_corpus %}
+                    {% if page?.extra?.on_the_corpus %}
                     <dt>{{ trans(key='authorOnCorpus', lang=detected_lang) }}</dt>
-                    <dd>{{ page.extra.on_the_corpus }}</dd>
+                    <dd>{{ page?.extra?.on_the_corpus }}</dd>
                     {% endif %}
                 </dl>
             </aside>
             {% endif %}
 
-            {% if page.content %}
-            <div class="author__content">{{ page.content | safe }}</div>
+            {% if page?.content %}
+            <div class="author__content">{{ page?.content | safe }}</div>
             {% endif %}
 
             <footer class="author__footer">
                 <p class="author__signature">
-                    — {{ page.title }}<br>
-                    {% if page.extra.signature_location %}{{ page.extra.signature_location }}, {% endif %}{% if page.extra.signature_year %}{{ page.extra.signature_year }}{% endif %}{% if page.extra.signature_year_alt %} <em>({{ page.extra.signature_year_alt }})</em>{% endif %}
+                    — {{ page?.title }}<br>
+                    {% if page?.extra?.signature_location %}{{ page?.extra?.signature_location }}, {% endif %}{% if page?.extra?.signature_year %}{{ page?.extra?.signature_year }}{% endif %}{% if page?.extra?.signature_year_alt %} <em>({{ page?.extra?.signature_year_alt }})</em>{% endif %}
                 </p>
             </footer>
         </article>
@@ -75,10 +73,10 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::generic_page(
-        title=page.title,
-        parent_title=trans(key="navbarAbout", lang=detected_lang),
-        parent_path="/about/",
-        lang=detected_lang
-    ) %}
+{% set_global page_trail = <breadcrumbs.generic_page
+        title={page?.title}
+        parent_title={trans(key="navbarAbout", lang=detected_lang)}
+        parent_path="/about/"
+        lang={detected_lang}
+     /> %}
 {% endblock trail %}

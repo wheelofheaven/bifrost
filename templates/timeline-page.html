@@ -1,20 +1,10 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/claim-badge.html" as claim_badge %}
-{% import "macros/zodiac.html" as zodiac %}
-{% import "macros/cite.html" as cite %}
-{% import "macros/i18n-url.html" as i18n_url %}
-{% import "macros/topics.html" as topics %}
-{% import "macros/translation-badge.html" as translation_badge %}
-{% import "macros/dates.html" as dates %}
-{% import "macros/years.html" as years %}
-{% import "macros/category.html" as category_name %}
 
 {% block content %}
 <!-- Event Schema for Timeline Pages -->
 {% include "partials/schema/event.html" %}
 {% set ages_data = load_data(path="data/ages.json") %}
-{% set age_matches = ages_data | filter(attribute="link", value="/timeline/" ~ page.slug) %}
+{% set age_matches = [it for it in ages_data if it.link == "/timeline/" ~ page.slug] %}
 
 <div class="timeline-page">
 
@@ -34,9 +24,9 @@
                     <h1 class="timeline-page__title" id="page-title">{{ page.title }}</h1>
 
                     <div class="timeline-page__age-badge">
-                        <span class="timeline-page__symbol" aria-hidden="true">{{ zodiac::icon(name=zodiac_name, size=28) }}</span>
+                        <span class="timeline-page__symbol" aria-hidden="true">{{ <zodiac.icon name={zodiac_name} size={28} /> }}</span>
                         {% if page.extra.start_year and page.extra.end_year %}
-                        <span class="timeline-page__dates">{{ years::span(from=page.extra.start_year, to=page.extra.end_year, lang=detected_lang) }}</span>
+                        <span class="timeline-page__dates">{{ <years.span from={page.extra.start_year} to={page.extra.end_year} lang={detected_lang} /> }}</span>
                         {% endif %}
                         {% if page.extra.genesis_day %}
                         <span class="timeline-page__day">{{ trans(key="timelineDay", lang=detected_lang) }} {{ page.extra.genesis_day }}</span>
@@ -74,7 +64,7 @@
                             {% set letters = "a b c d e f g h i j k l m n o p q r s t u v w x y z" | split(pat=" ") %}
                             {% for fn in page.extra.footnotes %}
                             {% set idx = loop.index0 %}
-                            {% set display = letters[idx] | default(value=loop.index) %}
+                            {% set display = letters[idx] or loop.index %}
                             <li class="wiki__footnote-item" id="fn-{{ loop.index }}">
                                 <a href="#fnref-{{ loop.index }}" class="wiki__footnote-backlink" aria-label="{{ trans(key="backToNote", lang=detected_lang) }} ({{ display }})" title="{{ trans(key="backToNote", lang=detected_lang) }}">{{ display }}.</a>
                                 <span class="wiki__footnote-content">{{ fn.content | markdown(inline=true) | safe }}</span>
@@ -96,7 +86,7 @@
                                 {# Source-ID lookup in data/sources/by-id.json (title, authors, date only). A
                                    missing id falls through to the {% else %} branch and renders the bare ref.id. #}
                                 {% if sources_by_id and sources_by_id.sources and ref.id in sources_by_id.sources %}
-                                {% set source = sources_by_id.sources[ref.id] %}
+                                {% set source = sources_by_id.sources?[ref.id] %}
                                 <a href="{{ get_url(path='sources/' ~ source.id, lang=detected_lang, trailing_slash=true) }}" class="wiki__reference-link">{{ source.title }}</a>
                                 {% if source.authored_by %}<span class="wiki__reference-author">{{ trans(key="referenceBy", lang=detected_lang) }} {{ source.authored_by | join(sep=", ") }}</span>{% endif %}
                                 {% if source.publish_date %}<span class="wiki__reference-date">({{ source.publish_date }})</span>{% endif %}
@@ -109,17 +99,17 @@
                                 {# ref.path is a raw EN path from frontmatter (e.g. "/library/genesis-woh/"); strip
                                    the leading slash and route via get_url so internal reference links land in the
                                    current language. #}
-                                {% set ref_path = ref.path | trim_start_matches(pat="/") %}
-                                <a href="{{ i18n_url::content(path=ref_path, lang=detected_lang) | safe }}" class="wiki__reference-link">{{ ref.title }}</a>
+                                {% set ref_path = ref.path | trim_start(pat="/") %}
+                                <a href="{{ <i18n_url.content path={ref_path} lang={detected_lang} /> | safe }}" class="wiki__reference-link">{{ ref.title }}</a>
                                 {% else %}
                                 <span class="wiki__reference-title">{{ ref.title }}</span>
                                 {% endif %}
-                                {% if ref.locator %}<span class="wiki__reference-publication">{{ ref.locator | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
+                                {% if ref.locator %}<span class="wiki__reference-publication">{{ ref.locator | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
                                 {% if ref.author %}<span class="wiki__reference-author">{{ trans(key="referenceBy", lang=detected_lang) }} {{ ref.author }}</span>{% endif %}
-                                {% if ref.publication %}<span class="wiki__reference-publication">{{ ref.publication | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
+                                {% if ref.publication %}<span class="wiki__reference-publication">{{ ref.publication | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</span>{% endif %}
                                 {% if ref.date %}<span class="wiki__reference-date">({{ ref.date }})</span>{% endif %}
-                                {% if ref.note %}<p class="wiki__reference-description">{{ ref.note | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
-                                {% if ref.description %}<p class="wiki__reference-description">{{ ref.description | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
+                                {% if ref.note %}<p class="wiki__reference-description">{{ ref.note | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
+                                {% if ref.description %}<p class="wiki__reference-description">{{ ref.description | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>{% endif %}
                             </li>
                             {% endfor %}
                         </ol>
@@ -135,31 +125,31 @@
                         {# prev_age.link is the raw EN path in every language's
                            frontmatter; rebuild via get_url so the link stays
                            in the current language. #}
-                        {% set prev_slug = page.extra.prev_age[0].link | split(pat="/") | nth(n=2) %}
+                        {% set prev_slug = page.extra.prev_age?[0]?.link | split(pat="/") | nth(n=2) %}
                         {% set prev_zodiac = prev_slug | replace(from="age-of-", to="") %}
-                        <a href="{{ get_url(path='timeline/' ~ prev_slug, lang=detected_lang, trailing_slash=true) }}" class="timeline-page__nav-btn timeline-page__nav-btn--prev" aria-label="Previous: {{ page.extra.prev_age[0].name }}">
+                        <a href="{{ get_url(path='timeline/' ~ prev_slug, lang=detected_lang, trailing_slash=true) }}" class="timeline-page__nav-btn timeline-page__nav-btn--prev" aria-label="Previous: {{ page.extra.prev_age?[0]?.name }}">
                             <svg class="timeline-page__nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="15,18 9,12 15,6"></polyline>
                             </svg>
                             <div class="timeline-page__nav-content">
                                 <span class="timeline-page__nav-label">{{ trans(key="timelinePrev", lang=detected_lang) }}</span>
                                 <span class="timeline-page__nav-title">
-                                    <span class="timeline-page__nav-glyph" aria-hidden="true">{{ zodiac::icon(name=prev_zodiac, size=18) }}</span>
-                                    {{ page.extra.prev_age[0].name }}
+                                    <span class="timeline-page__nav-glyph" aria-hidden="true">{{ <zodiac.icon name={prev_zodiac} size={18} /> }}</span>
+                                    {{ page.extra.prev_age?[0]?.name }}
                                 </span>
                             </div>
                         </a>
                         {% endif %}
 
                         {% if page.extra.next_age %}
-                        {% set next_slug = page.extra.next_age[0].link | split(pat="/") | nth(n=2) %}
+                        {% set next_slug = page.extra.next_age?[0]?.link | split(pat="/") | nth(n=2) %}
                         {% set next_zodiac = next_slug | replace(from="age-of-", to="") %}
-                        <a href="{{ get_url(path='timeline/' ~ next_slug, lang=detected_lang, trailing_slash=true) }}" class="timeline-page__nav-btn timeline-page__nav-btn--next" aria-label="Next: {{ page.extra.next_age[0].name }}">
+                        <a href="{{ get_url(path='timeline/' ~ next_slug, lang=detected_lang, trailing_slash=true) }}" class="timeline-page__nav-btn timeline-page__nav-btn--next" aria-label="Next: {{ page.extra.next_age?[0]?.name }}">
                             <div class="timeline-page__nav-content">
                                 <span class="timeline-page__nav-label">{{ trans(key="timelineNext", lang=detected_lang) }}</span>
                                 <span class="timeline-page__nav-title">
-                                    <span class="timeline-page__nav-glyph" aria-hidden="true">{{ zodiac::icon(name=next_zodiac, size=18) }}</span>
-                                    {{ page.extra.next_age[0].name }}
+                                    <span class="timeline-page__nav-glyph" aria-hidden="true">{{ <zodiac.icon name={next_zodiac} size={18} /> }}</span>
+                                    {{ page.extra.next_age?[0]?.name }}
                                 </span>
                             </div>
                             <svg class="timeline-page__nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -192,14 +182,14 @@
                    name comes from extra.prev_age (translated in frontmatter). #}
                 {% set neighbors = [] %}
                 {% if page.extra.prev_age %}
-                    {% set prev_slug_rn = page.extra.prev_age[0].link | split(pat="/") | nth(n=2) %}
-                    {% set prev_page_obj = get_page(path="timeline/" ~ prev_slug_rn ~ ".md") %}
-                    {% set_global neighbors = neighbors | concat(with=[prev_page_obj]) %}
+                    {% set prev_slug_rn = page.extra.prev_age?[0]?.link | split(pat="/") | nth(n=2) %}
+                    {% set prev_page_obj = get_page(path="timeline/" ~ prev_slug_rn ~ ".md", lang=config.default_language) %}
+                    {% set_global neighbors = [...neighbors, prev_page_obj] %}
                 {% endif %}
                 {% if page.extra.next_age %}
-                    {% set next_slug_rn = page.extra.next_age[0].link | split(pat="/") | nth(n=2) %}
-                    {% set next_page_obj = get_page(path="timeline/" ~ next_slug_rn ~ ".md") %}
-                    {% set_global neighbors = neighbors | concat(with=[next_page_obj]) %}
+                    {% set next_slug_rn = page.extra.next_age?[0]?.link | split(pat="/") | nth(n=2) %}
+                    {% set next_page_obj = get_page(path="timeline/" ~ next_slug_rn ~ ".md", lang=config.default_language) %}
+                    {% set_global neighbors = [...neighbors, next_page_obj] %}
                 {% endif %}
                 {% if neighbors | length > 0 %}
                 <aside class="related-content" role="complementary" aria-labelledby="read-next-title">
@@ -212,20 +202,20 @@
                            page object is fetched without a lang prefix above).
                            Rebuild the href so it lands on the same-language
                            chapter when one exists. #}
-                        {% set rel_href = i18n_url::content(path='timeline/' ~ related.slug, lang=detected_lang) %}
+                        {% set rel_href = <i18n_url.content path={'timeline/' ~ related.slug} lang={detected_lang} /> %}
                         {# Name and event from the ages' own strings: the page
                            object above is the English one. #}
                         {% set ages_i18n = load_data(path="data/ages.i18n.json") %}
-                        {% set rel_age = ages_i18n[detected_lang] | default(value=ages_i18n.en) | get(key=related.slug, default="") %}
+                        {% set rel_age = (ages_i18n[detected_lang] or ages_i18n.en) | get(key=related.slug, default="") %}
                         {% if rel_age and detected_lang != "en" %}{% set rel_title = rel_age.name %}{% set rel_desc = rel_age.event %}
-                        {% else %}{% set rel_title = related.title %}{% set rel_desc = related.description | default(value="") %}{% endif %}
+                        {% else %}{% set rel_title = related.title %}{% set rel_desc = related.description or "" %}{% endif %}
                         <a href="{{ rel_href | escape_xml | safe }}" class="related-content__card">
-                            {% if related.extra.category %}
-                            <span class="related-content__card-category">{{ category_name::name(cat=related.extra.category, lang=detected_lang) }}</span>
+                            {% if related.extra?.category %}
+                            <span class="related-content__card-category">{{ <category.name cat={related.extra?.category} lang={detected_lang} /> }}</span>
                             {% endif %}
                             <h3 class="related-content__card-title">{{ rel_title }}</h3>
                             {% if rel_desc %}
-                            <p class="related-content__card-desc">{{ rel_desc | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+                            <p class="related-content__card-desc">{{ rel_desc | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                             {% endif %}
                             <span class="related-content__card-link">
                                 {{ trans(key="readMore", lang=detected_lang) }}
@@ -254,20 +244,20 @@
                         {% set sect = parts | nth(n=1) %}
                         {% set slug = parts | nth(n=2) %}
                         {% if sect and slug %}
-                            {% set sec_obj = get_section(path=_also_prefix ~ sect ~ "/_index.md") %}
+                            {% set sec_obj = get_section(path=_also_prefix ~ sect ~ "/_index.md", lang=config.default_language) %}
                             {% for sibling in sec_obj.pages %}
                                 {% if sibling.slug == slug %}
-                                    {% set_global also_pages = also_pages | concat(with=[sibling]) %}
+                                    {% set_global also_pages = [...also_pages, sibling] %}
                                 {% endif %}
                             {% endfor %}
                         {% endif %}
                     {% endfor %}
                 {% else %}
                     {% set conventional = ["great-year", "precession", "zodiac", "elohim"] %}
-                    {% set wiki_section = get_section(path=_also_prefix ~ "wiki/_index.md") %}
+                    {% set wiki_section = get_section(path=_also_prefix ~ "wiki/_index.md", lang=config.default_language) %}
                     {% for sibling in wiki_section.pages %}
                         {% if sibling.slug in conventional and also_pages | length < 4 %}
-                            {% set_global also_pages = also_pages | concat(with=[sibling]) %}
+                            {% set_global also_pages = [...also_pages, sibling] %}
                         {% endif %}
                     {% endfor %}
                 {% endif %}
@@ -284,15 +274,15 @@
                            stays in the current language; related.components
                            gives us ["wiki", "<slug>"]. #}
                         {% set rel_section = related.components | first %}{% if rel_section == detected_lang %}{% set rel_section = related.components | nth(n=1) %}{% endif %}
-                        {% set rel_href = i18n_url::content(path=rel_section ~ '/' ~ related.slug, lang=detected_lang) %}
-                        {% set rel_title = related.title %}{% set rel_desc = related.description | default(value="") %}
+                        {% set rel_href = <i18n_url.content path={rel_section ~ '/' ~ related.slug} lang={detected_lang} /> %}
+                        {% set rel_title = related.title %}{% set rel_desc = related.description or "" %}
                         <a href="{{ rel_href | escape_xml | safe }}" class="related-content__card">
-                            {% if related.extra.category %}
-                            <span class="related-content__card-category">{{ category_name::name(cat=related.extra.category, lang=detected_lang) }}</span>
+                            {% if related.extra?.category %}
+                            <span class="related-content__card-category">{{ <category.name cat={related.extra?.category} lang={detected_lang} /> }}</span>
                             {% endif %}
                             <h3 class="related-content__card-title">{{ rel_title }}</h3>
                             {% if rel_desc %}
-                            <p class="related-content__card-desc">{{ rel_desc | escape | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
+                            <p class="related-content__card-desc">{{ rel_desc | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                             {% endif %}
                             <span class="related-content__card-link">
                                 {{ trans(key="readMore", lang=detected_lang) }}
@@ -348,8 +338,8 @@
                 {# Card text comes from ages.i18n.json so translated chapters show
                    their own language; English (ages.json) is the fallback. #}
                 {% set ages_i18n = load_data(path="data/ages.i18n.json") %}
-                {% set ages_strings = ages_i18n[detected_lang] | default(value=ages_i18n.en) %}
-                {% set age_event = ages_strings[page.slug].event | default(value=age_data.event) %}
+                {% set ages_strings = ages_i18n[detected_lang] or ages_i18n.en %}
+                {% set age_event = ages_strings[page.slug]?.event or age_data.event %}
                 <a class="timeline-page__earth-link" href="{{ get_url(path='timeline/chronology', lang='en', trailing_slash=true) }}" aria-label="{{ trans(key='timelineGreatYearBrowse', lang=detected_lang) }}">
                     <figure class="timeline-page__earth-figure">
                         <img class="timeline-page__earth-image"
@@ -373,7 +363,7 @@
                     <div class="timeline-page__meta-row timeline-page__meta-row--split">
                         {% if page.reading_time %}
                         <div class="timeline-page__meta-pair timeline-page__meta-pair--start">
-                            <span class="timeline-page__meta-label">{{ trans(key="pageReadingTime", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
+                            <span class="timeline-page__meta-label">{{ trans(key="pageReadingTime", lang=detected_lang) | trim_end(pat=":") | trim }}</span>
                             <span class="timeline-page__meta-value timeline-page__reading-time">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="12" cy="12" r="10"></circle>
@@ -388,41 +378,41 @@
 
                     {% if detected_lang != "en" and page.extra.translation_status %}
                     <div class="timeline-page__meta-row">
-                        <span class="timeline-page__meta-label">{{ trans(key="translationStatusLabel", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
-                        <span class="timeline-page__meta-value">{{ translation_badge::render(status=page.extra.translation_status, lang=detected_lang, updated=page.extra.translation_updated | default(value=""), source=page.extra.source_updated | default(value=""), stale=page.extra.translation_stale | default(value=false), sync=page.extra.translation_sync | default(value=100)) }}</span>
+                        <span class="timeline-page__meta-label">{{ trans(key="translationStatusLabel", lang=detected_lang) | trim_end(pat=":") | trim }}</span>
+                        <span class="timeline-page__meta-value">{{ <translation_badge.render status={page.extra.translation_status} lang={detected_lang} updated={page.extra.translation_updated or ""} source={page.extra.source_updated or ""} stale={page.extra.translation_stale or false} sync={page.extra.translation_sync | default(value=100)} /> }}</span>
                     </div>
                     {% endif %}
 
                     {% if page.date %}
                     <div class="timeline-page__meta-row">
-                        <span class="timeline-page__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
-                        <span class="timeline-page__meta-value"><time>{{ dates::day(value=page.date, lang=detected_lang, long=true) }}</time></span>
+                        <span class="timeline-page__meta-label">{{ trans(key="pageLastUpdated", lang=detected_lang) | trim_end(pat=":") | trim }}</span>
+                        <span class="timeline-page__meta-value"><time>{{ <dates.day value={page.date} lang={detected_lang} long={true} /> }}</time></span>
                     </div>
                     {% endif %}
 
                     <div class="timeline-page__meta-row">
-                        <span class="timeline-page__meta-label">{{ trans(key="pagePartOfSeries", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</span>
+                        <span class="timeline-page__meta-label">{{ trans(key="pagePartOfSeries", lang=detected_lang) | trim_end(pat=":") | trim }}</span>
                         <span class="timeline-page__meta-value">
                             <a href="{{ get_url(path='timeline', lang=detected_lang, trailing_slash=true) }}"
                                class="timeline-page__category"
                                title="{{ trans(key='timelineGreatYearBrowse', lang=detected_lang) }}">{{ trans(key="timelineGreatYear", lang=detected_lang) }}</a>
                         </span>
                     </div>
-                    {{ topics::chips(path=page.path, lang=detected_lang, block="timeline-page") }}
+                    {{ <topics.chips path={page.path} lang={detected_lang} block="timeline-page" /> }}
                 </div>
 
                 {% include "partials/cite-this.html" %}
 
                 <!-- Share -->
                 <div class="timeline-page__share-section">
-                    <div class="timeline-page__meta-label">{{ trans(key="shareThisPage", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
+                    <div class="timeline-page__meta-label">{{ trans(key="shareThisPage", lang=detected_lang) | trim_end(pat=":") | trim }}</div>
                     {% include "partials/social-share.html" %}
                 </div>
 
                 <!-- Read as Agent — copy/view raw markdown for LLM use -->
                 {% set md_url = "https://raw.githubusercontent.com/wheelofheaven/data-content/main/" ~ page.relative_path %}
                 <div class="timeline-page__agent-section">
-                    <div class="timeline-page__meta-label">{{ trans(key="agentReadAs", lang=detected_lang) | trim_end_matches(pat=":") | trim }}</div>
+                    <div class="timeline-page__meta-label">{{ trans(key="agentReadAs", lang=detected_lang) | trim_end(pat=":") | trim }}</div>
                     <div class="timeline-page__agent-buttons">
                         <button type="button"
                                 class="timeline-page__agent-btn"
@@ -601,5 +591,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::timeline(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.timeline page lang={detected_lang} /> %}
 {% endblock trail %}

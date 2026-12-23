@@ -21,15 +21,15 @@
 {# Compute canonical key from current_path. Strip leading/trailing
    slashes, then drop the leading locale segment if present, then
    fall back to "_root" for the homepage. #}
-{% set trimmed = current_path | trim_start_matches(pat="/") | trim_end_matches(pat="/") %}
+{% set trimmed = current_path | trim_start(pat="/") | trim_end(pat="/") %}
 {% set _key_parts = trimmed | split(pat="/") %}
 {% if _key_parts | length > 0 and _key_parts[0] in ["de", "es", "fr", "he", "ja", "ko", "ru", "zh", "zh-Hant"] %}
-    {% set _key_parts = _key_parts | slice(start=1) %}
+    {% set _key_parts = _key_parts[1:] %}
 {% endif %}
 {% set canonical_key = _key_parts | join(sep="/") %}
 {% if canonical_key == "" %}{% set canonical_key = "_root" %}{% endif %}
 
-{% set available_langs = manifest.paths[canonical_key] | default(value=[]) %}
+{% set available_langs = manifest.paths?[canonical_key] or [] %}
 
 {# Emit one hreflang per available locale, in the canonical order
    above. The English version is also the x-default — when Google

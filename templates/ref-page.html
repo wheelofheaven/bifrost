@@ -16,7 +16,7 @@
 <div class="passage">
     <article class="passage__article" aria-labelledby="passage-title">
         <header class="passage__header">
-            <p class="passage__kicker"><a href="{{ get_url(path='library/', trailing_slash=true) }}">{{ trans(key="navbarLibrary", lang=detected_lang) }}</a><span aria-hidden="true"> · </span><span class="passage__book" id="passage-book">{{ page.extra.kicker | default(value="Passage") }}</span></p>
+            <p class="passage__kicker"><a href="{{ get_url(path='library/', trailing_slash=true) }}">{{ trans(key="navbarLibrary", lang=detected_lang) }}</a><span aria-hidden="true"> · </span><span class="passage__book" id="passage-book">{{ page.extra.kicker or "Passage" }}</span></p>
             <h1 class="passage__title" id="passage-title">{{ page.title }}</h1>
             <p class="passage__address" id="passage-address" hidden></p>
         </header>

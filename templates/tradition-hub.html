@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/claim-badge.html" as claim_badge %}
 
 {% block content %}
 {#
@@ -31,9 +30,9 @@
             <div class="tradition-hub__kind-row">
                 <span class="tradition-hub__kind">Tradition Hub</span>
             </div>
-            <h1 class="tradition-hub__title" id="page-title">{{ page.title }}</h1>
-            {% if page.extra.summary or page.description %}
-            {% set hub_summary = page.extra.summary | default(value=page.description) %}
+            <h1 class="tradition-hub__title" id="page-title">{{ page?.title }}</h1>
+            {% if page?.extra?.summary or page?.description %}
+            {% set hub_summary = page?.extra?.summary or page?.description %}
             <p class="tradition-hub__summary" data-ai-summary="true" data-ai-answer="true">
                 {{ hub_summary | markdown(inline=true) | safe }}
             </p>
@@ -43,8 +42,8 @@
         <div class="tradition-hub__layout">
 
             <article class="tradition-hub__article" role="article" aria-labelledby="page-title">
-                {% if page.content %}
-                <div class="tradition-hub__content">{{ page.content | safe }}</div>
+                {% if page?.content %}
+                <div class="tradition-hub__content">{{ page?.content | safe }}</div>
                 {% endif %}
             </article>
 
@@ -57,21 +56,21 @@
                        `source_family` filter that powered the older
                        "All sources in this family" aside is gone with
                        the editorial taxonomy. #}
-                {% if page.extra.cited_sources %}
+                {% if page?.extra?.cited_sources %}
                 {% set sources_by_id = load_data(path="data/sources/by-id.json", required=false) %}
                 <section class="tradition-hub__aside-block">
                     <h2 class="tradition-hub__aside-title">Cited sources</h2>
                     <p class="tradition-hub__aside-note">
-                        {{ page.extra.cited_sources | length }} cited
-                        {% if page.extra.cited_sources | length >= 6 %}
+                        {{ page?.extra?.cited_sources | length }} cited
+                        {% if page?.extra?.cited_sources | length >= 6 %}
                         <span class="tradition-hub__aside-check" title="Meets the six-source minimum">✓</span>
                         {% endif %}
                     </p>
                     <ul class="tradition-hub__source-list">
-                    {% for source_slug in page.extra.cited_sources %}
+                    {% for source_slug in page?.extra?.cited_sources %}
                         {% set_global src_record = false %}
                         {% if sources_by_id and sources_by_id.sources and source_slug in sources_by_id.sources %}
-                            {% set_global src_record = sources_by_id.sources[source_slug] %}
+                            {% set_global src_record = sources_by_id.sources?[source_slug] %}
                         {% endif %}
                         <li class="tradition-hub__source-item">
                             {% if src_record %}
@@ -88,11 +87,11 @@
                 {% endif %}
 
                 {# --- Motifs --- #}
-                {% if page.extra.motifs %}
+                {% if page?.extra?.motifs %}
                 <section class="tradition-hub__aside-block">
                     <h2 class="tradition-hub__aside-title">Motifs</h2>
                     <ul class="tradition-hub__chip-list">
-                    {% for motif in page.extra.motifs %}
+                    {% for motif in page?.extra?.motifs %}
                         <li class="tradition-hub__chip">{{ motif | replace(from="_", to=" ") | title }}</li>
                     {% endfor %}
                     </ul>
@@ -100,11 +99,11 @@
                 {% endif %}
 
                 {# --- Related wiki entries --- #}
-                {% if page.extra.related_concepts %}
+                {% if page?.extra?.related_concepts %}
                 <section class="tradition-hub__aside-block">
                     <h2 class="tradition-hub__aside-title">Related wiki entries</h2>
                     <ul class="tradition-hub__related-list">
-                    {% for concept_slug in page.extra.related_concepts %}
+                    {% for concept_slug in page?.extra?.related_concepts %}
                         <li class="tradition-hub__related-item">
                             <a href="{{ get_url(path='wiki/' ~ concept_slug, lang=detected_lang, trailing_slash=true) }}" class="tradition-hub__related-link">
                                 {{ concept_slug | replace(from="-", to=" ") | title }}

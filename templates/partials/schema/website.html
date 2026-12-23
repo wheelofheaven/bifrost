@@ -9,9 +9,9 @@
   "@id": {{ website_id | json_encode | safe }},
   "name": {{ config.title | json_encode | safe }},
   "alternateName": ["WoH", "Wheel of Heaven Project", "wheelofheaven.world", "wheelofheaven.io"],
-  "description": {{ config.description | json_encode | safe }},
+  "description": {{ (config.languages?[detected_lang]?.description or config.description) | json_encode | safe }},
   "url": {{ config.base_url | json_encode | safe }},
-  "inLanguage": "{{ detected_lang | default(value='en') }}",
+  "inLanguage": "{{ detected_lang or 'en' }}",
   {% if config.extra.logo %}
   "image": {
     "@type": "ImageObject",
@@ -22,7 +22,7 @@
   {% endif %}
   "publisher": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }}
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }}
   },
   "potentialAction": {
     "@type": "ReadAction",
@@ -32,7 +32,7 @@
     "@type": "WebPage",
     "@id": {{ webpage_id | json_encode | safe }},
     "name": {{ home_name | json_encode | safe }},
-    "description": {{ config.description | json_encode | safe }},
+    "description": {{ (config.languages?[detected_lang]?.description or config.description) | json_encode | safe }},
     "url": {{ config.base_url | json_encode | safe }},
     "isPartOf": {
       "@id": {{ website_id | json_encode | safe }}
@@ -94,7 +94,7 @@
   ],
   "copyrightHolder": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }}
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }}
   },
   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
   "isAccessibleForFree": true

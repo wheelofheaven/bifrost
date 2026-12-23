@@ -1,20 +1,14 @@
-{% import "macros/category.html" as category_name %}
-{# Breadcrumbs Macros
+{# Breadcrumbs Components
 
    Renders breadcrumb navigation with proper accessibility and SEO markup.
-   Each page type has its own convenience macro.
+   Each page type has its own convenience component.
 
    Usage:
-   {% import "macros/breadcrumbs.html" as breadcrumbs %}
-   {{ breadcrumbs::wiki(page=page, lang=detected_lang) }}
+   {{ <breadcrumbs.wiki page lang={detected_lang} /> }}
 #}
 
-{# Tera macro files don't allow top-level {% import %} — the
-   section_icons macro is re-imported inside each breadcrumb macro
-   below that needs to render a section glyph. #}
-
-{# Convenience macro for Wiki pages #}
-{% macro wiki(page, lang="en") %}
+{# Convenience component for Wiki pages #}
+{% component breadcrumbs.wiki(page, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -34,7 +28,7 @@
         {% if page.extra.category and page.extra.category | lower | trim != page.title | lower | trim %}
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
             <a href="{{ get_url(path='wiki/', lang=lang, trailing_slash=true) }}#category-{{ page.extra.category | slugify | escape_xml | safe }}" class="breadcrumbs__link" itemprop="item">
-                <span itemprop="name">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span>
+                <span itemprop="name">{{ <category.name cat={page.extra.category} lang /> }}</span>
             </a>
             <meta itemprop="position" content="3" />
         </li>
@@ -50,10 +44,10 @@
         {% endif %}
     </ol>
 </nav>
-{% endmacro wiki %}
+{% endcomponent breadcrumbs.wiki %}
 
-{# Convenience macro for Articles pages #}
-{% macro articles(page, lang="en") %}
+{# Convenience component for Articles pages #}
+{% component breadcrumbs.articles(page, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -72,7 +66,7 @@
         </li>
         {% if page.extra.category %}
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-            <a href="{{ get_url(path='articles/', lang=lang, trailing_slash=true) }}?category={{ page.extra.category | urlencode | escape_xml | safe }}" class="breadcrumbs__link" itemprop="item"><span itemprop="name">{{ category_name::name(cat=page.extra.category, lang=lang) }}</span></a>
+            <a href="{{ get_url(path='articles/', lang=lang, trailing_slash=true) }}?category={{ page.extra.category | urlencode | escape_xml | safe }}" class="breadcrumbs__link" itemprop="item"><span itemprop="name">{{ <category.name cat={page.extra.category} lang /> }}</span></a>
             <meta itemprop="position" content="3" />
         </li>
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -87,10 +81,10 @@
         {% endif %}
     </ol>
 </nav>
-{% endmacro articles %}
+{% endcomponent breadcrumbs.articles %}
 
-{# Convenience macro for Newsroom dispatches #}
-{% macro news(page, lang="en") %}
+{# Convenience component for Newsroom dispatches #}
+{% component breadcrumbs.news(page, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -113,11 +107,11 @@
         </li>
     </ol>
 </nav>
-{% endmacro news %}
+{% endcomponent breadcrumbs.news %}
 
-{# Convenience macro for Essentials pages #}
-{# Convenience macro for Library pages #}
-{% macro library(book_title, lang="en") %}
+{# Convenience component for Essentials pages #}
+{# Convenience component for Library pages #}
+{% component breadcrumbs.library(book_title, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -140,10 +134,10 @@
         </li>
     </ol>
 </nav>
-{% endmacro library %}
+{% endcomponent breadcrumbs.library %}
 
 {# Breadcrumb for a single bibliography source page (Home › Sources › Title) #}
-{% macro sources(record, lang="en") %}
+{% component breadcrumbs.sources(record, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -166,10 +160,10 @@
         </li>
     </ol>
 </nav>
-{% endmacro sources %}
+{% endcomponent breadcrumbs.sources %}
 
-{# Convenience macro for Community/Info pages (FAQ, Code of Conduct, etc.) #}
-{% macro community(page, lang="en") %}
+{# Convenience component for Community/Info pages (FAQ, Code of Conduct, etc.) #}
+{% component breadcrumbs.community(page, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -185,11 +179,11 @@
         </li>
     </ol>
 </nav>
-{% endmacro community %}
+{% endcomponent breadcrumbs.community %}
 
-{# Convenience macro for Resources pages #}
-{# Convenience macro for Timeline pages #}
-{% macro timeline(page, lang="en") %}
+{# Convenience component for Resources pages #}
+{# Convenience component for Timeline pages #}
+{% component breadcrumbs.timeline(page, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -212,10 +206,10 @@
         </li>
     </ol>
 </nav>
-{% endmacro timeline %}
+{% endcomponent breadcrumbs.timeline %}
 
-{# Generic macro for simple Home > Title breadcrumbs #}
-{% macro generic(title, lang="en") %}
+{# Generic component for simple Home > Title breadcrumbs #}
+{% component breadcrumbs.generic(title, lang="en") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -231,11 +225,11 @@
         </li>
     </ol>
 </nav>
-{% endmacro generic %}
+{% endcomponent breadcrumbs.generic %}
 
-{# Generic page macro for custom parent/child breadcrumbs #}
-{% macro generic_page(title, parent_title, parent_path, lang="en") %}
-{% set parent_path = parent_path | trim_start_matches(pat="/") %}
+{# Generic page component for custom parent/child breadcrumbs #}
+{% component breadcrumbs.generic_page(title, parent_title, parent_path, lang="en") %}
+{% set parent_path = parent_path | trim_start(pat="/") %}
 <nav class="breadcrumbs" aria-label="{{ trans(key='breadcrumbLabel', lang=lang) }}" itemscope itemtype="https://schema.org/BreadcrumbList">
     <ol class="breadcrumbs__list">
         <li class="breadcrumbs__item" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -257,4 +251,4 @@
         </li>
     </ol>
 </nav>
-{% endmacro generic_page %}
+{% endcomponent breadcrumbs.generic_page %}

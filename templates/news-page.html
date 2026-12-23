@@ -1,10 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/breadcrumbs.html" as breadcrumbs %}
-{% import "macros/claim-badge.html" as claim_badge %}
-{% import "macros/dispatch.html" as dispatch %}
-{% import "macros/i18n-url.html" as i18n_url %}
-{% import "macros/translation-badge.html" as translation_badge %}
-{% import "macros/dates.html" as dates %}
 
 {% block content %}
 {% include "partials/schema/news-article.html" %}
@@ -19,20 +13,20 @@
                    byline under the headline, parallel to the article byline
                    (dispatches carry no author). #}
                 <div class="dispatch__meta">
-                    {{ dispatch::chip(event_type=page.extra.event_type | default(value=""), lang=detected_lang) }}
+                    {{ <dispatch.chip event_type={page.extra.event_type or ""} lang={detected_lang} /> }}
                 </div>
 
                 <h1 class="dispatch__title" id="dispatch-title">{{ page.title }}</h1>
 
                 <p class="dispatch__byline">
-                    {% if page.extra.event_date %}<span class="dispatch__byline-event">{{ trans(key="dispatchEvent", lang=detected_lang) }} <time datetime="{{ page.extra.event_date | date(format='%Y-%m-%d') }}">{{ dates::day(value=page.extra.event_date, lang=detected_lang) }}</time></span>{% endif %}
-                    {% if page.date %}{% if page.extra.event_date %}<span class="dispatch__byline-sep" aria-hidden="true">·</span>{% endif %}<time class="dispatch__byline-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ trans(key="pagePublished", lang=detected_lang) }} {{ dates::day(value=page.date, lang=detected_lang) }}</time>{% endif %}
+                    {% if page.extra.event_date %}<span class="dispatch__byline-event">{{ trans(key="dispatchEvent", lang=detected_lang) }} <time datetime="{{ page.extra.event_date | date(format='%Y-%m-%d') }}">{{ <dates.day value={page.extra.event_date} lang={detected_lang} /> }}</time></span>{% endif %}
+                    {% if page.date %}{% if page.extra.event_date %}<span class="dispatch__byline-sep" aria-hidden="true">·</span>{% endif %}<time class="dispatch__byline-date" datetime="{{ page.date | date(format='%Y-%m-%d') }}">{{ trans(key="pagePublished", lang=detected_lang) }} {{ <dates.day value={page.date} lang={detected_lang} /> }}</time>{% endif %}
                     {% if page.reading_time %}{% if page.extra.event_date or page.date %}<span class="dispatch__byline-sep" aria-hidden="true">·</span>{% endif %}<span class="dispatch__byline-readtime">{{ page.reading_time }} {{ trans(key="readingTimeUnit", lang=detected_lang) }}</span>{% endif %}
-                    {% if detected_lang != "en" and page.extra.translation_status %}<span class="dispatch__byline-sep" aria-hidden="true">·</span>{{ translation_badge::render(status=page.extra.translation_status, lang=detected_lang, updated=page.extra.translation_updated | default(value=""), source=page.extra.source_updated | default(value=""), stale=page.extra.translation_stale | default(value=false), sync=page.extra.translation_sync | default(value=100)) }}{% endif %}
+                    {% if detected_lang != "en" and page.extra.translation_status %}<span class="dispatch__byline-sep" aria-hidden="true">·</span>{{ <translation_badge.render status={page.extra.translation_status} lang={detected_lang} updated={page.extra.translation_updated or ""} source={page.extra.source_updated or ""} stale={page.extra.translation_stale or false} sync={page.extra.translation_sync | default(value=100)} /> }}{% endif %}
                 </p>
 
                 {% if page.extra.summary or page.description %}
-                {% set dispatch_summary = page.extra.summary | default(value=page.description) %}
+                {% set dispatch_summary = page.extra.summary or page.description %}
                 {% set _fold_at = 620 %}{% if detected_lang in ["ja", "zh", "zh-Hant", "ko"] %}{% set _fold_at = 300 %}{% endif %}
                 {% set _long_summary = dispatch_summary | length > _fold_at %}
                 <div class="dispatch__summary{% if _long_summary %} summary-fold{% endif %}" id="page-summary" data-ai-summary="true" data-summary-label="{{ trans(key='summaryLabel', lang=detected_lang) }}">
@@ -59,8 +53,8 @@
                         {% if item.url %}
                         <a href="{{ item.url | escape_xml | safe }}" class="dispatch__link">{{ item.title }}</a>
                         {% else %}
-                        {% set item_path = item.path | trim_start_matches(pat="/") %}
-                        <a href="{{ i18n_url::content(path=item_path, lang=detected_lang) | safe }}" class="dispatch__link">{{ item.title }}</a>
+                        {% set item_path = item.path | trim_start(pat="/") %}
+                        <a href="{{ <i18n_url.content path={item_path} lang={detected_lang} /> | safe }}" class="dispatch__link">{{ item.title }}</a>
                         {% endif %}
                         {% if item.description %}
                         <span class="dispatch__link-description">— {{ item.description }}</span>
@@ -171,5 +165,5 @@
    (base.html `trail` block → partials/footer.html) — on phones the top of a
    page belongs to the title. #}
 {% block trail %}
-{% set_global page_trail = breadcrumbs::news(page=page, lang=detected_lang) %}
+{% set_global page_trail = <breadcrumbs.news page lang={detected_lang} /> %}
 {% endblock trail %}

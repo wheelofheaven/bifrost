@@ -5,31 +5,31 @@
   "@context": "https://schema.org",
   "@type": "NewsArticle",
   "@id": "{{ current_url | safe }}",
-  "headline": {{ page.title | json_encode | safe }},
-  "description": {{ page.description | default(value='') | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }},
+  "headline": {{ page?.title | json_encode | safe }},
+  "description": {{ (page?.description or '') | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }},
   "url": "{{ current_url | safe }}",
   "articleSection": "Newsroom",
-  {% if page.extra.event_type %}
-  "keywords": [{{ page.extra.event_type | json_encode | safe }}, "Wheel of Heaven", "Newsroom"],
+  {% if page?.extra?.event_type %}
+  "keywords": [{{ page?.extra?.event_type | json_encode | safe }}, "Wheel of Heaven", "Newsroom"],
   {% else %}
   "keywords": ["Wheel of Heaven", "Newsroom"],
   {% endif %}
-  {% if page.extra.header_image %}
+  {% if page?.extra?.header_image %}
   "image": {
     "@type": "ImageObject",
-    "url": {{ get_url(path=page.extra.header_image) | json_encode | safe }},
+    "url": {{ get_url(path=page?.extra?.header_image) | json_encode | safe }},
     "width": 1200,
     "height": 630
   },
   {% endif %}
   "author": {
-    "@type": "{{ config.extra.author_type | default(value='Organization') }}",
-    "name": {{ page.extra.author | default(value=config.extra.author) | default(value=config.title) | json_encode | safe }},
+    "@type": "{{ config.extra.author_type or 'Organization' }}",
+    "name": {{ (page?.extra?.author or config.extra.author or config.title) | json_encode | safe }},
     "url": {{ about_url | json_encode | safe }}
   },
   "publisher": {
     "@type": "Organization",
-    "@id": {{ config.extra.organization_id | default(value=config.base_url ~ '/#organization') | json_encode | safe }},
+    "@id": {{ (config.extra.organization_id or config.base_url ~ '/#organization') | json_encode | safe }},
     "name": {{ config.title | json_encode | safe }},
     {% if config.extra.logo %}
     "logo": {
@@ -38,18 +38,18 @@
     }
     {% endif %}
   },
-  {% if page.date %}
-  "datePublished": "{{ page.date | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00",
+  {% if page?.date %}
+  "datePublished": "{{ page?.date | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00",
   {% endif %}
-  {% if page.updated %}
-  "dateModified": "{{ page.updated | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00",
+  {% if page?.updated %}
+  "dateModified": "{{ page?.updated | date(format='%Y-%m-%dT%H:%M:%S') }}+00:00",
   {% endif %}
-  {% if page.extra.sources %}
+  {% if page?.extra?.sources %}
   "citation": [
-    {% for src in page.extra.sources %}
+    {% for src in page?.extra?.sources %}
     {
       "@type": "CreativeWork",
-      "name": {{ src.title | regex_replace(pattern=`\*{1,2}([^*\s]|[^*\s][^*]*[^*\s])\*{1,2}`, rep=`$1`) | json_encode | safe }}
+      "name": {{ src.title | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`$1`) | json_encode | safe }}
       {% if src.outlet %},
       "publisher": {{ src.outlet | json_encode | safe }}
       {% endif %}
@@ -63,7 +63,7 @@
     {% endfor %}
   ],
   {% endif %}
-  "inLanguage": "{{ detected_lang | default(value='en') }}",
+  "inLanguage": "{{ detected_lang or 'en' }}",
   "isAccessibleForFree": true,
   "license": "https://creativecommons.org/publicdomain/zero/1.0/"
 }

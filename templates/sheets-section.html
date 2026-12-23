@@ -13,7 +13,7 @@
         <li class="sheet__index-item">
             <a class="sheet__index-title" href="{{ p.permalink | safe }}">{{ p.title }}</a>
             {% if p.description %}<p class="sheet__index-description">{{ p.description }}</p>{% endif %}
-            {% if p.extra.passages %}<p class="sheet__index-meta">{{ p.extra.passages | length }} passages</p>{% endif %}
+            {% if p.extra?.passages %}<p class="sheet__index-meta">{{ p.extra?.passages | length }} passages</p>{% endif %}
         </li>
         {% endfor %}
     </ul>

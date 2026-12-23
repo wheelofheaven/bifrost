@@ -1,7 +1,4 @@
 {% extends "base.html" %}
-{% import "macros/dispatch.html" as dispatch %}
-{% import "macros/section-icons.html" as section_icons %}
-{% import "macros/i18n-url.html" as i18n_url %}
 
 {% block content %}
 {# When the section is paginated, `all_pages` is replaced by the
@@ -17,9 +14,9 @@
 {% if detected_lang and detected_lang != config.default_language %}
     {% set _lang_prefix = detected_lang ~ "/" %}
 {% endif %}
-{% set full_section = get_section(path=_lang_prefix ~ "news/_index.md") %}
+{% set full_section = get_section(path=_lang_prefix ~ "news/_index.md", lang=config.default_language) %}
 {% set all_pages = full_section.pages %}
-{% set entries = paginator.pages | default(value=all_pages) %}
+{% set entries = paginator?.pages or all_pages %}
 {% set total = all_pages | length %}
 
 {# Parallel arrays for the right-rail event-type filter. (Tera doesn't
@@ -35,7 +32,7 @@
     <div class="newsroom__container">
         <header class="newsroom__header">
             <div class="newsroom__title-row">
-                <span class="section-mark section-mark--hero" aria-hidden="true">{{ section_icons::section(slug="news") }}</span>
+                <span class="section-mark section-mark--hero" aria-hidden="true">{{ <section_icons.section slug="news" /> }}</span>
                 <h1 class="newsroom__title">{{ section.title }}</h1>
             </div>
             {% if section.description %}
@@ -46,25 +43,25 @@
         {% if entries %}
         <div class="newsroom__grid">
             <div class="newsroom__main">
-                {{ dispatch::card_lead(page=entries | first, lang=detected_lang) }}
+                {{ <dispatch.card_lead page={entries | first} lang={detected_lang} /> }}
 
-                {% set rest = entries | slice(start=1) %}
+                {% set rest = entries[1:] %}
                 {% if rest | length > 0 %}
                 <div class="newsroom__feed">
                     {% for page in rest %}
-                    {{ dispatch::card(page=page, lang=detected_lang) }}
+                    {{ <dispatch.card page lang={detected_lang} /> }}
                     {% endfor %}
                 </div>
                 {% endif %}
 
-                {% if paginator and paginator.number_pagers > 1 %}
+                {% if paginator and paginator?.number_pagers > 1 %}
                 <nav class="newsroom__pagination" aria-label="{{ trans(key='newsroomPaginationLabel', lang=detected_lang) }}">
-                    {% if paginator.previous %}
-                    <a class="newsroom__pagination-link" href="{{ paginator.previous | escape_xml | safe }}" rel="prev">{{ trans(key="paginationPrev", lang=detected_lang) }}</a>
+                    {% if paginator?.previous %}
+                    <a class="newsroom__pagination-link" href="{{ paginator?.previous | escape_xml | safe }}" rel="prev">{{ trans(key="paginationPrev", lang=detected_lang) }}</a>
                     {% endif %}
-                    <span class="newsroom__pagination-info">{{ paginator.current_index }} / {{ paginator.number_pagers }}</span>
-                    {% if paginator.next %}
-                    <a class="newsroom__pagination-link" href="{{ paginator.next | escape_xml | safe }}" rel="next">{{ trans(key="paginationNext", lang=detected_lang) }}</a>
+                    <span class="newsroom__pagination-info">{{ paginator?.current_index }} / {{ paginator?.number_pagers }}</span>
+                    {% if paginator?.next %}
+                    <a class="newsroom__pagination-link" href="{{ paginator?.next | escape_xml | safe }}" rel="next">{{ trans(key="paginationNext", lang=detected_lang) }}</a>
                     {% endif %}
                 </nav>
                 {% endif %}
@@ -79,11 +76,11 @@
                     <h3 class="newsroom__rail-heading">{{ trans(key="newsroomFiledUnder", lang=detected_lang) }}</h3>
                     <ul class="newsroom__filter-list">
                         {% for key in event_type_keys %}
-                        {% set matches = all_pages | filter(attribute="extra.event_type", value=key) %}
+                        {% set matches = [it for it in all_pages if it.extra.event_type == key] %}
                         {% if matches | length > 0 %}
                         <li class="newsroom__filter-item">
                             <span class="newsroom__filter-label">
-                                <span class="section-mark section-mark--chip" aria-hidden="true">{{ section_icons::event_type(slug=key) }}</span>
+                                <span class="section-mark section-mark--chip" aria-hidden="true">{{ <section_icons.event_type slug={key} /> }}</span>
                                 {{ event_type_labels[loop.index0] }}
                             </span>
                             <span class="newsroom__filter-count">{{ matches | length }}</span>
@@ -115,12 +112,12 @@
 
                 {% set seen_titles = [] %}
                 {% set canon_recent = [] %}
-                {% for page in all_pages | slice(end=8) %}
+                {% for page in all_pages[:8] %}
                     {% if page.extra.canon_links %}
-                        {% for item in page.extra.canon_links %}
+                        {% for item in page?.extra?.canon_links %}
                             {% if item.title not in seen_titles %}
-                                {% set_global seen_titles = seen_titles | concat(with=item.title) %}
-                                {% set_global canon_recent = canon_recent | concat(with=item) %}
+                                {% set_global seen_titles = [...seen_titles, item.title] %}
+                                {% set_global canon_recent = [...canon_recent, item] %}
                             {% endif %}
                         {% endfor %}
                     {% endif %}
@@ -129,13 +126,13 @@
                 <section class="newsroom__rail-module">
                     <h3 class="newsroom__rail-heading">{{ trans(key="newsroomCanonRecent", lang=detected_lang) }}</h3>
                     <ul class="newsroom__canon-list">
-                        {% for item in canon_recent | slice(end=8) %}
+                        {% for item in canon_recent[:8] %}
                         <li class="newsroom__canon-list-item">
                             {# item.path is a raw EN path from canon_links
                                frontmatter (e.g. "/wiki/elohim/"); strip the
                                leading slash and route via get_url for i18n. #}
-                            {% set item_path = item.path | trim_start_matches(pat="/") %}
-                            <a href="{{ i18n_url::content(path=item_path, lang=detected_lang) | safe }}" class="newsroom__canon-list-link">{{ item.title }}</a>
+                            {% set item_path = item.path | trim_start(pat="/") %}
+                            <a href="{{ <i18n_url.content path={item_path} lang={detected_lang} /> | safe }}" class="newsroom__canon-list-link">{{ item.title }}</a>
                         </li>
                         {% endfor %}
                     </ul>
