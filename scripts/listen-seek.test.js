@@ -6,10 +6,11 @@ const { runInNewContext } = require('node:vm');
 
 // Exercise the production engine in isolation from the surrounding player UI.
 const source = readFileSync(join(__dirname, '../static/js/listen-button.js'), 'utf8');
-const engineSource = source.slice(source.indexOf('    function createPrerecordedEngine()'),
+const engineSource = source.slice(source.indexOf('    function unitIdFor(id)'),
     source.indexOf('    // --- Engine resolver'));
 
-function setup(fetchTiming, withAmbient = false) {
+// `merged` maps an absorbed address to the paragraph unit that holds it.
+function setup(fetchTiming, withAmbient = false, merged = {}) {
     const media = [];
     class Audio {
         constructor(src) {
@@ -40,6 +41,8 @@ function setup(fetchTiming, withAmbient = false) {
     const engine = runInNewContext(engineSource + '\ncreatePrerecordedEngine()', {
         Audio, console, ASSETS_BASE: 'https://assets.example',
         isImmersiveEnabled: () => withAmbient,
+        isCitesEnabled: () => false,
+        document: { getElementById: id => merged[id] ? { closest: () => ({ id: merged[id] }) } : null },
         setInterval: () => 1, clearInterval() {},
         fetch: async url => ({ ok: true, json: async () => fetchTiming ? fetchTiming(Number(url.match(/c(\d)/)[1])) : timing(Number(url.match(/c(\d)/)[1])) }),
     });
@@ -82,6 +85,13 @@ test('cross-chapter paragraph seek positions before playing; same-chapter resume
     s.media[1].currentTime = 24;
     await s.engine.seekToParagraph('c2p1');
     assert.deepEqual(s.media[1].starts, [20, 20]);
+});
+
+test('an address inside a merged quotation seeks to the unit that holds it', async () => {
+    const s = setup(null, false, { c2p2: 'c2p1' });
+    await s.start();
+    await s.engine.seekToParagraph('c2p2');
+    assert.deepEqual(s.media[1].starts, [20]);
 });
 
 test('a delayed earlier chapter request cannot replace the latest tapped chapter', async () => {
