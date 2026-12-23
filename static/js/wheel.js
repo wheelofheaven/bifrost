@@ -9,6 +9,9 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     if (!ctx || !window.ResizeObserver || !window.IntersectionObserver) return;
     const articles = [...wheel.querySelectorAll('article')];
     const nav = find('.wheel__nav');
+    const views = [...wheel.querySelectorAll('[name="wheel-view"]')];
+    const reset = find('[data-reset]');
+    const labelFont = getComputedStyle(wheel).getPropertyValue('--font-family-tech').trim() || 'monospace';
     find('[data-explore]').href = '#observatory';
     const prev = find('[data-prev]'), next = find('[data-next]');
     const run = find('[data-run]'), range = find('[type=range]');
@@ -48,7 +51,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         dot(x, y, r, g);
     }
     function label(text, x, y, color = pale) {
-        ctx.font = '500 ' + Math.max(21, 11000 / size) + 'px ui-monospace, monospace';
+        ctx.font = '500 ' + Math.max(21, 11000 / size) + 'px ' + labelFont;
         ctx.textAlign = 'center';
         ctx.fillStyle = color;
         ctx.fillText(text, x, y);
@@ -296,12 +299,12 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
             range.value = age;
         } else if (step === 0) {
             range.value = hours * 60;
-            text = Math.floor(range.value/60) + 'h ' + range.value%60 + 'm';
+            text = Math.floor(range.value/60) + 'h ' + String(range.value%60).padStart(2, '0') + 'm';
         } else {
             range.value = years;
-            text = years === 0 ? 'J2000' : '−' + Math.round(years).toLocaleString('en') + ' yr';
+            text = Math.round(years).toLocaleString('en') + ' yr';
         }
-        range.setAttribute('aria-valuetext',text);
+        range.setAttribute('aria-valuetext', step > 0 && step < 4 ? text + ' before 2000' : text);
         output.textContent = text;
         draw();
     }
@@ -315,7 +318,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         if (step === 0) hours = value/60;
         else if (step === 4) {
             age = Math.round(value);
-            if (!ages[age].el.classList.contains("is-active")) ages[age].el.click();
+            ages[age].el.click();
         } else years = value;
         update();
     }
@@ -329,7 +332,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         if (value+delta >= max) stop();
         else raf = requestAnimationFrame(play);
     }
-    const titles = ['Rotation','Precession','Sky','Horizon','Ages'];
+    const titles = views.map(radio => radio.parentElement.querySelector('.wheel__long').textContent);
     let zoom = 0, transition;
     function settle() {
         cancelAnimationFrame(transition);
@@ -352,26 +355,41 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
             });
         }
         articles.forEach((article,i) => article.hidden = i !== step);
+        views[step].checked = true;
         prev.disabled = !step;
+        reset.hidden = step === 4;
         next.textContent = step === 4 ? 'Explore the ages ↓' : titles[step+1] + ' →';
         find('.wheel__lines').hidden = step !== 2 && step !== 3;
         find('.wheel__scale').textContent = step === 0 ? 'Elapsed time' :
-            step === 4 ? 'Select an age' : 'Years before J2000';
+            step === 4 ? 'Select an age' : 'Before 2000';
         run.hidden = step === 4 || motion.matches;
         ring.hidden = step !== 4;
         range.min = step === 4 ? 1 : 0;
         range.max = step === 4 ? 12 : step === 0 ? 1440 : period;
         update();
         stop();
-        if (nav.contains(document.activeElement) && wheel.getBoundingClientRect().top < -50 && innerWidth <= 800) {
-            wheel.scrollIntoView({behavior:'instant'});
-        }
     }
+    function navigate(index) {
+        view(index);
+        // On short screens reveal the new drawing, leaving the navbar clear.
+        const top = find('.wheel__views').getBoundingClientRect().top;
+        if (top < 0) wheel.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
+    }
+    views.forEach((radio, index) => radio.onchange = () => {
+        if (radio.checked) navigate(index);
+    });
+    reset.onclick = () => { seek(0); stop(); };
     next.onclick = () => {
-        if (step < 4) view(step+1);
-        else location.hash = 'observatory';
+        if (step < 4) navigate(step+1);
+        else {
+            ages[age].el.click();
+            location.hash = 'observatory';
+        }
     };
-    prev.onclick = () => view(step-1);
+    prev.onclick = () => {
+        navigate(step-1);
+        if (prev.disabled) views[0].focus({preventScroll:true});
+    };
     range.oninput = () => { seek(Number(range.value)); stop(); };
     lines.onchange = draw;
     run.onclick = () => {
@@ -397,21 +415,35 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     let drag;
     canvas.onpointerdown = e => {
         if (e.button !== 0 || !e.isPrimary) return;
-        stop();
         canvas.setPointerCapture(e.pointerId);
-        drag = {x:e.clientX, start:Number(range.value), bounds:canvas.getBoundingClientRect()};
+        drag = {x:e.clientX, y:e.clientY, start:Number(range.value), bounds:canvas.getBoundingClientRect()};
     };
     canvas.onpointermove = e => {
         if (!drag || !canvas.hasPointerCapture(e.pointerId)) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved) {
+            if (Math.hypot(dx, dy) < 5) return;
+            if (step !== 4 && Math.abs(dy) > Math.abs(dx)) {
+                drag = null;
+                return;
+            }
+            drag.moved = true;
+            stop();
+        }
         if (step === 4) {
             const x = e.clientX - drag.bounds.left - drag.bounds.width/2;
             const y = e.clientY - drag.bounds.top - drag.bounds.height/2;
             const sector = Math.round(Math.atan2(x,-y)*12/tau);
-            if (Math.hypot(x,y) > size*.2) seek(sector > 0 ? sector : sector + 12);
+            const candidate = sector > 0 ? sector : sector + 12;
+            if (Math.hypot(x,y) > size*.2 && age !== candidate) seek(candidate);
         } else {
             seek(Number(range.max)*clamp(drag.start/Number(range.max) + (e.clientX-drag.x)/size));
         }
         stop();
+    };
+    canvas.onpointerup = e => {
+        if (drag && !drag.moved && canvas.hasPointerCapture(e.pointerId) && !run.hidden) run.click();
+        drag = null;
     };
     canvas.onlostpointercapture = () => drag = null;
     motion.addEventListener('change', () => {
@@ -433,9 +465,9 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         land = new Uint8Array(buffer);
         draw();
     }).catch(() => { /* Retain the axis and shaded sphere offline. */ });
-    find('.wheel__figure').hidden = nav.hidden = find('.wheel__controls').hidden = false;
+    find('.wheel__player').hidden = nav.hidden = find('.wheel__views').hidden = false;
     wheel.dataset.ready = '';
-    view(0);
+    view(Math.max(0, views.findIndex(radio => radio.checked)));
     new ResizeObserver(resize).observe(canvas);
     resize();
     if ((new URLSearchParams(location.search).has('age') && !location.hash) || location.hash === '#observatory') {

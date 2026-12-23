@@ -35,6 +35,7 @@
     var elCta = root.querySelector('[data-readout-cta]');
     var elToday = root.querySelector('[data-readout-today]');
     var elFill = root.querySelector('[data-deck-fill]');
+    var picker = root.querySelector('[data-age-picker]');
     var playBtn = root.querySelector('[data-play]');
     var playLabel = root.querySelector('[data-play-label]');
 
@@ -148,7 +149,7 @@
     var targetYear = AGES[todayIndex].startYear;
     var sunY = 0;                 // sun y in px, anchored to the orb limb
     var targetSunY = 0;
-    var playStart = 0;
+    var playElapsed = 0;
     var PLAY_MS = 34000;
     var running = false;
     var visible = true;
@@ -406,10 +407,14 @@
     function applyAge(i, opts) {
         opts = opts || {};
         active = i;
+        picker.value = String(i);
         root.dispatchEvent(new CustomEvent('agechange', { detail: i }));
         var age = AGES[i];
 
-        nodes.forEach(function (n, k) { n.classList.toggle('is-active', k === i); });
+        nodes.forEach(function (n, k) {
+            n.classList.toggle('is-active', k === i);
+            n.setAttribute('aria-pressed', String(k === i));
+        });
         earths.forEach(function (e, k) { e.classList.toggle('is-active', k === i); });
         root.setAttribute('data-active-color', age.color);
 
@@ -452,7 +457,7 @@
     }
 
     function stopPlay(finished) {
-        if (mode !== 'play') { setPlayState(finished ? 'replay' : 'play'); return; }
+        playElapsed = 0;
         mode = 'idle';
         setPlayState(finished ? 'replay' : 'play');
         if (finished) {
@@ -464,14 +469,23 @@
     function startPlay() {
         mode = 'play';
         setPlayState('pause');
-        playStart = performance.now();
-        applyAge(0, { keepYear: true });
-        dispYear = AGES[0].startYear;
+        lastT = performance.now();
+        if (!playElapsed) {
+            applyAge(0, { keepYear: true });
+            dispYear = AGES[0].startYear;
+        }
         requestDraw();
     }
 
     playBtn.addEventListener('click', function () {
-        if (mode === 'play') { stopPlay(false); return; }
+        if (mode === 'play') {
+            mode = 'idle';
+            targetLon = skyLon;
+            targetSunY = sunY;
+            targetYear = dispYear;
+            setPlayState('play');
+            return;
+        }
         startPlay();
     });
 
@@ -482,9 +496,15 @@
         });
     });
 
+    picker.addEventListener('change', function () {
+        stopPlay(false);
+        applyAge(Number(picker.value));
+    });
+
     // Keyboard on the stage: arrows step through the ages.
     stage.setAttribute('tabindex', '0');
     stage.addEventListener('keydown', function (e) {
+        if (e.target === picker) return;
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); stopPlay(false); applyAge(Math.min(active + 1, N - 1)); }
         else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); stopPlay(false); applyAge(Math.max(active - 1, 0)); }
         else if (e.key === 'Home') { e.preventDefault(); stopPlay(false); applyAge(0); }
@@ -494,7 +514,7 @@
     // Horizontal drag on the stage scrubs through the ages.
     var dragging = false, dragStartX = 0, dragStartIdx = 0, dragMoved = false;
     stage.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('button, a')) return;
+        if (e.target.closest('button, a, select')) return;
         dragging = true;
         dragMoved = false;
         dragStartX = e.clientX;
@@ -525,7 +545,10 @@
         var needMore = false;
 
         if (mode === 'play') {
-            var p = Math.min(1, (now - playStart) / PLAY_MS);
+            // Count rendered time only. A hidden tab or a trip back to
+            // the guide must not skip the intervening ages.
+            playElapsed += Math.max(0, dt * 1000);
+            var p = Math.min(1, playElapsed / PLAY_MS);
             // Ease only the ends; the long middle stays linear so the
             // precession reads as a steady drift.
             var e = p < 0.04 ? (p * p) / 0.04 : (p > 0.96 ? 1 - ((1 - p) * (1 - p)) / 0.04 : p);

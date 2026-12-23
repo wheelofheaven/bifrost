@@ -96,11 +96,11 @@
                 </div>
             </div>
             <div class="chronology__hud-title">
-                <a href="{{ get_url(path='timeline/', lang=detected_lang, trailing_slash=true) }}" class="chronology__back">
+                <a href="#wheel" class="chronology__back">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
                     </svg>
-                    {{ trans(key="timelineBackToHub", lang=detected_lang) }}
+                    Back to the guide
                 </a>
                 <span class="chronology__eyebrow">Project chronology · Reconstruction</span>
                 <span class="chronology__title">{{ page?.title }}</span>
@@ -124,6 +124,12 @@
                 <span class="chronology__play-label" data-play-label>{{ trans(key="chronologyPlay", lang=detected_lang) }}</span>
             </button>
 
+            <select class="chronology__picker" aria-label="Choose an age" data-age-picker>
+                {% for age in ages_data %}
+                {% set slug = age.link | split(pat="/") | nth(n=2) %}
+                <option value="{{ loop.index0 }}"{% if loop.index0 == today_index %} selected{% endif %}>{{ ages_strings[slug]?.name or ages_i18n.en?[slug]?.name }}</option>
+                {% endfor %}
+            </select>
             <div class="chronology__scrubber">
                 <span class="chronology__scrubber-track" aria-hidden="true">
                     <span class="chronology__scrubber-fill" data-deck-fill></span>

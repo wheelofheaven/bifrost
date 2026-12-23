@@ -1,3 +1,4 @@
+@use "grammar";
 @use "wheel";
 // =============================================================
 // /timeline/chronology — "The Equinox Observatory"
@@ -20,10 +21,6 @@ main:has(.chronology) {
     padding: 0;
 }
 
-body:has(.chronology) {
-    background: #04050c;
-}
-
 body:has(.chronology) .pwa-install-banner,
 body:has(.chronology) .notification-stack,
 body:has(.chronology) .search-fab,
@@ -44,6 +41,8 @@ body:has(.notification-stack) main:has(.chronology) {
 // (0,3,1) — ties the stack rule's specificity; later in the cascade wins.
 body:has(.chronology .chronology__stage) .navbar {
     top: 0.5rem;
+    // The same navbar crosses both paper and the dark orbital scene.
+    --color-navbar-bg: var(--raised-bg);
 }
 
 // Age colour → accent hue. Mirrors data/ages.json `color` values against
@@ -68,7 +67,7 @@ $chronology-age-colors: (
     --orb: clamp(24rem, 74vmin, 56rem);
     --sun-y: 55%;
 
-    color: #eef2ff;
+    color: var(--color-text);
 
     // Scene tint driven by the active node's colour (set on the root by JS).
     @each $name, $hex in $chronology-age-colors {
@@ -93,6 +92,7 @@ $chronology-age-colors: (
 
     // ---- Stage (the full-viewport orbital scene) --------------------
     &__stage {
+        color: #eef2ff;
         position: relative;
         width: 100%;
         height: 100svh;
@@ -253,11 +253,8 @@ $chronology-age-colors: (
 
     &__eyebrow {
         display: block;
-        text-transform: uppercase;
-        letter-spacing: 0.18em;
-        font-size: 0.65rem;
-        font-weight: 700;
-        color: var(--age-accent);
+        @include grammar.grammar-eyebrow;
+        color: #eceef4;
         transition: color vars.$transition-slow ease;
     }
 
@@ -373,7 +370,7 @@ $chronology-age-colors: (
         background: linear-gradient(to top, rgba(3, 4, 10, 0.88) 25%, rgba(3, 4, 10, 0.4) 72%, transparent);
         z-index: 5;
 
-        @media (max-width: 767px) {
+        @media (max-width: 60rem) {
             flex-wrap: wrap;
             gap: 0.6rem;
             padding: 0.75rem 0.75rem calc(0.8rem + env(safe-area-inset-bottom, 0px));
@@ -381,6 +378,8 @@ $chronology-age-colors: (
     }
 
     &__play {
+        min-height: 44px;
+        font-family: var(--font-family-tech);
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
@@ -402,7 +401,7 @@ $chronology-age-colors: (
             transform: translateY(-1px);
         }
 
-        @media (max-width: 767px) {
+        @media (max-width: 60rem) {
             order: 2;
         }
     }
@@ -419,8 +418,8 @@ $chronology-age-colors: (
     &__more {
         display: grid;
         place-items: center;
-        width: 2.4rem;
-        height: 2.4rem;
+        width: 44px;
+        height: 44px;
         flex: none;
         border: 1px solid rgba(255, 255, 255, 0.2);
         border-radius: 50%;
@@ -435,9 +434,30 @@ $chronology-age-colors: (
             transform: translateY(2px);
         }
 
-        @media (max-width: 767px) {
+        @media (max-width: 60rem) {
             order: 3;
             margin-left: auto;
+        }
+    }
+
+    &__picker:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+    }
+
+    &__picker {
+        display: none;
+        @media (max-width: 60rem) {
+            display: block;
+            width: 100%;
+            min-height: 44px;
+            padding-inline: .875rem;
+            color: var(--color-text);
+            font: 1rem var(--font-family-body);
+            background-color: var(--raised-panel);
+            border: 1px solid var(--raised-line);
+            border-radius: .5rem;
+            box-shadow: var(--raised-shadow);
         }
     }
 
@@ -447,9 +467,8 @@ $chronology-age-colors: (
         min-width: 0;
         padding: 0.55rem 0;
 
-        @media (max-width: 767px) {
-            order: 1;
-            flex-basis: 100%;
+        @media (max-width: 60rem) {
+            display: none;
         }
     }
 
@@ -497,8 +516,8 @@ $chronology-age-colors: (
 
         display: grid;
         place-items: center;
-        width: 2.1rem;
-        height: 2.1rem;
+        width: min(4.2vw, 44px);
+        height: min(4.2vw, 44px);
         padding: 0;
         border: 1px solid rgba(255, 255, 255, 0.22);
         border-radius: 50%;
@@ -595,9 +614,7 @@ $chronology-age-colors: (
                 #0a0d1e;
             border-radius: vars.$border-radius-xl;
             border: 1px solid color-mix(in srgb, var(--age-accent) 32%, rgba(255, 255, 255, 0.1));
-            box-shadow:
-                0 1.5rem 4rem rgba(0, 0, 0, 0.5),
-                0 0 4rem color-mix(in srgb, var(--age-accent) 18%, transparent);
+            box-shadow: var(--raised-shadow);
             opacity: 1;
             transition: opacity 0.5s ease, border-color vars.$transition-slower ease;
 
@@ -617,21 +634,11 @@ $chronology-age-colors: (
     }
 
     &__readout-badge {
+        @include grammar.grammar-eyebrow;
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        margin-bottom: 0.75rem;
-        padding: 0.2rem 0.7rem;
-        border-radius: vars.$border-radius-full;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--age-accent);
-        background: color-mix(in srgb, var(--age-accent) 14%, transparent);
-
-        // The author display would otherwise defeat the `hidden` attribute
-        // that JS toggles on non-today ages.
+        gap: .5rem;
+        margin-bottom: .75rem;
         &[hidden] { display: none; }
     }
 
@@ -647,34 +654,20 @@ $chronology-age-colors: (
     &__readout-event {
         margin: 0 auto;
         max-width: 36rem;
-        color: rgba(238, 242, 255, 0.75);
+        color: var(--color-text);
         font-size: 1rem;
         line-height: 1.6;
     }
 
     &__readout-cta {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
+        @include grammar.grammar-pill;
         margin-top: 1.1rem;
-        padding: 0.55rem 1.15rem;
-        border-radius: vars.$border-radius-full;
-        font-size: 0.9rem;
-        font-weight: 600;
-        text-decoration: none;
-        color: #0a0e1e;
-        background: var(--age-accent);
-        transition: transform vars.$transition-base ease, box-shadow vars.$transition-base ease, background 0.6s ease;
-
-        &:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--age-accent) 45%, transparent);
-        }
+        min-height: 44px;
     }
 
     &__hint {
         margin: 1.1rem 0 0;
-        color: rgba(238, 242, 255, 0.45);
+        color: var(--color-text-muted);
         font-size: 0.8rem;
     }
 
@@ -693,12 +686,12 @@ $chronology-age-colors: (
     &__fallback-item a {
         display: block;
         padding: 0.75rem 1.5rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-        color: #eef2ff;
+        border-bottom: 1px solid var(--color-hairline);
+        color: var(--color-text);
         text-decoration: none;
 
         strong { display: block; }
-        span { display: block; color: rgba(238, 242, 255, 0.6); font-size: 0.9rem; }
+        span { display: block; color: var(--color-text-muted); font-size: 0.9rem; }
     }
 }
 
