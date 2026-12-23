@@ -59,8 +59,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         path(Array.from({length: 181}, (_, i) => fn(i * tau / 180)), color, weight, dash);
     }
 
-    // Deterministic flecks for the illustration. The two sky views use
-    // catalogue positions instead of this decorative background.
+    // Decorative flecks remain on the editorial wheel and as an offline fallback.
     let seed = 73;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const dust = Array.from({length: 1150}, () =>
@@ -85,10 +84,74 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         }
     }
 
+    // J2000 unit directions, with +x right, +y up and +z towards the
+    // observer. A star at longitude zero is directly behind Earth at reset.
+    function direction(lon, lat) {
+        return [-sin(lon)*cos(lat), sin(lat), -cos(lon)*cos(lat)];
+    }
+    // If the catalogue cannot load, the fallback follows the same projection.
+    let stars = dust.map(([u,v,b]) => {
+        const [x,y,z] = direction(Math.PI*u, Math.asin(v));
+        return {x,y,z, radius: 1+2*b**4, brightness: .35+.5*b, tint: 'cool'};
+    });
+    function prepareStars(data) {
+        stars = data.stars.concat(data.off_band || []).map(([lon, lat, mag, bv]) => {
+            const [x,y,z] = direction(lon*rad, lat*rad);
+            return {x,y,z, radius: Math.max(.85, 3.7 - .46*mag),
+                brightness: clamp(1.2 - .14*mag), tint: bv < .1 ? 'cool' : bv < .7 ? 'star' : 'warm'};
+        });
+    }
+
+    // A small tracking arc around the spin axis follows a rotating meridian.
+    // As the cone comes into view, lift the camera and follow the pole instead.
+    // Both paths close after one cycle. No wall-clock drift or star parallax.
+    function camera(spin, phase) {
+        const track = (1-zoom)*.21*sin(spin);
+        const yaw = zoom*.19*sin(phase);
+        const elevation = (1-zoom)*.045*(1-cos(spin)) + zoom*(.39 + .09*(1-cos(phase)));
+        const c = cos(tilt), s = sin(tilt);
+        const ct = cos(track), st = sin(track), cy = cos(yaw), sy = sin(yaw);
+        const ce = cos(elevation), se = sin(elevation);
+        function project(x,y,z) {
+            const equator = c*x + s*y, north = -s*x + c*y;
+            const side = ct*equator - st*z, front = st*equator + ct*z;
+            const right = c*side - s*north, up = s*side + c*north;
+            const depth = sy*right + cy*front;
+            return [cy*right - sy*front, ce*up - se*depth, se*up + ce*depth];
+        }
+        return project;
+    }
+
+    function backdrop(project, halfHeight) {
+        // Rectilinear projection of a celestial sphere. Transform the basis
+        // once per frame so the star loop needs neither trig nor allocations.
+        const [xx,xy,xz] = project(1,0,0);
+        const [yx,yy,yz] = project(0,1,0);
+        const [zx,zy,zz] = project(0,0,1);
+        const focal = Math.max(760, edge*.54);
+        const pixel = 1000/size;
+        ctx.save();
+        for (const star of stars) {
+            const {x,y,z} = star;
+            const depth = -(x*xz + y*yz + z*zz);
+            if (depth <= 0) continue;
+            const sx = focal*(x*xx + y*yx + z*zx)/depth;
+            const sy = 55*zoom - focal*(x*xy + y*yy + z*zy)/depth;
+            if (Math.abs(sx) > edge+14 || Math.abs(sy) > halfHeight+14) continue;
+            const tint = palette[star.tint];
+            ctx.globalAlpha = star.brightness;
+            if (star.radius > 2.6) glow(sx,sy,14,tint,'55');
+            dot(sx,sy,Math.max(.58*pixel, star.radius),tint);
+        }
+        ctx.restore();
+    }
+
     // Orthographic ray/sphere intersection. Invert the projected pole
     // orientation for each sample, then turn longitude beneath the light.
     let img;
-    function globe(r, pole, spin) {
+    function globe(r, pole, spin, sun) {
+        const [lx,ly,lz] = sun;
+        const half = Math.hypot(lx, ly, lz+1);
         const [px, py, pz] = pole;
         const h = Math.hypot(px, py);
         const dim = Math.min(540, Math.ceil(r * size / 350));
@@ -114,10 +177,10 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
                 const continent = land && (land[k >> 3] >> (k & 7)) & 1;
                 const relief = texture[k] / 160;
                 const cloud = clamp((texture[(v*1024 + ((u + Math.round(22*sin(lat*12))) & 1023))] - 116)/40);
-                const light = clamp(-.73*x + .54*y + .42*z + .08);
+                const light = clamp(lx*x + ly*y + lz*z + .08);
                 const air = Math.pow(1-z, 3) * (.3 + 1.6 * light);
                 const haze = cloud*130 + clamp((Math.abs(lat)-1.27)*6)*150;
-                const spec = continent ? 0 : 72 * Math.pow(clamp(-.44*x + .32*y + .835*z), 48);
+                const spec = continent ? 0 : 72 * Math.pow(clamp((lx*x + ly*y + (lz+1)*z)/half), 48);
                 const o = (j*dim + i)*4;
                 pixels[o] = 18 + 9*shadow + light * ((continent ? 92*relief : 7) + haze + spec) + 114*air;
                 pixels[o+1] = 23 + 8*shadow + light * ((continent ? 118*relief+43 : 62*relief+33) + haze + spec) + 166*air;
@@ -131,14 +194,13 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         curve(a => [r*cos(a), r*sin(a)], ice+'88', 2);
     }
 
-    function earth() {
+    function earth(halfHeight) {
         const cone = step === 1, r = 294 - 111*zoom;
-        const elevation = .39*zoom;
-        const angle = Math.PI/2 + tau*years/period*zoom;
-        // Camera raised above the orbital plane for the cone view.
-        const pole = a => [-sin(a)*sin(tilt),
-            cos(tilt)*cos(elevation) + cos(a)*sin(tilt)*sin(elevation),
-            cos(tilt)*sin(elevation) - cos(a)*sin(tilt)*cos(elevation)];
+        const spin = tau*hours/24, phase = tau*years/period;
+        const project = camera(spin, phase);
+        backdrop(project, halfHeight);
+        const angle = Math.PI/2 + phase*zoom;
+        const pole = a => project(...direction(a, Math.PI/2-tilt));
         const p = pole(angle);
         const tip = a => [pole(a)[0]*426, -pole(a)[1]*426];
         const [x, y] = tip(angle);
@@ -150,9 +212,14 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
             label('25,772 YR', 0, -448, gold);
             ctx.globalAlpha = 1;
         }
-        path([[0,-450],[0,405]], ice, 2, [5,8]);
+        const [nx,ny] = project(0,1,0);
+        path([[450*nx,-450*ny],[-405*nx,405*ny]], ice, 2, [5,8]);
         path([[x,y],[-x,-y]], gold, 4);
-        globe(r, p, tau*hours/24);
+        // Measure the zero meridian in the same camera basis as the stars.
+        // Its projection into the equator is implicit in this atan2.
+        const [mx,my,mz] = project(0,0,1);
+        const offset = Math.atan2(p[1]*mx - p[0]*my, mz - p[2]*(mx*p[0]+my*p[1]+mz*p[2]));
+        globe(r, p, spin + offset, project(-.73,.54,.42));
         // Only the near half of the equator is visible.
         const h = Math.hypot(p[0], p[1]);
         const eq = a => [r * (p[1]*cos(a) - p[0]*p[2]*sin(a))/h,
@@ -162,7 +229,10 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         dot(x,y,8,gold);
         glow(x,y,35,gold,palette.light ? '42' : 'aa');
         if (!cone && zoom === 0) {
-            path(Array.from({length: 26}, (_,i) => [-346*sin(tilt*i/25),-346*cos(tilt*i/25)]),gold,2);
+            path(Array.from({length: 26}, (_,i) => {
+                const [ax,ay] = project(-sin(tilt*i/25),cos(tilt*i/25),0);
+                return [346*ax,-346*ay];
+            }),gold,2);
             label('23.4°',-79,-364,gold);
             label('N', x-22, y-10, gold);
             label('S', -x+22, -y+20, gold);
@@ -260,13 +330,13 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
             return;
         }
         const halfHeight = canvas.height/(2*scale);
-        for (const [u,v,b] of dust) {
-            const x = u*edge, y = v*halfHeight;
-            dot(x,y, .55+2.1*b**6, b>.92 ? pale+'b0' : palette.cool+'55');
-            if (b>.985) glow(x,y,15,ice,'66');
-        }
-        if (step < 2) earth();
+        if (step < 2) earth(halfHeight);
         else {
+            for (const [u,v,b] of dust) {
+                const x = u*edge, y = v*halfHeight;
+                dot(x,y, .55+2.1*b**6, b>.92 ? pale+'b0' : palette.cool+'55');
+                if (b>.985) glow(x,y,15,ice,'66');
+            }
             for (const r of [312, 410, 483]) curve(a => [r*sin(a),-r*cos(a)], ice+'88', 1.5);
             for (let i=0; i<144; i++) {
                 const a = tau*(i+6)/144;
@@ -461,7 +531,11 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         if (!entry.isIntersecting) { stop(); settle(); }
         else draw();
     }).observe(canvas);
-    catalogue.then(data => { sky = data; draw(); });
+    catalogue.then(data => {
+        sky = data;
+        if (data) prepareStars(data);
+        draw();
+    });
     fetch(canvas.dataset.mask).then(r => {
         if (!r.ok) throw Error();
         return r.arrayBuffer();

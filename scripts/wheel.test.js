@@ -193,10 +193,8 @@ test('closing the full-screen sky restores its player, age and focus', () => {
     assert.equal(picker.value,'5');
 });
 
-test('a theme change repaints both paused canvases and preserves selection', async () => {
-    const labels = new Map();
-    let rightmost = 0;
-    const scene = {
+function makeScene() {
+    return {
         tokens: {'--sky-axis':'#fbf8cc', '--sky-grid':'#90dbf4', '--sky-star':'#f8f9fa',
             '--sky-cool':'#d8e4fb', '--sky-warm':'#fde4cf', '--age-accent':'#a3c4f3'},
         sky: {stars:[[0,1,1,0]], zodiac:[{id:'leo',name:'Leo',center:0,lines:[[[0,1],[1,2]]]}]},
@@ -206,10 +204,17 @@ test('a theme change repaints both paused canvases and preserves selection', asy
             setTransform(){}, clearRect(){}, beginPath(){}, setLineDash(){}, stroke(){},
             translate(){}, drawImage(){}, putImageData(){}, moveTo(){}, save(){}, restore(){},
             arc(){}, fill(){}, fillRect(){}, scale(){},
-            lineTo(x) { rightmost = Math.max(rightmost,x); },
-            fillText(text) { labels.set(text,this.fillStyle); }
+            lineTo(){}, fillText(){}
         }
     };
+}
+
+test('a theme change repaints both paused canvases and preserves selection', async () => {
+    const labels = new Map();
+    let rightmost = 0;
+    const scene = makeScene();
+    scene.context.lineTo = x => { rightmost = Math.max(rightmost,x); };
+    scene.context.fillText = function (text) { labels.set(text,this.fillStyle); };
     const {element,view,tick} = mount('?age=6',scene);
     await new Promise(resolve=>setImmediate(resolve));
     view(1);
@@ -230,4 +235,50 @@ test('a theme change repaints both paused canvases and preserves selection', asy
     assert.ok(rightmost >= 2000, 'sunrise reaches the edge on a 4:1 canvas');
     view(4);
     assert.equal(labels.get('30°'),'#5f5722');
+});
+
+
+test('the sky tracks both globe views without distorting the angles between stars', async () => {
+    const scene = makeScene();
+    scene.sky.stars = [[330,-10,0,0],[338,-16,1,0],[180,0,0,0]];
+    scene.sky.off_band = [[343,-36,2,0]];
+    const points = [];
+    scene.context.arc = (x,y,r) => {
+        if (r > 2.7 && r < 4) points.push([x,y]);
+    };
+    const {element,view} = mount('',scene);
+    await new Promise(resolve=>setImmediate(resolve));
+    const range = element('[type=range]');
+    function sample(t) {
+        points.length = 0;
+        range.value = String(t);
+        range.oninput();
+        return points.slice();
+    }
+    // Undo the perspective projection for the 1280 x 320 test surface.
+    function separation(pair, centre) {
+        const [a,b] = pair.slice(0,2).map(([x,y]) => {
+            const d = Math.hypot(x, y-centre, 1080);
+            return [x/d, (y-centre)/d, 1080/d];
+        });
+        return Math.acos(a.reduce((sum,n,i)=>sum+n*b[i],0));
+    }
+    const angle = separation(sample(0),0);
+    for (const [index,period,centre] of [[0,1440,0],[1,25772,55]]) {
+        view(index);
+        const start = sample(0);
+        assert.equal(start.length,index === 0 ? 2 : 3); // Off-band star enters on camera lift.
+        const quarter = sample(period/4);
+        assert.ok(Math.abs(quarter[0][0]-start[0][0]) > 20);
+        assert.ok(Math.abs(separation(quarter,centre)-angle) < 1e-10);
+        const half = sample(period/2);
+        assert.ok(Math.abs(half[0][1]-start[0][1]) > 20);
+        assert.deepEqual(sample(period/4),quarter);
+        const end = sample(period);
+        assert.equal(end.length,start.length);
+        end.forEach(([x,y],i) => assert.ok(Math.hypot(x-start[i][0],y-start[i][1]) < 1e-8));
+        points.length = 0;
+        element('[data-reset]').click();
+        assert.deepEqual(points,start);
+    }
 });
