@@ -109,17 +109,18 @@ $chronology-age-colors: (
             --orb: min(84vw, 70dvh);
         }
         .chronology__deck {
+            &::after { content: none; }
             padding-bottom: max(.75rem, env(safe-area-inset-bottom));
             padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
         }
     }
     &__expand {
         @include grammar.grammar-pill;
-        padding: 0;
         justify-content: center;
-        width: 44px;
-        height: 44px;
+        min-height: 44px;
         margin-left: auto;
+        background: var(--color-text);
+        color: var(--color-background);
         &[hidden], &[aria-expanded="false"] path:last-child,
         &[aria-expanded="true"] path:first-child { display: none; }
     }
@@ -188,10 +189,7 @@ $chronology-age-colors: (
         top: calc(var(--sun-y) + 1rem);
         transform: translateX(-50%);
         white-space: nowrap;
-        font-size: 0.65rem;
-        font-weight: 600;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
+        @include grammar.grammar-eyebrow;
         color: var(--color-text);
         text-shadow: 0 0 4px var(--color-background), 0 0 8px var(--color-background);
         pointer-events: none;
@@ -294,7 +292,12 @@ $chronology-age-colors: (
                 justify-content: center;
             }
             .chronology__play-label { display: none; }
-            .chronology__picker { flex-basis: 0; }
+            .chronology__pick { flex: 1 1 0; }
+            .chronology__expand, .chronology__enter {
+                flex: 0 0 44px;
+                padding: 0;
+                span:not([aria-hidden]) { display: none; }
+            }
         }
     }
     &__play {
@@ -302,28 +305,43 @@ $chronology-age-colors: (
         min-height: 44px;
         &[hidden] { display: none; }
     }
-    &__play-icon { display: none; color: currentColor; flex: none; }
-
-    // Icon visibility per play-state (default = play).
-    &[data-play-state="pause"] &__play-icon--pause { display: block; }
-    &[data-play-state="replay"] &__play-icon--replay { display: block; }
-    &__play-icon--play { display: block; }
-    &[data-play-state="pause"] &__play-icon--play,
-    &[data-play-state="replay"] &__play-icon--play { display: none; }
-
-    &__picker {
-        display: block;
+    // The Genesis reader's chapter pill, on a native select.
+    &__pick {
+        position: relative;
         min-width: 0;
-        flex: 1 1 10rem;
-        max-width: 26rem;
+        flex: 0 1 15rem;
+        &::after {
+            content: "";
+            position: absolute;
+            right: 1.1rem;
+            top: 50%;
+            width: .4rem;
+            height: .4rem;
+            border-right: 1px solid currentColor;
+            border-bottom: 1px solid currentColor;
+            transform: translateY(-70%) rotate(45deg);
+            pointer-events: none;
+        }
+    }
+    &__picker {
+        @include grammar.grammar-pill;
+        appearance: none;
+        width: 100%;
         min-height: 44px;
-        padding-inline: .5rem;
-        font: 1rem var(--font-family-body);
-        background: var(--raised-panel);
-        color: var(--color-text);
-        border: 1px solid var(--raised-line);
-        border-radius: .5rem;
+        padding-inline: 1rem 2.25rem;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        background: var(--color-background);
+        // Below 16px iOS zooms the page when the select takes focus.
+        @media (max-width: 50rem) { font: 1rem var(--font-family-body); letter-spacing: 0; }
         &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+    }
+    &__enter {
+        @include grammar.grammar-pill;
+        display: none;
+        min-height: 44px;
+        justify-content: center;
+        .chronology__cinema & { display: inline-flex; }
     }
 
     // The full-width zodiac strip sits on the same baseline as the guide selector.

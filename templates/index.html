@@ -256,7 +256,7 @@
                 </ol>
                 <a class="landing-dial__center" href="{{ get_url(path='timeline/chronology/', trailing_slash=true) }}" hreflang="en">
                     <span class="landing-dial__center-text">{{ trans(key="landingDialCenter", lang=detected_lang) | safe }}</span>
-                    <span lang="en">Explore{% if detected_lang != "en" %} (EN){% endif %} →</span>
+                    <span>{{ trans(key="navbarObservatory", lang=detected_lang) }}{% if detected_lang != "en" %} (EN){% endif %} →</span>
                 </a>
             </div>
         </div>

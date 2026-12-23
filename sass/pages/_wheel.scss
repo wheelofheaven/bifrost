@@ -39,9 +39,54 @@
     align-items: center;
     flex-wrap: wrap;
     gap: .625rem;
-    padding-block: .875rem;
-    border-bottom: 1px solid var(--color-hairline);
-    @media (max-width: 50rem) { gap: .45rem; padding-block: .625rem; }
+    padding-top: .875rem;
+    // The rule is a full-width row, so it keeps to the text edges.
+    &::after {
+        content: "";
+        order: 1;
+        flex: 0 0 100%;
+        height: 1px;
+        margin-top: .25rem;
+        background: var(--color-hairline);
+    }
+    @media (max-width: 50rem) { gap: .45rem; padding-top: .625rem; }
+}
+
+// A hairline that fills with ink up to the thumb (--fill, set in wheel.js).
+@mixin range-track {
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(var(--color-text) 0 0) 0 / var(--fill, 0%) 100% no-repeat var(--color-hairline);
+}
+@mixin range-thumb {
+    box-sizing: border-box;
+    width: 1rem;
+    height: 1rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-text);
+    box-shadow: 0 0 0 4px var(--color-background);
+}
+@mixin time-range {
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    &::-webkit-slider-runnable-track { @include range-track; }
+    &::-moz-range-track { @include range-track; }
+    &::-webkit-slider-thumb {
+        appearance: none;
+        margin-top: -7px;
+        @include range-thumb;
+    }
+    &::-moz-range-thumb { @include range-thumb; }
+}
+
+.play-icon {
+    display: none;
+    flex: none;
+    [data-play-state="play"] > &--play,
+    [data-play-state="pause"] > &--pause,
+    [data-play-state="replay"] > &--replay { display: block; }
 }
 
 .wheel {
@@ -197,8 +242,8 @@
     }
     &__controls {
         @include strip;
-        input { accent-color: var(--color-text); cursor: pointer; }
-        [data-run] { min-width: 5.5rem; }
+        input { @include time-range; }
+        [data-run] { min-width: 6.25rem; }
         [data-reset] {
             width: 44px;
             padding: 0;
@@ -259,7 +304,7 @@
         &__short { display: inline; }
         &__views { margin-bottom: .75rem; }
         &__views label { font-size: .75rem; }
-        &__controls [data-run] { min-width: 4rem; padding-inline: .55rem; }
+        &__controls [data-run] { min-width: 5.5rem; padding-inline: .55rem; }
         &__time {
             flex-basis: 8rem;
             input { height: 36px; }

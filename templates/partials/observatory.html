@@ -138,23 +138,28 @@
                             data-label-play="{{ trans(key='chronologyPlay', lang=detected_lang) }}"
                             data-label-pause="{{ trans(key='chronologyPause', lang=detected_lang) }}"
                             data-label-replay="{{ trans(key='chronologyReplay', lang=detected_lang) }}">
-                        <svg class="chronology__play-icon chronology__play-icon--play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                        <svg class="chronology__play-icon chronology__play-icon--pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-                        <svg class="chronology__play-icon chronology__play-icon--replay" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/></svg>
+                        {% include "partials/play-icons.html" %}
                         <span class="chronology__play-label" data-play-label>{{ trans(key="chronologyPlay", lang=detected_lang) }}</span>
                     </button>
 
+                    <span class="chronology__pick">
                     <select class="chronology__picker" aria-label="Choose an age" data-age-picker>
                         {% for age in ages_data %}
                         {% set slug = age.link | split(pat="/") | nth(n=2) %}
                         <option value="{{ loop.index0 }}"{% if loop.index0 == today_index %} selected{% endif %}>{{ ages_strings[slug]?.name or ages_i18n.en?[slug]?.name }}</option>
                         {% endfor %}
                     </select>
+                    </span>
+                    {# In full screen the chapter text is out of view, so the deck carries its link. #}
+                    <a class="chronology__enter" data-deck-cta href="{{ get_url(path='timeline/', lang=detected_lang, trailing_slash=true) }}" aria-label="{{ trans(key='timelineReadAge', lang=detected_lang) }}">
+                        <span>{{ trans(key="timelineReadAge", lang=detected_lang) }}</span> <span aria-hidden="true">→</span>
+                    </a>
                     <button type="button" class="chronology__expand" data-expand aria-label="Full screen" aria-expanded="false" title="Full screen" hidden>
                         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/>
                             <path d="M2 6h4V2M14 6h-4V2M2 10h4v4M14 10h-4v4"/>
                         </svg>
+                        <span data-expand-label>Full screen</span>
                     </button>
                 </div>
             </div>

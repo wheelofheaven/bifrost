@@ -113,7 +113,7 @@
                 {% if detected_lang == "en" %}
                 <a class="landing-section__cta" data-preview-open href="{{ get_url(path='timeline/chronology/', trailing_slash=true) }}#observatory">View the sky</a>
                 {% endif %}
-                <a class="landing-section__cta" href="{{ get_url(path='timeline/chronology/', trailing_slash=true) }}" hreflang="en" lang="en">Explore the wheel{% if detected_lang != "en" %} (EN){% endif %} →</a>
+                <a class="landing-section__cta" href="{{ get_url(path='timeline/chronology/', trailing_slash=true) }}" hreflang="en">{{ trans(key="navbarObservatory", lang=detected_lang) }}{% if detected_lang != "en" %} (EN){% endif %} →</a>
             </div>
         </div>
         <a href="#preamble" class="landing-section__hint" aria-label="{{ trans(key='landingHintReadOn', lang=detected_lang) }}">

@@ -147,14 +147,14 @@ test('a tap toggles playback, a vertical gesture does not start it', () => {
     canvas.onpointerdown(e);
     canvas.onpointermove({...e,clientY:60});
     canvas.onpointerup(e);
-    assert.equal(element('[data-run]').textContent,'Play');
+    assert.equal(element('[data-run-label]').textContent,'Play');
     canvas.onpointerdown(e);
     canvas.onpointerup(e);
     tick();
-    assert.equal(element('[data-run]').textContent,'Pause');
+    assert.equal(element('[data-run-label]').textContent,'Pause');
     canvas.onpointerdown(e);
     canvas.onpointerup(e);
-    assert.equal(element('[data-run]').textContent,'Play');
+    assert.equal(element('[data-run-label]').textContent,'Play');
 });
 
 test('the native age picker, wheel, desktop stops and chapter links agree', () => {
@@ -171,6 +171,7 @@ test('the native age picker, wheel, desktop stops and chapter links agree', () =
     assert.equal(picker.value,'2');
     assert.equal(element('[data-chapter]').href,'/age/2');
     assert.equal(element('[data-readout-cta]').href,'/age/2');
+    assert.equal(element('[data-deck-cta]').href,'/age/2');
 });
 
 test('pausing the chronology preserves its position on resume', () => {
@@ -232,6 +233,9 @@ function makeScene() {
         context: {
             createImageData(w,h) { return {data:new Uint8ClampedArray(4*w*h)}; },
             createRadialGradient() { return {addColorStop(){}}; },
+            createLinearGradient() { return {addColorStop(){}}; },
+            strokeText() {},
+            measureText: text => ({width: text.length*8}),
             setTransform(){}, clearRect(){}, beginPath(){}, setLineDash(){}, stroke(){},
             translate(){}, drawImage(){}, putImageData(){}, moveTo(){}, save(){}, restore(){},
             arc(){}, fill(){}, fillRect(){}, scale(){},

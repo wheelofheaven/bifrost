@@ -18,7 +18,7 @@
         </label>
     </div>
     <div class="wheel__controls{% if not embedded %} chronology__frame{% endif %}">
-        <button type="button" data-run>Play</button>
+        <button type="button" data-run data-play-state="play">{% include "partials/play-icons.html" %}<span data-run-label>Play</span></button>
         <label class="wheel__time">
             <span class="wheel__scale"></span>
             <span data-output aria-hidden="true"></span>

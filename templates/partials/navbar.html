@@ -134,11 +134,12 @@
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarGroupExplore", lang=detected_lang) }}</span>
                     <a href="{{ get_url(path='map', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/map') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/map') %} aria-current="true"{% endif %} data-navbar-key="map"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/gis-time-map.html" %}</span>{{ trans(key="navbarMap", lang=detected_lang) }}</a>
                     <a href="{{ get_url(path='graph', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/graph') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/graph') %} aria-current="true"{% endif %} data-navbar-key="graph"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/lucide-waypoints.html" %}</span>{{ trans(key="navbarGraph", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='timeline/chronology', lang='en', trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/timeline/chronology') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/timeline/chronology') %} aria-current="true"{% endif %} data-navbar-key="observatory"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-orbital.html" %}</span>{{ trans(key="navbarObservatory", lang=detected_lang) }}</a>
                     <a href="{{ get_url(path='topics', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/topics') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/topics') %} aria-current="true"{% endif %} data-navbar-key="topics"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/lucide-tags.html" %}</span>{{ trans(key="navbarTopics", lang=detected_lang) }}</a>
                     </div>
                     <div class="navbar__dropdown-group">
                     <span class="navbar__dropdown-group-title">{{ trans(key="navbarGroupTexts", lang=detected_lang) }}</span>
-                    <a href="{{ get_url(path='timeline', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/timeline') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/timeline') %} aria-current="true"{% endif %} data-navbar-key="timeline"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-star-cycle.html" %}</span>{{ trans(key="navbarTimeline", lang=detected_lang) }}</a>
+                    <a href="{{ get_url(path='timeline', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/timeline') and not nav_path is starting_with(pat='/timeline/chronology') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/timeline') and not nav_path is starting_with(pat='/timeline/chronology') %} aria-current="true"{% endif %} data-navbar-key="timeline"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-star-cycle.html" %}</span>{{ trans(key="navbarTimeline", lang=detected_lang) }}</a>
                     <a href="{{ get_url(path='library', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/library') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/library') %} aria-current="true"{% endif %} data-navbar-key="library"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-wax-tablet.html" %}</span>{{ trans(key="navbarLibrary", lang=detected_lang) }}</a>
                     <a href="{{ get_url(path='wiki', lang=detected_lang, trailing_slash=true) }}" class="navbar__dropdown-inline-link{% if nav_path is starting_with(pat='/wiki') %} navbar__dropdown-inline-link--active{% endif %}"{% if nav_path is starting_with(pat='/wiki') %} aria-current="true"{% endif %} data-navbar-key="wiki"><span class="navbar__item-icon" aria-hidden="true">{% include "partials/icons/game-dragon-balls.html" %}</span>{{ trans(key="navbarWiki", lang=detected_lang) }}</a>
                     </div>
@@ -847,6 +848,18 @@
                                 <span class="navbar-dropdown__link-arrow">{% include "partials/icons/arrow-right.html" %}</span>
                             </div>
                             <div class="navbar-dropdown__link-description" data-navbar-key="graphDesc">{{ trans(key="navbarGraphDesc", lang=detected_lang) }}</div>
+                        </div>
+                    </a>
+                    <a href="{{ get_url(path='timeline/chronology', lang='en', trailing_slash=true) }}" class="navbar-dropdown__link">
+                        <span class="navbar-dropdown__link-icon">
+                            {% include "partials/icons/game-orbital.html" %}
+                        </span>
+                        <div>
+                            <div class="navbar-dropdown__link-title">
+                                <span data-navbar-key="observatory">{{ trans(key="navbarObservatory", lang=detected_lang) }}</span>
+                                <span class="navbar-dropdown__link-arrow">{% include "partials/icons/arrow-right.html" %}</span>
+                            </div>
+                            <div class="navbar-dropdown__link-description" data-navbar-key="observatoryDesc">{{ trans(key="navbarObservatoryDesc", lang=detected_lang) }}</div>
                         </div>
                     </a>
                     <a href="{{ get_url(path='topics', lang=detected_lang, trailing_slash=true) }}" class="navbar-dropdown__link">

@@ -65,6 +65,7 @@
     var elArtImg = root.querySelector('[data-readout-art-img]');
     var elArtAvif = root.querySelector('[data-readout-art-avif]');
     var elCta = root.querySelector('[data-readout-cta]');
+    var deckCta = root.querySelector('[data-deck-cta]');
     var elToday = root.querySelector('[data-readout-today]');
     var picker = root.querySelector('[data-age-picker]');
     var playBtn = root.querySelector('[data-play]');
@@ -238,6 +239,7 @@
             palette[name] = style.getPropertyValue('--sky-' + name).trim();
         });
         palette.light = style.getPropertyValue('--sky-light').trim() === '1';
+        palette.paper = style.getPropertyValue('--color-background').trim();
         palette.accent = style.getPropertyValue('--age-accent').trim();
         if (redrawGuide) redrawGuide();
         requestDraw();
@@ -250,11 +252,8 @@
         return d;
     }
 
-    var bodyFont = '"Inter", system-ui, sans-serif';
-    try {
-        var f = getComputedStyle(document.body).fontFamily;
-        if (f) bodyFont = f;
-    } catch (e) { /* keep fallback */ }
+    // The same label voice as the guide's drawings.
+    var labelFont = getComputedStyle(root).getPropertyValue('--font-family-tech').trim() || 'monospace';
 
     function starColor(bv) {
         return bv < 0.1 ? palette.cool : bv < 0.7 ? palette.star : palette.warm;
@@ -320,7 +319,8 @@
 
         ctx.restore();
 
-        // Constellation figures + labels.
+        // Constellation figures. Labels wait until every line is drawn.
+        var labels = [];
         var activeId = AGES[active].constId;
         for (var z = 0; z < sky.zodiac.length; z++) {
             var c = sky.zodiac[z];
@@ -369,16 +369,35 @@
             ctx.restore();
 
             // Latin name above the figure.
-            var ly = sy(c.labelLat) - 16;
-            ctx.save();
-            ctx.font = '600 11px ' + bodyFont;
-            try { ctx.letterSpacing = '3px'; } catch (e) { /* older engines */ }
-            ctx.textAlign = 'center';
-            ctx.fillStyle = isActive ? accent : palette.star;
-            ctx.globalAlpha = isActive ? 1 : 0.72;
-            ctx.fillText(c.name.toUpperCase(), lx, Math.max(20, ly));
-            ctx.restore();
+            labels.push({ text: c.name.toUpperCase(), x: lx, y: Math.max(20, sy(c.labelLat) - 16), active: isActive });
         }
+
+        // A halo in the page colour keeps names legible over lines. The active
+        // name goes first; others give way to it and to the edges.
+        labels.sort(function (a, b) { return b.active - a.active; });
+        var placed = [];
+        ctx.save();
+        ctx.font = '500 11px ' + labelFont;
+        try { ctx.letterSpacing = '2px'; } catch (e) { /* older engines */ }
+        ctx.textAlign = 'center';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = palette.paper;
+        labels.forEach(function (item) {
+            var half = ctx.measureText(item.text).width / 2 + 12;
+            if (item.x < 0 || item.x > W) return;
+            var x = Math.max(half, Math.min(W - half, item.x));
+            if (placed.some(function (p) {
+                return Math.abs(p.x - x) < p.half + half && Math.abs(p.y - item.y) < 18;
+            })) return;
+            placed.push({ x: x, y: item.y, half: half });
+            ctx.globalAlpha = 0.85;
+            ctx.strokeText(item.text, x, item.y);
+            ctx.globalAlpha = item.active ? 1 : 0.72;
+            ctx.fillStyle = item.active ? accent : palette.star;
+            ctx.fillText(item.text, x, item.y);
+        });
+        ctx.restore();
 
         // ---- The Sun at the vernal-equinox point ----
         var breath = reduceMotion ? 1 : 0.94 + 0.06 * Math.sin(t * 0.9);
@@ -488,6 +507,7 @@
             if (elArtImg.complete) reveal();
         }
         if (elCta) elCta.setAttribute('href', age.href);
+        if (deckCta) deckCta.setAttribute('href', age.href);
         if (elToday) elToday.hidden = !age.today;
 
         targetLon = age.lon;
@@ -498,6 +518,7 @@
 
     function setPlayState(state) {
         root.setAttribute('data-play-state', state);
+        playBtn.setAttribute('data-play-state', state);
         var key = state === 'pause' ? 'pause' : (state === 'replay' ? 'replay' : 'play');
         if (playLabel) playLabel.textContent = LABELS[key];
         playBtn.setAttribute('aria-label', LABELS[key]);
@@ -588,6 +609,7 @@
         expand.setAttribute('aria-label', 'Close sky');
         expand.setAttribute('aria-expanded', 'true');
         expand.title = 'Close sky';
+        root.querySelector('[data-expand-label]').textContent = 'Close';
         expand.addEventListener('click', function () { cinema.close(); });
     } else if (cinema && typeof cinema.showModal === 'function') {
         var player = root.querySelector('.chronology__player');
@@ -596,6 +618,7 @@
             expand.setAttribute('aria-expanded', String(on));
             expand.setAttribute('aria-label', label);
             expand.title = label;
+            root.querySelector('[data-expand-label]').textContent = label;
             expand.focus({ preventScroll: true });
             resize();
         }

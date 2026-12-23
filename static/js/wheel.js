@@ -17,7 +17,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
     const reset = find('[data-reset]');
     const labelFont = getComputedStyle(wheel).getPropertyValue('--font-family-tech').trim() || 'monospace';
     const prev = find('[data-prev]'), next = find('[data-next]');
-    const run = find('[data-run]'), range = find('[type=range]');
+    const run = find('[data-run]'), runLabel = find('[data-run-label]'), range = find('[type=range]');
     const lines = find('[type=checkbox]'), ring = find('.wheel__ring');
     const signs = [...ring.querySelectorAll('button')];
     const chapter = find('[data-chapter]');
@@ -291,7 +291,6 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
             // Name the nearest plotted figure, without implying an IAU boundary.
             const separation = group => Math.abs(Math.atan2(sin(group.center*rad-lon),cos(group.center*rad-lon)));
             const nearest = sky.zodiac.reduce((a,b) => separation(a) < separation(b) ? a : b);
-            if (lines.checked) label('NEAREST FIGURE  ·  ' + nearest.name.toUpperCase(), 0, -414);
             path([[-edge,y],[edge,y]],gold+'66',1,[5,8]);
             glow(x,y,180,'#fbcab5','ed');
             glow(x,y,85,'#fbf8cc','ff');
@@ -308,7 +307,21 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
                 ctx.fillStyle = color;
                 ctx.fill();
             });
-            label('E',0,388,'#f8f9fa');
+            label('E',0,330,'#f8f9fa');
+            // Let the landscape settle into the page at both ends, like the
+            // other scenes, instead of stopping at a straight edge.
+            const end = canvas.height*500/Math.min(canvas.width,canvas.height);
+            ctx.globalCompositeOperation = 'destination-out';
+            for (const from of [-end, end]) {
+                const to = from*.68;
+                const fade = ctx.createLinearGradient(0,from,0,to);
+                fade.addColorStop(0,'#000');
+                fade.addColorStop(1,'#0000');
+                ctx.fillStyle = fade;
+                ctx.fillRect(-edge-1,Math.min(from,to),2*edge+2,Math.abs(from-to));
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            if (lines.checked) label('NEAREST FIGURE  ·  ' + nearest.name.toUpperCase(), 0, -414);
         } else {
             label('MARCH', 0, -5, gold);
             label('EQUINOX', 0, 35, gold);
@@ -381,12 +394,18 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         }
         range.setAttribute('aria-valuetext', step > 0 && step < 4 ? text + ' before 2000' : text);
         output.textContent = text;
+        const span = range.max - range.min;
+        range.style.setProperty('--fill', (span ? 100*(range.value-range.min)/span : 0) + '%');
         draw();
+    }
+    function setRun(state) {
+        run.setAttribute('data-play-state', state);
+        runLabel.textContent = {play: 'Play', pause: 'Pause', replay: 'Replay'}[state];
     }
     function stop() {
         playing = false;
         cancelAnimationFrame(raf);
-        run.textContent = Number(range.value) === Number(range.max) ? 'Replay' : 'Play';
+        setRun(Number(range.value) === Number(range.max) ? 'replay' : 'play');
     }
     function seek(value) {
         settle();
@@ -490,7 +509,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         if (Number(range.value) === Number(range.max)) seek(0);
         last = performance.now();
         playing = true;
-        run.textContent = 'Pause';
+        setRun('pause');
         raf = requestAnimationFrame(play);
     };
     signs.forEach((btn,i) => {
