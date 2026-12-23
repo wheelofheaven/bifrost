@@ -201,58 +201,36 @@
         </section>
         {% endif %}
 
-        {# Tradition spotlight rail — a horizontal scroll-snap showcase
-           of every tradition with at least one published book. Clicking
-           a tile scrolls to and opens the corresponding category-group
-           below. Uses the Phase-1 tradition glyphs. #}
-        <section class="category-rail category-rail--glass" aria-labelledby="library-tradition-rail-heading">
-            <header class="category-rail__header">
-                <div class="category-rail__title-wrap">
-                    <h2 class="category-rail__title" id="library-tradition-rail-heading">{{ trans(key="libraryTraditionRailTitle", lang=detected_lang) }}</h2>
-                    <p class="category-rail__lede">{{ trans(key="libraryTraditionRailLede", lang=detected_lang) }}</p>
-                </div>
-                <div class="category-rail__nav" role="group" aria-label="{{ trans(key='railNavLabel', lang=detected_lang) }}">
-                    <button type="button" class="category-rail__nav-btn" data-direction="prev" aria-label="{{ trans(key='railPrev', lang=detected_lang) }}">{% include "partials/icons/arrow-left.html" %}</button>
-                    <button type="button" class="category-rail__nav-btn" data-direction="next" aria-label="{{ trans(key='railNext', lang=detected_lang) }}">{% include "partials/icons/arrow-right.html" %}</button>
-                </div>
-            </header>
-            <div class="category-rail__track">
-                {% for tradition in catalog.traditions %}
-                {# Hoisted: `default()` in output position escapes "&" twice. #}
-                {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
-                {% set t_all = [it for it in catalog.books if it.tradition == tradition.id] %}
-                {% set t_published = [it for it in t_all if it.status == "complete"] | length %}
-                {% set t_partial = [it for it in t_all if it.status == "partial"] | length %}
-                {% set t_count = t_published + t_partial %}
-                {% if t_count > 0 %}
-                {# Peek-list of up to 3 book originalTitles for this tradition.
-                   Complete books first, then partials so each tile shows
-                   something. Tile is a <button> wired to the tradition
-                   filter dropdown — same contract as the /wiki/ rail. #}
-                {% set t_complete = [it for it in t_all if it.status == "complete"] %}
-                {% set t_peek = [...t_complete, ...[it for it in t_all if it.status == "partial"]] %}
-                <button type="button"
-                        class="category-rail__tile category-rail__tile--filter"
-                        data-tradition="{{ tradition.id }}"
-                        data-rail-jump="tradition-{{ tradition.id }}"
-                        aria-label="{{ t_name }}">
-                    <span class="category-rail__tile-icon" aria-hidden="true">{{ <section_icons.tradition slug={tradition.id} /> }}</span>
-                    <h3 class="category-rail__tile-title">{{ t_name }}</h3>
-                    <span class="category-rail__tile-count">{{ t_count }} {{ trans(key="libraryCountSuffix", lang=detected_lang) }}</span>
-                    {% if t_peek | length > 0 %}
-                    <ul class="category-rail__tile-entries">
-                        {% for book in t_peek[:3] %}
-                        {# An edition without an original-language title carries the English
-                           one here; show its title in the reader's language instead. #}
-                        {% set peek_title = book.originalTitle or book.slug %}
-                        {% set peek_meta = load_data(path="data/library/" ~ book.slug ~ "/_meta.json", required=false) %}
-                        {% if peek_meta and peek_meta.titles and peek_meta.titles?.en == peek_title and peek_meta.titles?[detected_lang] %}{% set peek_title = peek_meta.titles?[detected_lang] %}{% endif %}
-                        <li class="category-rail__tile-entry" title="{{ peek_title }}">{{ peek_title }}</li>
+        {# Overview of the traditions, sorted under the reader-facing groups of
+           catalog.groups. Every tradition with a published book is in view at
+           once; a click opens its section below and closes its siblings
+           (data-rail-jump, category-rail.js). #}
+        <section class="tradition-index" aria-labelledby="library-tradition-rail-heading">
+            <h2 class="tradition-index__title" id="library-tradition-rail-heading">{{ trans(key="libraryTraditionRailTitle", lang=detected_lang) }}</h2>
+            <div class="tradition-index__groups">
+                {% for group in catalog.groups %}
+                {% set g_name = group.name?[detected_lang] or group.name?.en %}
+                {% set g_traditions = [it for it in catalog.traditions if it.group == group.id] %}
+                <div class="tradition-index__group">
+                    <h3 class="tradition-index__group-title">{{ g_name }}</h3>
+                    <ul class="tradition-index__list">
+                        {% for tradition in g_traditions %}
+                        {# Hoisted: `default()` in output position escapes "&" twice. #}
+                        {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
+                        {% set t_books = [it for it in catalog.books if it.tradition == tradition.id] %}
+                        {% set t_count = [it for it in t_books if it.status == "complete" or it.status == "partial"] | length %}
+                        {% if t_count > 0 %}
+                        <li>
+                            <button type="button" class="tradition-index__item" data-tradition="{{ tradition.id }}" data-rail-jump="tradition-{{ tradition.id }}">
+                                <span class="tradition-index__icon" aria-hidden="true">{{ <section_icons.tradition slug={tradition.id} /> }}</span>
+                                <span class="tradition-index__name">{{ t_name }}</span>
+                                <span class="tradition-index__count">{{ t_count }}</span>
+                            </button>
+                        </li>
+                        {% endif %}
                         {% endfor %}
                     </ul>
-                    {% endif %}
-                </button>
-                {% endif %}
+                </div>
                 {% endfor %}
             </div>
         </section>
@@ -274,10 +252,17 @@
                     <!-- Tradition Filter -->
                     <select class="wiki-filters__select" id="library-tradition-filter" aria-label="{{ trans(key='libraryFilterAllTraditions', lang=detected_lang) }}">
                         <option value="">{{ trans(key="libraryFilterAllTraditions", lang=detected_lang) }}</option>
-                        {% for tradition in catalog.traditions %}
-                        {# Hoisted: `default()` in output position escapes "&" twice. #}
-                        {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
-                        <option value="{{ tradition.id }}">{{ t_name }}</option>
+                        {% for group in catalog.groups %}
+                        {% set g_name = group.name?[detected_lang] or group.name?.en %}
+                        <optgroup label="{{ g_name }}">
+                            {% for tradition in [it for it in catalog.traditions if it.group == group.id] %}
+                            {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
+                            {% set t_books = [it for it in catalog.books if it.tradition == tradition.id] %}
+                            {% if [it for it in t_books if it.status == "complete" or it.status == "partial"] | length > 0 %}
+                            <option value="{{ tradition.id }}">{{ t_name }}</option>
+                            {% endif %}
+                            {% endfor %}
+                        </optgroup>
                         {% endfor %}
                     </select>
 
@@ -374,7 +359,16 @@
              and each tradition is a collapsible <details> with state
              persisted to localStorage. -->
         <div class="wiki-section__pages" id="library-books">
-            {% for tradition in catalog.traditions %}
+            {# The group headings are siblings of the tradition sections, not
+               wrappers: the overview's accordion closes the siblings of the
+               section it opens. #}
+            {% for group in catalog.groups %}
+            {% set g_name = group.name?[detected_lang] or group.name?.en %}
+            {# A group named like its only tradition keeps its heading for the outline
+               and screen readers, but does not show the same words twice. #}
+            {% set g_same = [it for it in catalog.traditions if it.group == group.id and it.name?.en == group.name?.en] | length > 0 %}
+            <h2 class="tradition-group-title{% if g_same %} visually-hidden{% endif %}" data-group="{{ group.id }}">{{ g_name }}</h2>
+            {% for tradition in [it for it in catalog.traditions if it.group == group.id] %}
             {# Hoisted: `default()` in output position escapes "&" twice. #}
             {% set t_name = tradition.name?[detected_lang] or tradition.name?.en %}
                 {% set tradition_all = [it for it in catalog.books if it.tradition == tradition.id] %}
@@ -403,18 +397,18 @@
                     {% set ordered_books = [...preferred_books, ...rest_books] %}
                 {% endif %}
 
-                <section class="category-group" id="tradition-{{ tradition.id }}" data-tradition="{{ tradition.id }}">
+                <section class="category-group" id="tradition-{{ tradition.id }}" data-tradition="{{ tradition.id }}" data-group="{{ group.id }}">
                     <details class="category-group__details" data-tradition="{{ tradition.id }}" open>
                         <summary class="category-group__summary">
                             <div class="category-group__header">
-                                <h2 class="category-group__title">
+                                <h3 class="category-group__title">
                                     <span class="section-mark section-mark--chip category-group__icon" aria-hidden="true">{{ <section_icons.tradition slug={tradition.id} /> }}</span>
                                     <span class="category-group__title-text">{{ t_name }}</span>
                                     <span class="category-group__count">{{ complete_count + partial_count }}</span>
                                     <svg class="category-group__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <polyline points="6 9 12 15 18 9"></polyline>
                                     </svg>
-                                </h2>
+                                </h3>
                                 {% if tradition.description %}
                                 {% set t_description = tradition.description?[detected_lang] or tradition.description?.en %}
                                 <p class="category-group__description"{% if not tradition.description?[detected_lang] %} lang="en" dir="ltr"{% endif %}>{{ t_description }}</p>
@@ -459,9 +453,9 @@
                                          {% if has_audioplay %}data-audioplay="true"{% endif %}>
 
                                     <div class="wiki-card__header">
-                                        <h3 class="wiki-card__title">
+                                        <h4 class="wiki-card__title">
                                             <a href="{{ <i18n_url.content path={'library/' ~ book_data.slug} lang={detected_lang} /> | safe }}" class="wiki-card__link">{{ title }}{% if is_preferred %}<span class="wiki-card__preferred-mark" role="img" aria-label="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}" title="{{ trans(key='libraryPreferredEdition', lang=detected_lang) }}">{% include "partials/brand/logomark.html" %}</span>{% endif %}</a>
-                                        </h3>
+                                        </h4>
                                         {% if book_entry.code %}
                                         <span class="wiki-card__category">{{ book_entry.code }}</span>
                                         {% endif %}
@@ -543,6 +537,7 @@
                     </details>
                 </section>
                 {% endif %}
+            {% endfor %}
             {% endfor %}
 
             <!-- No Results Message -->
@@ -660,6 +655,8 @@
                     {{ trans(key="libraryReferenceFormatBody", lang=detected_lang) | safe }}
                 </p>
             </div>
+
+            <p class="wiki-footer__reference-text">{{ trans(key="libraryIconCredit", lang=detected_lang) | safe }}</p>
         </footer>
     </div>
 </div>
@@ -678,6 +675,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const noResults = document.getElementById('library-no-results');
     const books = Array.from(document.querySelectorAll('#library-books .wiki-card'));
     const traditionGroups = Array.from(document.querySelectorAll('.category-group'));
+    const groupTitles = Array.from(document.querySelectorAll('.tradition-group-title'));
     const groupDetails = Array.from(document.querySelectorAll('.category-group__details'));
     const grids = Array.from(document.querySelectorAll('#library-books .wiki-section__grid'));
     const randomBtn = document.getElementById('random-book-btn');
@@ -778,6 +776,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     details.open = true;
                 }
             }
+        });
+        // A group heading goes with its last visible tradition.
+        groupTitles.forEach(title => {
+            title.hidden = !traditionGroups.some(g => g.dataset.group === title.dataset.group && g.style.display !== 'none');
         });
         if (!filtersActive && before.size) {
             before.forEach((open, details) => { forced.set(details, open); details.open = open; });
