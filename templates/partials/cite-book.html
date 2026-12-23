@@ -8,6 +8,10 @@
 {%- set_global _cb_author = current_book_entry.author or "" -%}
 {%- if current_book_entry.publicationYear %}{% set_global _cb_year = current_book_entry.publicationYear %}{% endif -%}
 {%- endif -%}
+{#- The citation names the licence the Licensing panel states (out_spdx /
+    out_label, resolved in library-book.html), not a blanket CC0. -#}
+{%- set_global _cb_note = config.title ~ " digital edition, CC0-1.0" -%}
+{%- if out_spdx and out_spdx != "CC0-1.0" %}{% set_global _cb_note = config.title ~ " digital edition, " ~ out_label %}{% endif -%}
 {{ <cite.widget lang={detected_lang}
     label={trans(key="citeThisText", lang=detected_lang)}
     title={book_title or page?.title}
@@ -18,4 +22,4 @@
     author={_cb_author}
     is_book={true}
     entry_type="book"
-    note={config.title ~ " digital edition, CC0-1.0"} /> }}
+    note={_cb_note} /> }}

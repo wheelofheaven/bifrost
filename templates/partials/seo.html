@@ -198,7 +198,15 @@
 {% if page?.word_count %}
 <meta name="ai.word_count" content="{{ page?.word_count }}">
 {% endif %}
-<meta name="ai.license" content="CC0-1.0">
+{#- Library books may carry their own licence (data/library/<slug>/_meta.json
+    `licensing.output.spdx`), e.g. rights-reserved texts reproduced with
+    permission, or public-domain editions; everything else is CC0. #}
+{%- set_global _ai_license = "CC0-1.0" -%}
+{%- if page?.slug and current_path is containing(pat='/library/') -%}
+{%- set _lib_meta = load_data(path="data/library/" ~ page.slug ~ "/_meta.json", required=false) -%}
+{%- if _lib_meta?.licensing?.output?.spdx %}{% set_global _ai_license = _lib_meta.licensing.output.spdx %}{% elif _lib_meta?.versionLicense == "Public Domain" %}{% set_global _ai_license = "LicenseRef-Public-Domain" %}{% endif -%}
+{%- endif %}
+<meta name="ai.license" content="{{ _ai_license }}">
 <meta name="ai.crawlable" content="true">
 <meta name="ai.indexable" content="{% if _noindex %}false{% else %}true{% endif %}">
 {% if page %}

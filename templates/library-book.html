@@ -89,6 +89,38 @@
     {% set ref_verse_label = ref_book_version %}
 {% endif %}
 
+{# ---- Licensing ----------------------------------------------
+   Authoritative rights display, always rendered so every book
+   states its licence openly. Output-licence resolution order:
+   `licensing.output` → `version.license` → flat `versionLicense`
+   → CC0-1.0 default (the library's standard dedication). A
+   `source` licence + `note` render only when the underlying
+   source text carries terms that differ from CC0 — e.g. an
+   eBL CC-BY-NC-SA transliteration whose ShareAlike term the
+   WoH text inherits as a documented exception. Resolved here, before
+   the Book schema, so the JSON-LD `license`, the citation note and the
+   Licensing panel all state the same licence. #}
+{% set lic = book_data?.licensing or false %}
+{% set_global out_spdx = "" %}
+{% set_global out_label = "" %}
+{% set_global out_url = "" %}
+{% if lic and lic.output %}
+    {% set_global out_spdx = lic.output?.spdx or "" %}
+    {% set_global out_label = lic.output?.label or "" %}
+    {% set_global out_url = lic.output?.url or "" %}
+{% elif book_data?.version?.license %}
+    {% set_global out_spdx = book_data.version?.license?.spdx or "" %}
+    {% set_global out_label = book_data.version?.license?.label or "" %}
+    {% set_global out_url = book_data.version?.license?.url or "" %}
+{% elif book_data?.versionLicense %}
+    {% set_global out_spdx = book_data?.versionLicense %}
+{% endif %}
+{% if not out_spdx %}{% set_global out_spdx = "CC0-1.0" %}{% endif %}
+{% if not out_label %}
+    {% if out_spdx == "CC0-1.0" %}{% set_global out_label = "CC0 1.0" %}{% else %}{% set_global out_label = out_spdx %}{% endif %}
+{% endif %}
+{% if not out_url and out_spdx == "CC0-1.0" %}{% set_global out_url = "https://creativecommons.org/publicdomain/zero/1.0/" %}{% endif %}
+{% if not out_url and out_spdx == "Public Domain" %}{% set_global out_url = "https://creativecommons.org/publicdomain/mark/1.0/" %}{% endif %}
 <!-- Book Schema (renders from frontmatter, independent of book_data, so
      data-less reference pages still carry their sameAs / identity) -->
 {% include "partials/schema/book.html" %}
@@ -633,35 +665,6 @@
                     {% endif %}
                 </div>
 
-                {# ---- Licensing ----------------------------------------------
-                   Authoritative rights display, always rendered so every book
-                   states its licence openly. Output-licence resolution order:
-                   `licensing.output` → `version.license` → flat `versionLicense`
-                   → CC0-1.0 default (the library's standard dedication). A
-                   `source` licence + `note` render only when the underlying
-                   source text carries terms that differ from CC0 — e.g. an
-                   eBL CC-BY-NC-SA transliteration whose ShareAlike term the
-                   WoH text inherits as a documented exception. #}
-                {% set lic = book_data.licensing or false %}
-                {% set_global out_spdx = "" %}
-                {% set_global out_label = "" %}
-                {% set_global out_url = "" %}
-                {% if lic and lic.output %}
-                    {% set_global out_spdx = lic.output?.spdx or "" %}
-                    {% set_global out_label = lic.output?.label or "" %}
-                    {% set_global out_url = lic.output?.url or "" %}
-                {% elif book_data.version and book_data.version?.license %}
-                    {% set_global out_spdx = book_data.version?.license?.spdx or "" %}
-                    {% set_global out_label = book_data.version?.license?.label or "" %}
-                    {% set_global out_url = book_data.version?.license?.url or "" %}
-                {% elif book_data.versionLicense %}
-                    {% set_global out_spdx = book_data.versionLicense %}
-                {% endif %}
-                {% if not out_spdx %}{% set_global out_spdx = "CC0-1.0" %}{% endif %}
-                {% if not out_label %}
-                    {% if out_spdx == "CC0-1.0" %}{% set_global out_label = "CC0 1.0" %}{% else %}{% set_global out_label = out_spdx %}{% endif %}
-                {% endif %}
-                {% if not out_url and out_spdx == "CC0-1.0" %}{% set_global out_url = "https://creativecommons.org/publicdomain/zero/1.0/" %}{% endif %}
                 {% include "partials/cite-book.html" %}
 
                 <section class="library-book__licensing" aria-labelledby="book-licensing-heading" data-ai-cite="true">

@@ -27,7 +27,14 @@
   "inLanguage": ["en", "de", "fr", "es", "ru", "ja", "zh", "zh-Hant", "ko", "he"],
   "bookFormat": "https://schema.org/EBook",
   "isAccessibleForFree": true,
-  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  {#- library-book.html resolves the licence before this include; a book
+      without an open licence (all rights reserved, reproduced with
+      permission) carries no `license` URL but its copyright notice. #}
+  {% if out_url %}
+  "license": {{ out_url | json_encode | safe }},
+  {% elif lic and lic.source?.label %}
+  "copyrightNotice": {{ lic.source?.label | json_encode | safe }},
+  {% endif %}
   "genre": ["Religious Text", "Ancient Literature", "Commentary"],
   "about": [
     {
