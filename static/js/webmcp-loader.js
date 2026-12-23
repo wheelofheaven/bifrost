@@ -10,7 +10,7 @@
 (function () {
     if (!(document.modelContext || navigator.modelContext)) return;
     const s = document.createElement("script");
-    s.src = "/js/dist/webmcp.bundle.js?v=2";
+    s.src = "/js/dist/webmcp.bundle.js?v=3";
     s.async = true;
     document.head.appendChild(s);
 })();

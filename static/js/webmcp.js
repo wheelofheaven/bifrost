@@ -24,7 +24,8 @@
 //      network.
 //
 // Every tool is read-only except open_page and switch_language, which
-// navigate. Nothing here needs credentials: the corpus is CC0.
+// navigate. Nothing here needs credentials: the corpus is public — CC0, except
+// library books that state their own licence (the page's ai.license tag).
 //
 // Cache: served under /js/* with a 7-day CDN cache and loaded with a manual
 // `?v=N` tag from webmcp-loader.js — bump it there when this file changes.
@@ -46,7 +47,7 @@
         { key: "sources", path: "sources/", title: "Sources", description: "The bibliography: every cited source with its stance, family and relation to the project." },
         { key: "news", path: "news/", title: "Newsroom", description: "Dispatches that read a current event through the project's framework." },
         { key: "faq", path: "faq/", title: "FAQ", description: "Frequently asked questions about the project and its position." },
-        { key: "about", path: "about/", title: "About", description: "What the project is, who runs it, and its license (CC0)." },
+        { key: "about", path: "about/", title: "About", description: "What the project is, who runs it, and its license (CC0; some library books state their own)." },
         { key: "method", path: "method/", title: "Method", description: "The editorial method: claim types, the six-source rule, editorial passes." },
         { key: "datasets", path: "datasets/", title: "Datasets", description: "Citable comparative-mythology datasets (English only).", en_only: true },
         { key: "map", path: "map/", title: "Map", description: "The content graph and poster map of the corpus." }
@@ -289,7 +290,7 @@
     const SERVER_TOOLS = [
         {
             name: "search_corpus",
-            description: "Full-text search over the Wheel of Heaven corpus: wiki encyclopedia entries, the precessional-ages timeline, digitized library source texts (Genesis, Atrahasis, Gilgamesh, Enuma Elish, Enoch, Raëlian books), research articles, and newsroom dispatches. Returns ranked matches with slug and section — use get_entry or get_passage to fetch full content. Corpus is CC0-licensed and citable by canonical URL.",
+            description: "Full-text search over the Wheel of Heaven corpus: wiki encyclopedia entries, the precessional-ages timeline, digitized library source texts (Genesis, Atrahasis, Gilgamesh, Enuma Elish, Enoch, Raëlian books), research articles, and newsroom dispatches. Returns ranked matches with slug and section — use get_entry or get_passage to fetch full content. Every result is citable by its canonical URL; all of it is CC0 except library books that state their own licence (get_passage returns it).",
             inputSchema: { type: "object", properties: { query: { type: "string", minLength: 1, description: "Search terms, e.g. 'flood survivor vessel' or 'divine council'" }, section: { type: "string", enum: ["wiki", "timeline", "library", "articles", "news"], description: "Restrict to one section; omit to search everything" }, limit: { type: "integer", minimum: 1, maximum: 25, description: "Max results (default 8)" } }, required: ["query"], additionalProperties: false }
         },
         {
@@ -394,7 +395,7 @@
                     translations: translations(),
                     json_twin: jsonTwin(),
                     headings: headings,
-                    license: "CC0-1.0"
+                    license: ai["ai.license"] || "CC0-1.0"
                 };
             }
         },
@@ -510,7 +511,7 @@
                 if (input.format) {
                     return out[input.format] ? { format: input.format, citation: out[input.format] } : toolError("No " + input.format + " citation on this page");
                 }
-                return { url: location.href, license: "CC0-1.0", citations: out };
+                return { url: location.href, license: meta("ai.license") || "CC0-1.0", citations: out };
             }
         },
         {
