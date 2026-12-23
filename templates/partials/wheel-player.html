@@ -1,0 +1,33 @@
+<div class="wheel__player" hidden>
+    <div class="wheel__figure">
+        <canvas aria-hidden="true" data-mask="{{ get_url(path='earth-land.bin', cachebust=true) | safe }}"></canvas>
+        <div class="wheel__ring" hidden>
+            {% if not embedded or wheel_mode == "ages" %}
+            {% for age in ages_data %}
+            {% if not loop.first %}
+            {% set slug = age.link | split(pat="/") | nth(n=2) %}
+            {% set sign = slug | replace(from="age-of-", to="") %}
+            <button type="button" title="{{ age.name }}"{% if embedded %} data-href="{{ get_url(path='timeline/' ~ slug, trailing_slash=true) }}"{% endif %} aria-label="{{ age.name }}">{{ <zodiac.icon name={sign} size={22} /> }}</button>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+            <a data-chapter></a>
+        </div>
+        <label class="wheel__lines" hidden>
+            <input type="checkbox" checked> Star lines
+        </label>
+    </div>
+    <div class="wheel__controls{% if not embedded %} chronology__frame{% endif %}">
+        <button type="button" data-run>Play</button>
+        <label class="wheel__time">
+            <span class="wheel__scale"></span>
+            <span data-output aria-hidden="true"></span>
+            <input type="range" min="0" value="0">
+        </label>
+        <button type="button" data-reset aria-label="Reset time" title="Reset time">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>
+            </svg>
+        </button>
+    </div>
+</div>

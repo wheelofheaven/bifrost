@@ -276,3 +276,38 @@
         &__links { flex-wrap: wrap; padding-bottom: .75rem; }
     }
 }
+
+// The sidebar remains alongside wiki figures. Below it, the drawing
+// reaches the edges while the controls stay aligned with the article.
+.wheel--embed {
+    --scene-height: clamp(19rem, 47svh, 30rem);
+    padding: 0;
+    margin: 0 var(--doc-gutter, 0px) 1.75rem;
+    .wheel__views {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-width: 26rem;
+        margin: 0 auto .75rem;
+    }
+    .wheel__caption {
+        padding-block: .85rem;
+        font-size: 1rem;
+        a { @include grammar.grammar-rainbow-link; }
+        p { margin-bottom: .4rem; }
+    }
+    .wheel__controls { padding-inline: 0; }
+    details {
+        border-top: 1px solid var(--color-hairline);
+        .diagram { margin: 0; }
+    }
+    @media (max-width: 900px) {
+        --scene-height: clamp(17rem, min(100vw, 46svh), 27rem);
+        .wheel__figure {
+            width: 100vw;
+            margin-left: calc(50% - 50vw);
+        }
+    }
+    @media print {
+        .wheel__views, .wheel__player, .wheel__caption, summary { display: none; }
+        details::details-content { content-visibility: visible; }
+    }
+}

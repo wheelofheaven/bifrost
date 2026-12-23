@@ -5,7 +5,7 @@
 @use "../abstracts/colors" as c;
 
 // Only the drawings reach the window edges. Keep the standard navbar offset.
-main:has(> .chronology) {
+main:has(> .chronology:not(.chronology--preview)) {
     max-width: none;
     padding-inline: 0;
 }
@@ -36,8 +36,7 @@ $chronology-age-colors: (
     }
 }
 
-.chronology {
-    @include grammar.grammar-prism;
+.chronology, .wheel--embed {
     --sky-axis: #{c.$yellow-300};
     --sky-grid: #{c.$cyan-300};
     --sky-star: #{c.$gray-100};
@@ -52,11 +51,19 @@ $chronology-age-colors: (
         :root:not([data-theme]) & { @include paper-sky; }
     }
 
+}
+
+.chronology {
+    @include grammar.grammar-prism;
     --scene-height: clamp(20rem, 55svh, 44rem);
     --orb: min(92vw, 58svh, 52rem);
     --sun-y: 55%;
     color: var(--color-text);
-    > * { position: relative; }
+    > :not(dialog) { position: relative; }
+    &--preview {
+        display: contents;
+        &::before { content: none; }
+    }
     // Restore main's outer gutter on the framed content only.
     @media (min-width: 1025px) {
         .chronology__frame { max-width: min(78rem, 90vw); }

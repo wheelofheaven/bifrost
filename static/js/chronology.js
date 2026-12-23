@@ -11,12 +11,44 @@
  * limb (cross-fading texture layers) and the HUD; this script drives the
  * canvas, the year counter and the state transitions.
  */
-(function () {
+(function (mount) {
     'use strict';
 
     var root = document.querySelector('[data-chronology]');
     if (!root) return;
 
+    // The Timeline keeps its opening video. Instantiate the sky only when
+    // requested so its catalogue and Earth textures stay off the initial load.
+    if (root.dataset.preview) {
+        var open = document.querySelector('[data-preview-open]');
+        var dialog = root.querySelector('dialog');
+        if (!open || !dialog.showModal) return;
+        var template = dialog.querySelector('[data-sky-preview]');
+        open.setAttribute('aria-haspopup', 'dialog');
+        open.addEventListener('click', function (event) {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (template) {
+                if (!template.content.querySelector('[data-sky]').getContext('2d')) return;
+                template.replaceWith(template.content);
+                template = null;
+                dialog.showModal();
+                mount(root, true);
+            } else {
+                dialog.showModal();
+            }
+            event.preventDefault();
+            root.querySelector('[data-expand]').focus({preventScroll:true});
+        });
+        dialog.addEventListener('close', function () {
+            if (root.getAttribute('data-play-state') === 'pause') root.querySelector('[data-play]').click();
+            open.focus({preventScroll:true});
+        });
+        return;
+    }
+    mount(root, false);
+
+})(function mount(root, preview) {
+    'use strict';
     var stage = root.querySelector('[data-stage]');
     var canvas = root.querySelector('[data-sky]');
     var ctx = canvas.getContext('2d');
@@ -551,7 +583,13 @@
     // The modal keeps keyboard focus inside and provides a native Escape exit.
     var cinema = root.querySelector('.chronology__cinema');
     var expand = root.querySelector('[data-expand]');
-    if (cinema && typeof cinema.showModal === 'function') {
+    if (preview) {
+        expand.hidden = false;
+        expand.setAttribute('aria-label', 'Close sky');
+        expand.setAttribute('aria-expanded', 'true');
+        expand.title = 'Close sky';
+        expand.addEventListener('click', function () { cinema.close(); });
+    } else if (cinema && typeof cinema.showModal === 'function') {
         var player = root.querySelector('.chronology__player');
         function expanded(on) {
             var label = on ? 'Leave full screen' : 'Full screen';
@@ -657,9 +695,11 @@
     var hasAge = /^\d+$/.test(qAge) && Number(qAge) < N;
     var startIndex = hasAge ? Number(qAge) : todayIndex;
 
-    root.querySelector('#observatory').hidden = false;
-    root.querySelector('#age-list').hidden = true;
-    root.querySelector('[data-explore]').href = '#observatory';
+    if (!preview) {
+        root.querySelector('#observatory').hidden = false;
+        root.querySelector('#age-list').hidden = true;
+        root.querySelector('[data-explore]').href = '#observatory';
+    }
     playBtn.hidden = reduceMotion;
     refreshPalette();
     if (window.MutationObserver) {
@@ -668,17 +708,19 @@
         });
         window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', refreshPalette);
     }
-    if (window.mountWheel) {
+    if (!preview && window.mountWheel) {
         redrawGuide = window.mountWheel(root, catalogue, AGES, startIndex, preference, palette);
     }
     resize();
     setPlayState('play');
     applyAge(startIndex);
-    if ((hasAge && !location.hash) || location.hash === '#observatory') {
+    if (!preview && ((hasAge && !location.hash) || location.hash === '#observatory')) {
         root.querySelector('#observatory').scrollIntoView({behavior: 'instant'});
+    } else if (redrawGuide && location.hash === '#guide') {
+        root.querySelector('#guide').scrollIntoView({behavior: 'instant'});
     }
     dispYear = targetYear = (startIndex === todayIndex) ? todayYear : AGES[startIndex].startYear;
     skyLon = targetLon;
     sunY = targetSunY;
     ensureLoop();
-})();
+});

@@ -6,7 +6,7 @@ const { runInNewContext } = require('node:vm');
 
 // Exercise the two production controllers with a manual animation clock.
 // No drawing surface: these tests cover the controls and shared selection.
-function mount(search = '', scene) {
+function mount(search = '', scene, mode) {
     const elements = new Map();
     const frames = new Map();
     let now = 100, id = 0;
@@ -40,7 +40,11 @@ function mount(search = '', scene) {
         'data-name': 'Age '+i, 'data-span': 'Dates '+i, 'data-start-year': -23970+2160*i,
         'data-end-year': -21810+2160*i, 'data-href': '/age/'+i
     }));
-    class Observer { observe() {} }
+    class Observer {
+        constructor(callback) { this.callback = callback; }
+        observe(target) { target.intersect = this.callback; }
+        disconnect() {}
+    }
     const root = element('[data-chronology]');
     Object.assign(element('.chronology__cinema'), {
         appendChild(player) { this.player = player; },
@@ -48,6 +52,30 @@ function mount(search = '', scene) {
         close() { this.open = false; this.onclose(); },
         after(player) { this.restored = player; }
     });
+    const preview = mode === 'preview';
+    const wiki = mode && !preview;
+    if (preview) {
+        root.dataset.preview = 'true';
+        elements.set('dialog',element('.chronology__cinema'));
+        Object.assign(element('[data-sky-preview]'), {content:root,replaceWith(){}});
+    }
+    if (wiki) {
+        const slot = element('[data-wheel-embed]');
+        slot.dataset.wheelEmbed = mode;
+        slot.dataset.skyUrl = 'stars';
+        slot.closest = element;
+        element('[data-open-guide]').href = '/timeline/chronology/';
+        element('[data-static-figure]').appendChild = function (child) { this.diagram = child; };
+        groups['[name="wheel-view"]'].length = mode === 'precession' ? 2 : 0;
+        groups['button'].length = mode === 'ages' ? 12 : 0;
+        groups['.wheel__ring button'] = groups['button'];
+        groups['button'].forEach((button,i) => {
+            button.title = 'Age '+(i+1);
+            button.dataset.href = '/age/'+(i+1);
+        });
+        for (const key of ['.wheel__nav','[data-next]','[data-prev]']) elements.set(key,null);
+    }
+    const requests = [];
     const motion = element('motion');
     class ThemeObserver {
         constructor(fn) { scene.repaint = fn; }
@@ -69,13 +97,16 @@ function mount(search = '', scene) {
         ResizeObserver: Observer, IntersectionObserver: Observer,
         CustomEvent: class { constructor(type, {detail}) {this.type=type;this.detail=detail;} },
         document: Object.assign(element('document'), {documentElement:{lang:'en'}, createElement:()=>element('surface')}),
-        fetch: () => scene ? Promise.resolve({json:()=>scene.sky}) : new Promise(()=>{}),
+        fetch: url => {
+            requests.push(url);
+            return scene ? Promise.resolve({ok:url==='stars',json:()=>scene.sky}) : new Promise(()=>{});
+        },
         location: {search}, URLSearchParams,
         getComputedStyle:()=>({getPropertyValue:key=>scene?.tokens[key] || ''}), performance:{now:()=>now},
         requestAnimationFrame(fn) { frames.set(++id,fn); return id; },
         cancelAnimationFrame(key) { frames.delete(key); }
     };
-    for (const script of ['wheel','chronology']) {
+    for (const script of ['wheel',wiki ? 'wheel-embed' : 'chronology']) {
         runInNewContext(readFileSync(join(__dirname,'../static/js/'+script+'.js'),'utf8'),env);
     }
     function tick() {
@@ -89,7 +120,7 @@ function mount(search = '', scene) {
         radio.checked = true;
         radio.onchange();
     }
-    return {element, view, tick, root};
+    return {element, view, tick, root, requests};
 }
 
 test('direct navigation preserves the sky clock separately from daily rotation', () => {
@@ -281,4 +312,51 @@ test('the sky tracks both globe views without distorting the angles between star
         element('[data-reset]').click();
         assert.deepEqual(points,start);
     }
+});
+
+
+test('wiki figures load near the viewport and link to the same Observatory view', async () => {
+    for (const mode of ['precession','sky','horizon','ages']) {
+        const {element,view,requests} = mount('',makeScene(),mode);
+        assert.equal(requests.length,0);
+        element('[data-wheel-embed]').intersect([{isIntersecting:true}]);
+        await new Promise(resolve=>setImmediate(resolve));
+        const link = element('[data-open-guide]');
+        assert.equal(link.href,'/timeline/chronology/?view='+mode+(mode==='ages'?'&age=12':'')+'#guide');
+        assert.equal(element('.wheel__player').hidden,false);
+        assert.equal(requests.length,mode === 'ages' ? 0 : mode === 'precession' ? 2 : 1);
+        if (mode === 'precession') {
+            view(0);
+            assert.equal(link.href,'/timeline/chronology/?view=rotation#guide');
+            assert.equal(element('[type=range]').max,1440);
+        }
+        if (mode === 'ages') {
+            element('sign5').click();
+            assert.equal(element('[data-chapter]').href,'/age/6');
+            assert.equal(link.href,'/timeline/chronology/?view=ages&age=6#guide');
+        }
+    }
+    const {element} = mount('?view=ages&age=6');
+    assert.equal(element('view4').checked,true);
+    assert.equal(element('[data-chapter]').href,'/age/6');
+});
+
+test('the Timeline sky opens on demand, pauses on close and preserves the selection', () => {
+    const {element,requests,root} = mount('',null,'preview');
+    const trigger = element('[data-preview-open]');
+    const dialog = element('dialog');
+    assert.equal(requests.length,0);
+    trigger.onclick({preventDefault(){}});
+    assert.equal(dialog.open,true);
+    assert.equal(requests.length,1);
+    element('[data-play]').click();
+    element('[data-expand]').click();
+    assert.equal(root['data-play-state'],'play');
+    assert.equal(trigger.focused,true);
+    trigger.onclick({preventDefault(){}});
+    element('age6').click();
+    dialog.close();
+    trigger.onclick({preventDefault(){}});
+    assert.equal(element('[data-age-picker]').value,'6');
+    assert.equal(requests.length,1);
 });

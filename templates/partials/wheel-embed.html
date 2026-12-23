@@ -1,0 +1,33 @@
+{# Standalone English figures share the Observatory player. The article and
+   its original diagrams remain available without canvas or JavaScript. #}
+{% set embedded = true %}
+{% if wheel_mode == "ages" %}
+{% set ages_data = load_data(path="data/ages.json") %}
+{% endif %}
+<div data-wheel-embed="{{ wheel_mode }}" data-sky-url="{{ get_url(path='data/zodiac-sky.json', cachebust=true) | safe }}">
+    <section class="wheel wheel--embed" aria-label="Interactive illustration" hidden>
+        {% if wheel_mode == "precession" %}
+        <fieldset class="wheel__views">
+            <legend>Earth’s motions</legend>
+            <label><input type="radio" name="wheel-view" value="0">Rotation</label>
+            <label><input type="radio" name="wheel-view" value="1" checked>Precession</label>
+        </fieldset>
+        {% endif %}
+        {% include "partials/wheel-player.html" %}
+        <div class="wheel__caption">
+            {% if wheel_mode == "precession" %}
+            <p data-motion-description>The axis traces a circle in about 25,772 years. Drag to move back in time.</p>
+            {% elif wheel_mode == "sky" %}
+            <p>The Sun’s yearly path in gold crosses the celestial equator in blue. Drag to follow the March equinox.</p>
+            {% elif wheel_mode == "horizon" %}
+            <p>March equinox sunrise seen from the equator. Daylight is dimmed to reveal the stars behind the Sun.</p>
+            {% elif wheel_mode == "ages" %}
+            <p>The project divides the Great Year into twelve equal ages of 2,160 years. Choose a sign to open its chapter.</p>
+            {% endif %}
+            <a data-open-guide href="{{ get_url(path='timeline/chronology/', trailing_slash=true) }}">Open the Observatory →</a>
+        </div>
+        <details data-static-figure hidden><summary>View the original diagram</summary></details>
+    </section>
+</div>
+<script defer src="{{ get_url(path='js/wheel.js', cachebust=true) | safe }}"></script>
+<script defer src="{{ get_url(path='js/wheel-embed.js', cachebust=true) | safe }}"></script>

@@ -3,6 +3,10 @@
 window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette) {
     'use strict';
     const wheel = root.querySelector('.wheel');
+    const mode = root.dataset.wheelEmbed;
+    const names = ['rotation', 'precession', 'sky', 'horizon', 'ages'];
+    const entry = names.indexOf(mode || new URLSearchParams(location.search).get('view'));
+    const needsGlobe = !mode || mode === 'precession';
     const find = selector => wheel.querySelector(selector);
     const canvas = find('canvas');
     const ctx = canvas.getContext('2d');
@@ -66,9 +70,9 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         [(random() - .5) * 2, (random() - .5) * 2, random()]);
     const surface = document.createElement('canvas');
     const paint = surface.getContext('2d');
-    const texture = new Uint8Array(1024 * 512);
+    const texture = needsGlobe ? new Uint8Array(1024 * 512) : null;
     // Five octaves of smoothly interpolated noise for wisps and relief.
-    for (let scale = 64; scale >= 4; scale /= 2) {
+    for (let scale = 64; needsGlobe && scale >= 4; scale /= 2) {
         const n = 1024 / scale;
         const field = Float32Array.from({length: n * (n / 2 + 1)}, random);
         for (let y = 0; y < 512; y++) {
@@ -365,6 +369,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
             signs.forEach((btn,i) => btn.setAttribute('aria-pressed', i+1 === age));
             chapter.textContent = ages[age].name + ' →';
             chapter.href = ages[age].href;
+            if (mode) guideLink();
             text = ages[age].name;
             range.value = age;
         } else if (step === 0) {
@@ -388,7 +393,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         if (step === 0) hours = value/60;
         else if (step === 4) {
             age = Math.round(value);
-            ages[age].el.click();
+            if (!mode) ages[age].el.click();
         } else years = value;
         update();
     }
@@ -402,14 +407,19 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         if (value+delta >= max) stop();
         else raf = requestAnimationFrame(play);
     }
-    const titles = views.map(radio => radio.parentElement.querySelector('.wheel__long').textContent);
+    const guide = mode && find('[data-open-guide]');
+    const guidePath = guide && guide.href;
+    const titles = mode ? [] : views.map(radio => radio.parentElement.querySelector('.wheel__long').textContent);
     let zoom = 0, transition;
     function settle() {
         cancelAnimationFrame(transition);
         zoom = step === 0 ? 0 : 1;
     }
-    function view(index) {
-        const move = step < 2 && index < 2 && step !== index && !motion.matches;
+    function guideLink() {
+        guide.href = guidePath+'?view='+names[step]+(step === 4 ? '&age='+age : '')+'#guide';
+    }
+    function view(index, initial = false) {
+        const move = !initial && step < 2 && index < 2 && step !== index && !motion.matches;
         const from = zoom;
         step = index;
         settle();
@@ -424,12 +434,21 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
                 if (t < 1) transition = requestAnimationFrame(frame);
             });
         }
-        articles.forEach((article,i) => article.hidden = i !== step);
-        views[step].checked = true;
-        prev.disabled = !step;
+        if (mode) {
+            if (step !== 4) guideLink();
+            if (mode === 'precession') {
+                find('[data-motion-description]').textContent = step === 0
+                    ? 'Drag Earth to follow a coastline through one day.'
+                    : 'The axis traces a circle in about 25,772 years. Drag to move back in time.';
+            }
+        } else {
+            articles.forEach((article,i) => article.hidden = i !== step);
+            prev.disabled = !step;
+            find('[data-explore]').hidden = step === 4;
+            next.textContent = step === 4 ? 'Explore the ages ↓' : titles[step+1] + ' →';
+        }
+        if (views[step]) views[step].checked = true;
         reset.hidden = step === 4;
-        find('[data-explore]').hidden = step === 4;
-        next.textContent = step === 4 ? 'Explore the ages ↓' : titles[step+1] + ' →';
         find('.wheel__lines').hidden = step !== 2 && step !== 3;
         find('.wheel__scale').textContent = step === 0 ? 'Elapsed time' :
             step === 4 ? 'Select an age' : 'Before 2000';
@@ -453,14 +472,14 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
         if (radio.checked) navigate(index);
     });
     reset.onclick = () => { seek(0); stop(); };
-    next.onclick = () => {
+    if (next) next.onclick = () => {
         if (step < 4) navigate(step+1);
         else {
             ages[age].el.click();
             location.hash = 'observatory';
         }
     };
-    prev.onclick = () => {
+    if (prev) prev.onclick = () => {
         navigate(step-1);
         if (prev.disabled) views[0].focus({preventScroll:true});
     };
@@ -533,19 +552,20 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette
     }).observe(canvas);
     catalogue.then(data => {
         sky = data;
-        if (data) prepareStars(data);
+        if (data && needsGlobe) prepareStars(data);
         draw();
     });
-    fetch(canvas.dataset.mask).then(r => {
+    if (needsGlobe) fetch(canvas.dataset.mask).then(r => {
         if (!r.ok) throw Error();
         return r.arrayBuffer();
     }).then(buffer => {
         land = new Uint8Array(buffer);
         draw();
     }).catch(() => { /* Retain the axis and shaded sphere offline. */ });
-    find('.wheel__player').hidden = nav.hidden = find('.wheel__views').hidden = false;
+    wheel.hidden = find('.wheel__player').hidden = false;
+    if (!mode) nav.hidden = find('.wheel__views').hidden = false;
     wheel.dataset.ready = '';
-    view(Math.max(0, views.findIndex(radio => radio.checked)));
+    view(entry >= 0 ? entry : Math.max(0, views.findIndex(radio => radio.checked)), true);
     new ResizeObserver(resize).observe(canvas);
     resize();
     return draw;

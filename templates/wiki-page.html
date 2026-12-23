@@ -45,6 +45,14 @@
                 </div>
                 {% endif %}
 
+                {% if detected_lang == "en" %}
+                {% set wheel_entries = {"precession": "precession", "zodiac": "sky", "world-age": "horizon", "great-year": "ages"} %}
+                {% set wheel_mode = wheel_entries?[page.slug] %}
+                {% if wheel_mode %}
+                {% include "partials/wheel-embed.html" %}
+                {% endif %}
+                {% endif %}
+
                 <!-- Page Content -->
                 {% if page.content %}
                 <div class="wiki__content" data-ai-definition="true" itemscope itemtype="https://schema.org/DefinedTerm">

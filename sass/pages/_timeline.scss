@@ -154,6 +154,23 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     color: rgba(255, 255, 255, 0.82);
 }
 
+// Keep the sky and guide links together above the scroll hint.
+.landing-section__timeline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .625rem;
+
+    .landing-section__cta {
+        min-height: 44px;
+        margin: 0;
+        @media (max-width: 30rem) {
+            padding-inline: .75rem;
+            letter-spacing: .06em;
+        }
+    }
+}
+
 // ---- "Read this age" CTA ----
 .landing-section__cta {
     display: inline-flex;
