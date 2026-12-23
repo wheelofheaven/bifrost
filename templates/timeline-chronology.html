@@ -12,8 +12,8 @@
    the whole Great Year. Below the stage, a chapter card shows the active
    age's vignette rendering (data/ages.json `vignette`) and narrative.
 
-   The visual argument: the zodiac constellation standing behind the
-   rising Sun at spring equinox IS the age.
+   The narrative aligns the Sun with each named constellation in turn.
+   The guide distinguishes this model from the equinox in the catalogue.
 
    Data: data/ages.json (13 entries: "In the beginning…" + 12 ages) with
    per-language names/events from data/ages.i18n.json. Scrubber buttons
@@ -61,8 +61,9 @@
         {% endif %}
     </header>
 
+    {% include "partials/wheel-guide.html" %}
     {# =========================== The stage =========================== #}
-    <section class="chronology__stage" data-stage aria-labelledby="chronology-title">
+    <section id="observatory" tabindex="-1" class="chronology__stage" data-stage aria-labelledby="chronology-title">
         <canvas class="chronology__sky" data-sky aria-hidden="true"></canvas>
 
         {# Sun caption — pinned under the sun's canvas position (JS sets
@@ -94,14 +95,14 @@
                     <span class="chronology__hud-span" data-hud-span></span>
                 </div>
             </div>
-            <div class="chronology__hud-title" aria-hidden="true">
+            <div class="chronology__hud-title">
                 <a href="{{ get_url(path='timeline/', lang=detected_lang, trailing_slash=true) }}" class="chronology__back">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
                     </svg>
                     {{ trans(key="timelineBackToHub", lang=detected_lang) }}
                 </a>
-                <span class="chronology__eyebrow">{{ trans(key="timelineOverviewEyebrow", lang=detected_lang) }}</span>
+                <span class="chronology__eyebrow">Project chronology · Reconstruction</span>
                 <span class="chronology__title">{{ page?.title }}</span>
             </div>
             <div class="chronology__hud-year">
@@ -201,7 +202,7 @@
                     <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
                 </svg>
             </a>
-            <p class="chronology__hint">{{ trans(key="chronologyHint", lang=detected_lang) }}</p>
+            <p class="chronology__hint">Drag the sky or pick an age to explore the project’s chronology.</p>
         </div>
     </section>
 
@@ -213,7 +214,7 @@
             .chronology__fallback { position: static !important; width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; }
         </style>
     </noscript>
-    <ol class="chronology__fallback">
+    <ol id="age-list" class="chronology__fallback">
         {% for age in ages_data %}
         {% set slug = age.link | split(pat="/") | nth(n=2) %}
         {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}
@@ -231,5 +232,6 @@
     </ol>
 </div>
 
+<script src="{{ get_url(path='js/wheel.js', cachebust=true) | safe }}" defer></script>
 <script src="{{ get_url(path='js/chronology.js', cachebust=true) | safe }}" defer></script>
 {% endblock content %}

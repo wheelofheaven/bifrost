@@ -1,0 +1,166 @@
+// The diagram shares the Observatory's night sky in both colour schemes.
+.wheel {
+    --gold: #ffda98;
+    --ice: #abddf9;
+    --edge: #adc7ef40;
+    background: radial-gradient(ellipse at 69% 47%, #112b43 0%, #091425 36%, #040914 74%);
+    color: #f3f6fd;
+    padding: 6.5rem 5vw 2rem;
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+
+    [hidden] { display: none !important; }
+    &__still { float: right; width: min(38%, 25rem); }
+    &[data-ready] &__still { display: none; }
+    &__frame { width: min(100%, 78rem); margin: auto; min-width: 0; }
+    &__top, &__controls, &__nav, &__lines {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    &__top, small, &__scale, [data-output] {
+        font: 500 .76rem/1.5 ui-monospace, monospace;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--ice);
+    }
+    &__top {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--edge);
+    }
+    a, summary { color: var(--ice); cursor: pointer; }
+    a:hover, summary:hover { color: white; text-decoration: underline; }
+    &__body {
+        display: grid;
+        grid-template-columns: 40% 60%;
+        align-items: center;
+    }
+    &__story { overflow-wrap: anywhere; padding: 2rem 0; z-index: 1; }
+    small { color: var(--gold); }
+    h2 {
+        font: 400 clamp(2.6rem, 4.9vw, 4.6rem)/1.02 var(--font-family-lead, Georgia, serif);
+        letter-spacing: -.04em;
+        text-wrap: balance;
+        color: inherit;
+        margin: 1rem 0 1.25rem;
+    }
+    p { color: #c5d4e5; line-height: 1.6; max-width: 42ch; margin: 0; font-size: 1.08rem; }
+    &__nav { margin-top: 1.7rem; gap: .65rem; }
+    button {
+        min-height: 2.9rem;
+        min-width: 2.9rem;
+        padding: 0 1.1rem;
+        font: inherit;
+        font-weight: 550;
+        border-radius: 2rem;
+        color: white;
+        background: #142337;
+        border: 1px solid var(--edge);
+        cursor: pointer;
+        &:hover { border-color: var(--ice); }
+        &:disabled { opacity: .45; cursor: default; }
+    }
+    [data-prev] { padding: 0; }
+    [data-next] {
+        background: #f3f6fd;
+        color: #061123;
+        &:hover { background: var(--ice); }
+    }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+    &__figure {
+        min-width: 0;
+        height: clamp(26rem, 62svh, 45rem);
+        position: relative;
+        canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: ew-resize; }
+    }
+    &__ring {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: min(100%, clamp(26rem, 62svh, 45rem));
+        aspect-ratio: 1;
+        pointer-events: none;
+        display: grid;
+        place-items: center;
+        button, a { pointer-events: auto; }
+        button {
+            position: absolute;
+            padding: 0;
+            display: grid;
+            place-items: center;
+            background: #0c192c;
+            left: calc(50% + 41% * var(--dx));
+            top: calc(50% - 41% * var(--dy));
+            transform: translate(-50%, -50%);
+            &[aria-pressed=true] { background: var(--gold); color: #101c2a; }
+        }
+        a {
+            max-width: 46%;
+            color: var(--gold);
+            text-align: center;
+            font-weight: 600;
+            text-wrap: balance;
+        }
+    }
+    &__controls {
+        border-block: 1px solid var(--edge);
+        padding: 1rem 0;
+        gap: clamp(1rem, 2vw, 2rem);
+        label:first-of-type { flex: 1; display: grid; gap: .25rem; }
+        input { margin: 0; accent-color: var(--gold); cursor: pointer; }
+        input[type=range] { width: 100%; min-width: 0; min-height: 1.6rem; }
+        [data-output] { color: var(--gold); font-variant-numeric: tabular-nums; min-width: 12ch; text-align: right; }
+        button { min-width: 6rem; }
+    }
+    &__lines { gap: .4rem; font-size: .9rem; }
+    details {
+        margin: 1rem 0;
+        font-size: .9rem;
+        p { max-width: 80ch; font-size: inherit; margin-top: .7rem; }
+    }
+    &:not([data-ready]) &__body { display: block; }
+    &:not([data-ready]) article { margin: 1rem 0 2rem; }
+
+    @media (max-width: 800px) {
+        padding: 5.5rem 5vw 1rem;
+        &__frame { display: grid; grid-template-columns: minmax(0, 1fr); }
+        &[data-ready] &__body { display: contents; }
+        &__top { grid-row: 1; padding-bottom: .45rem; gap: .5rem; }
+        &__top a { margin-left: auto; }
+        &__controls { grid-row: 3; padding: .55rem 0; }
+        &__story { grid-row: 4; }
+        details { grid-row: 5; }
+        &__controls button { min-width: 4.6rem; min-height: 2.5rem; padding: 0 .7rem; font-size: .9rem; }
+        &__figure { grid-row: 2; height: min(90vw, 36svh, 25rem); }
+        &__ring {
+            width: min(90vw, 36svh, 25rem);
+            a { font-size: min(1rem, 5vw); }
+            button { min-height: 38px; min-width: 38px; }
+        }
+        &:has(.wheel__ring:not([hidden])) {
+            .wheel__figure { min-height: min(90vw, 18rem); }
+            .wheel__ring { min-width: min(90vw, 18rem); }
+        }
+        &__story { overflow-wrap: anywhere; padding: .4rem 0 1rem; }
+        h2 { font-size: 1.75rem; margin: .35rem 0; }
+        p { font-size: 1rem; line-height: 1.4; }
+        &__top, small, &__scale, [data-output] { font-size: .685rem; }
+        &__top a { text-align: right; }
+        &__controls { flex-wrap: wrap; gap: .5rem; }
+        &__controls label:first-of-type { min-width: 7rem; }
+        &__controls [data-output] { min-width: 0; }
+        &__controls:has(.wheel__lines:not([hidden])) label:first-of-type { flex-basis: 100%; order: -1; }
+        &__nav { margin-top: .8rem; }
+        &__top, &__controls, &__nav { overflow-wrap: anywhere; }
+        &__controls, &__nav { flex-wrap: wrap; }
+        &__lines { margin-left: auto; }
+    }
+}
+
+
+// The stage already reserves space for the floating navbar.
+html:has(.wheel) { scroll-padding-top: 0; }
+.wheel :focus-visible { scroll-margin-top: 5.5rem; }

@@ -254,9 +254,10 @@
                     </li>
                     {% endfor %}
                 </ol>
-                <div class="landing-dial__center" aria-hidden="true">
+                <a class="landing-dial__center" href="{{ get_url(path='timeline/chronology/', trailing_slash=true) }}" hreflang="en">
                     <span class="landing-dial__center-text">{{ trans(key="landingDialCenter", lang=detected_lang) | safe }}</span>
-                </div>
+                    <span lang="en">Explore{% if detected_lang != "en" %} (EN){% endif %} →</span>
+                </a>
             </div>
         </div>
         <a href="#section-5" class="landing-section__hint" aria-label="{{ trans(key='landingHintContinue', lang=detected_lang) }}">

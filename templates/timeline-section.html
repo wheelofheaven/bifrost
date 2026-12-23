@@ -109,6 +109,7 @@
             {% if section.description %}
             <p class="landing-section__sub">{{ section.description }}</p>
             {% endif %}
+            <a class="landing-section__cta" href="{{ get_url(path='timeline/chronology/', trailing_slash=true) }}" hreflang="en" lang="en">Explore the wheel{% if detected_lang != "en" %} (EN){% endif %} →</a>
         </div>
         <a href="#preamble" class="landing-section__hint" aria-label="{{ trans(key='landingHintReadOn', lang=detected_lang) }}">
             <span>{{ trans(key="landingHintReadOn", lang=detected_lang) }}</span>

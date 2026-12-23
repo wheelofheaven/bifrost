@@ -38,7 +38,14 @@
     var playBtn = root.querySelector('[data-play]');
     var playLabel = root.querySelector('[data-play-label]');
 
-    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var reduceMotion = preference.matches;
+    preference.addEventListener('change', function () {
+        reduceMotion = preference.matches;
+        playBtn.hidden = reduceMotion;
+        if (reduceMotion) stopPlay(false);
+        requestDraw();
+    });
     var todayIndex = Number(root.getAttribute('data-today-index')) || (nodes.length - 1);
     var todayYear = Number(root.getAttribute('data-today-year')) || 2026;
     var lang = document.documentElement.lang || 'en';
@@ -74,7 +81,7 @@
     var constMap = {};       // id -> constellation record (+ labelLat)
     var lonKeys = null;      // [{year, lon}] keyframes for year -> longitude
 
-    fetch(root.getAttribute('data-sky-url'))
+    var catalogue = fetch(root.getAttribute('data-sky-url'))
         .then(function (r) { return r.json(); })
         .then(function (data) {
             sky = data;
@@ -103,6 +110,7 @@
             lonKeys = AGES.map(function (a) { return { year: a.midYear, lon: a.lon }; });
             skyLon = targetLon = AGES[active].lon;
             requestDraw();
+            return data;
         })
         .catch(function () { /* the DOM scene still works without the sky */ });
 
@@ -141,7 +149,7 @@
     var sunY = 0;                 // sun y in px, anchored to the orb limb
     var targetSunY = 0;
     var playStart = 0;
-    var PLAY_MS = reduceMotion ? 13000 : 34000;
+    var PLAY_MS = 34000;
     var running = false;
     var visible = true;
     var lastT = 0;
@@ -398,6 +406,7 @@
     function applyAge(i, opts) {
         opts = opts || {};
         active = i;
+        root.dispatchEvent(new CustomEvent('agechange', { detail: i }));
         var age = AGES[i];
 
         nodes.forEach(function (n, k) { n.classList.toggle('is-active', k === i); });
@@ -567,13 +576,15 @@
         if (v) { lastT = 0; ensureLoop(); }
         else if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
     }
+    var inView = true;
     if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (entries) {
-            setVisible(entries[0].isIntersecting && !document.hidden);
+            inView = entries[0].isIntersecting;
+            setVisible(inView && !document.hidden);
         }, { threshold: 0.02 }).observe(stage);
     }
     document.addEventListener('visibilitychange', function () {
-        setVisible(!document.hidden);
+        setVisible(inView && !document.hidden);
     });
 
     if ('ResizeObserver' in window) {
@@ -586,11 +597,15 @@
     var startIndex = todayIndex;
     try {
         var qAge = new URLSearchParams(window.location.search).get('age');
-        if (qAge !== null && !isNaN(Number(qAge))) {
+        if (qAge !== null && Number.isInteger(Number(qAge))) {
             startIndex = Math.min(N - 1, Math.max(0, Number(qAge)));
         }
     } catch (e) { /* keep today */ }
 
+    playBtn.hidden = reduceMotion;
+    if (window.mountWheel) {
+        window.mountWheel(root, catalogue, AGES, startIndex, preference);
+    }
     resize();
     setPlayState('play');
     applyAge(startIndex);

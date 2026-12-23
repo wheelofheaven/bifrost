@@ -1,0 +1,75 @@
+<section class="wheel" id="wheel" aria-label="The Wheel of Heaven">
+    <div class="wheel__frame">
+        <div class="wheel__top">
+            <span>Equinox Observatory</span>
+            <a href="#age-list" data-explore>Explore ages ↓</a>
+        </div>
+        <div class="wheel__body">
+            <svg class="wheel__still" viewBox="-150 -160 300 320" role="img" aria-label="The tilted spin axis sweeps a cone around the perpendicular to Earth’s orbit">
+                <ellipse cy="-119" rx="52" ry="20" fill="none" stroke="#ffda98" />
+                <path d="M-52 -119 L0 0 52 -119" fill="#ffda981c" stroke="#ffda98" />
+                <circle r="74" fill="#21436a" stroke="#9ddfff" />
+                <path d="M0 -150 V150" stroke="#9ddfff" stroke-dasharray="4 3" />
+                <path d="M-52 -119 L52 119" stroke="#ffda98" stroke-width="2" />
+                <text x="-63" y="-125" fill="#ffda98">N</text>
+            </svg>
+            <div class="wheel__story">
+                <div aria-live="polite" aria-atomic="true">
+                    <article>
+                        <small>01 / 05 &nbsp; · &nbsp; Rotation</small>
+                        <h2>A day on a tilted Earth</h2>
+                        <p>Follow a coastline through one turn. The gold axis tilts 23.4° from the blue line perpendicular to Earth’s orbital plane.</p>
+                    </article>
+                    <article>
+                        <small>02 / 05 &nbsp; · &nbsp; Precession</small>
+                        <h2>A circle in the sky</h2>
+                        <p>Hold the daily spin still. Watch the north end of the axis trace a circle as you travel back about 25,772 years.</p>
+                    </article>
+                    <article>
+                        <small>03 / 05 &nbsp; · &nbsp; Celestial sphere</small>
+                        <h2>Where two circles meet</h2>
+                        <p>Earth’s equator, projected in blue, crosses the Sun’s annual path in gold. The bright March equinox moves among the stars as the axis turns.</p>
+                    </article>
+                    <article>
+                        <small>04 / 05 &nbsp; · &nbsp; From Earth</small>
+                        <h2>Sunrise through time</h2>
+                        <p>Face east at the equator each March equinox. With daylight dimmed, watch the stars shift behind the rising Sun.</p>
+                    </article>
+                    <article>
+                        <small>05 / 05 &nbsp; · &nbsp; The project’s model</small>
+                        <h2>Twelve ages</h2>
+                        <p>Constellations span unequal widths. Wheel of Heaven assigns 2,160 years to each 30° arc of an ideal 25,920-year cycle. The dates and Earth scenes are interpretations.</p>
+                    </article>
+                </div>
+                <div class="wheel__nav" hidden>
+                    <button type="button" data-prev aria-label="Previous view">←</button>
+                    <button type="button" data-next>Next</button>
+                </div>
+            </div>
+            <div class="wheel__figure" hidden>
+                <canvas aria-hidden="true" data-mask="{{ get_url(path='earth-land.bin', cachebust=true) | safe }}"></canvas>
+                <div class="wheel__ring" hidden>
+                    {% for age in ages_data %}
+                    {% if not loop.first %}
+                    {% set slug = age.link | split(pat="/") | nth(n=2) %}
+                    {% set sign = slug | replace(from="age-of-", to="") %}
+                    <button type="button" title="{{ age.name }}" aria-label="{{ age.name }}">{{ <zodiac.icon name={sign} size={22} /> }}</button>
+                    {% endif %}
+                    {% endfor %}
+                    <a data-chapter></a>
+                </div>
+            </div>
+        </div>
+        <div class="wheel__controls" hidden>
+            <button type="button" data-run>Play</button>
+            <label><span class="wheel__scale"></span><input type="range" min="0" value="0"></label>
+            <span data-output></span>
+            <label class="wheel__lines" hidden><input type="checkbox" checked> Star lines</label>
+        </div>
+        <details>
+            <summary>Sources and scale</summary>
+            <p>One turn takes about 24 hours. The long views count backwards from J2000 at a constant rate with a fixed tilt. The sky uses a fixed star catalogue and schematic projections. Sizes, brightness and time are compressed. The separate age wheel uses the site’s chronology.</p>
+            <p><a href="https://science.nasa.gov/science-research/earth-science/milankovitch-orbital-cycles-and-their-role-in-earths-climate/">NASA · Axial precession</a> · <a href="https://aa.usno.navy.mil/faq/asa_glossary">US Naval Observatory · Equinox</a> · <a href="https://github.com/ofrohn/d3-celestial">D3 Celestial · Stars</a> · <a href="https://www.naturalearthdata.com/">Natural Earth · Land</a></p>
+        </details>
+    </div>
+</section>

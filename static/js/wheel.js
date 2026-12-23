@@ -1,0 +1,444 @@
+// Five views of the same mechanism. Astronomy uses elapsed time before
+// J2000. The last view intentionally switches to editorial age IDs.
+window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
+    'use strict';
+    const wheel = root.querySelector('.wheel');
+    const find = selector => wheel.querySelector(selector);
+    const canvas = find('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !window.ResizeObserver || !window.IntersectionObserver) return;
+    const articles = [...wheel.querySelectorAll('article')];
+    const nav = find('.wheel__nav');
+    find('[data-explore]').href = '#observatory';
+    const prev = find('[data-prev]'), next = find('[data-next]');
+    const run = find('[data-run]'), range = find('[type=range]');
+    const lines = find('[type=checkbox]'), ring = find('.wheel__ring');
+    const signs = [...ring.querySelectorAll('button')];
+    const chapter = find('[data-chapter]');
+    const output = find('[data-output]');
+    const gold = '#ffda98', ice = '#9ddfff', pale = '#d8edff';
+    const tau = Math.PI * 2, rad = tau / 360;
+    const tilt = 23.44 * rad, sin = Math.sin, cos = Math.cos;
+    const period = 25772;
+    let step = 0, hours = 0, years = 0, age = initialAge || 12;
+    let sky, land, size, playing = false, raf, last;
+
+    const clamp = v => Math.max(0, Math.min(1, v));
+
+    // Work in a square of 1000 drawing units, centred in the viewport.
+    function path(points, color, weight = 1.5, dash = []) {
+        ctx.beginPath();
+        for (const [x, y] of points) ctx.lineTo(x, y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = weight;
+        ctx.setLineDash(dash);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+    function dot(x, y, r, fill) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, tau);
+        ctx.fill();
+    }
+    function glow(x, y, r, color, opacity) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, color + opacity);
+        g.addColorStop(1, color + '00');
+        dot(x, y, r, g);
+    }
+    function label(text, x, y, color = pale) {
+        ctx.font = '500 ' + Math.max(21, 11000 / size) + 'px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+    }
+    function curve(fn, color, weight, dash) {
+        path(Array.from({length: 181}, (_, i) => fn(i * tau / 180)), color, weight, dash);
+    }
+
+    // Deterministic flecks for the illustration. The two sky views use
+    // catalogue positions instead of this decorative background.
+    let seed = 73;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const dust = Array.from({length: 1150}, () =>
+        [(random() - .5) * 1650, (random() - .5) * 1100, random()]);
+    const surface = document.createElement('canvas');
+    const paint = surface.getContext('2d');
+    const texture = new Uint8Array(1024 * 512);
+    // Five octaves of smoothly interpolated noise for wisps and relief.
+    for (let scale = 64; scale >= 4; scale /= 2) {
+        const n = 1024 / scale;
+        const field = Float32Array.from({length: n * (n / 2 + 1)}, random);
+        for (let y = 0; y < 512; y++) {
+            for (let x = 0; x < 1024; x++) {
+                const u = x / scale, v = y / scale;
+                const i = Math.floor(v) * n;
+                const a = i + Math.floor(u), b = i + (Math.floor(u) + 1) % n;
+                const t = u % 1, f = v % 1;
+                texture[y * 1024 + x] += Math.sqrt(scale) * 10 *
+                    ((field[a] * (1-t) + field[b] * t) * (1-f) +
+                    (field[a+n] * (1-t) + field[b+n] * t) * f);
+            }
+        }
+    }
+
+    // Orthographic ray/sphere intersection. Invert the projected pole
+    // orientation for each sample, then turn longitude beneath the light.
+    let img;
+    function globe(r, pole, spin) {
+        const [px, py, pz] = pole;
+        const h = Math.hypot(px, py);
+        const dim = Math.min(540, Math.ceil(r * size / 350));
+        if (!img || surface.width !== dim) {
+            surface.width = surface.height = dim;
+            img = paint.createImageData(dim, dim);
+        }
+        const pixels = img.data;
+        for (let j = 0; j < dim; j++) {
+            const y = 1 - (j + .5) * 2 / dim;
+            for (let i = 0; i < dim; i++) {
+                const x = (i + .5) * 2 / dim - 1;
+                const d = 1 - x*x - y*y;
+                if (d <= 0) continue;
+                const z = Math.sqrt(d);
+                const lat = Math.asin(px*x + py*y + pz*z);
+                const lon = Math.atan2((py*x - px*y)/h, z*h - (px*x + py*y)*pz/h) - spin;
+                const u = Math.floor(1024 * ((lon / tau + 2.56) % 1));
+                const v = Math.min(511, Math.floor(256 - lat * 512 / Math.PI));
+                const k = v * 1024 + u;
+                const continent = land && (land[k >> 3] >> (k & 7)) & 1;
+                const relief = texture[k] / 160;
+                const cloud = clamp((texture[(v*1024 + ((u + Math.round(22*sin(lat*12))) & 1023))] - 116)/40);
+                const light = clamp(-.73*x + .54*y + .42*z + .08);
+                const air = Math.pow(1-z, 3) * (.3 + 1.6 * light);
+                const haze = cloud*130 + clamp((Math.abs(lat)-1.27)*6)*150;
+                const spec = continent ? 0 : 72 * Math.pow(clamp(-.44*x + .32*y + .835*z), 48);
+                const o = (j*dim + i)*4;
+                pixels[o] = 5 + light * ((continent ? 108*relief : 8) + haze + spec) + 92*air;
+                pixels[o+1] = 15 + light * ((continent ? 125*relief+43 : 65*relief+36) + haze + spec) + 167*air;
+                pixels[o+2] = 34 + light * ((continent ? 95*relief+24 : 95*relief+52) + haze + spec) + 210*air;
+                pixels[o+3] = 255;
+            }
+        }
+        paint.putImageData(img, 0, 0);
+        glow(0, 0, r*1.38, '#3dafef', '88');
+        ctx.drawImage(surface, -r, -r, 2*r, 2*r);
+        curve(a => [r*cos(a), r*sin(a)], '#84d7ff88', 2);
+    }
+
+    function earth() {
+        const cone = step === 1, r = 294 - 111*zoom;
+        const elevation = .39*zoom;
+        const angle = Math.PI/2 + tau*years/period*zoom;
+        // Camera raised above the orbital plane for the cone view.
+        const pole = a => [-sin(a)*sin(tilt),
+            cos(tilt)*cos(elevation) + cos(a)*sin(tilt)*sin(elevation),
+            cos(tilt)*sin(elevation) - cos(a)*sin(tilt)*cos(elevation)];
+        const p = pole(angle);
+        const tip = a => [pole(a)[0]*426, -pole(a)[1]*426];
+        const [x, y] = tip(angle);
+        ctx.translate(0, 55*zoom);
+        if (zoom > 0) {
+            ctx.globalAlpha = zoom;
+            for (let i = 0; i < 96; i++) path([[0,0], tip(tau*i/96)], '#ffd59924', 1);
+            curve(tip, gold, 2.5);
+            label('25,772 YR', 0, -448, gold);
+            ctx.globalAlpha = 1;
+        }
+        path([[0,-450],[0,405]], ice, 2, [5,8]);
+        path([[x,y],[-x,-y]], gold, 4);
+        globe(r, p, tau*hours/24);
+        // Only the near half of the equator is visible.
+        const h = Math.hypot(p[0], p[1]);
+        const eq = a => [r * (p[1]*cos(a) - p[0]*p[2]*sin(a))/h,
+            r * (p[0]*cos(a) + p[1]*p[2]*sin(a))/h];
+        path(Array.from({length: 101}, (_,i) => eq(i*Math.PI/100)), '#bbebffbb', 2);
+        path([[x,y],[-x,-y]], '#ffda9880', 2, [5,9]);
+        dot(x,y,8,gold);
+        glow(x,y,35,gold,'aa');
+        if (!cone && zoom === 0) {
+            path(Array.from({length: 26}, (_,i) => [-346*sin(tilt*i/25),-346*cos(tilt*i/25)]),gold,2);
+            label('23.4°',-79,-364,gold);
+            label('N', x-22, y-10, gold);
+            label('S', -x+22, -y+20, gold);
+            path([[-350,0],[-310,0]], ice);
+            path([[310,0],[350,0]], ice);
+        }
+    }
+
+    // J2000 ecliptic coordinates. Looking back increases the longitude of
+    // the equinox. Eastward longitudes run left on the sky seen from Earth.
+    function skyView() {
+        const horizon = step === 3;
+        const lon = tau*years/period;
+        const project = (l,b) => {
+            if (!horizon) {
+                const r = 316 - b*305;
+                return [r*cos(l), -r*sin(l)];
+            }
+            const delta = Math.atan2(sin(l-lon), cos(l-lon));
+            return [-700*(delta*sin(tilt)+b*cos(tilt)), 176+700*(delta*cos(tilt)-b*sin(tilt))];
+        };
+        if (horizon) {
+            glow(0,220,840,'#408cd0','86');
+            glow(0,205,465,'#fb976a','bd');
+        } else {
+            // Polar chart of a band around the ecliptic. The equator has
+            // latitude atan(-tan(obliquity) sin(longitude - equinox)).
+            for (let i=0; i<120; i++) {
+                const a = tau*i/120;
+                path([project(a,0),project(a,i%10 ? -.018 : -.05)], '#ffda9988');
+            }
+            curve(a => project(a,0), gold, 2);
+            curve(a => project(a,-Math.atan(Math.tan(tilt)*sin(a-lon))),ice,2.5);
+        }
+        if (lines.checked) for (const group of sky.zodiac) {
+            for (const segment of group.lines) {
+                const pts = segment.map(([l,b]) => project(l*rad,b*rad));
+                for (let i=1; i<pts.length; i++) {
+                    if (Math.abs(pts[i][1]-pts[i-1][1]) < 900) path([pts[i-1], pts[i]],'#a3d6fca6',1.6);
+                }
+            }
+            if (!horizon) label(group.id.toUpperCase(), ...project(group.center*rad,-.41));
+        }
+        for (const [l,b,m] of sky.stars) {
+            const [x,y] = project(l*rad,b*rad);
+            if (Math.abs(x)>840 || Math.abs(y)>505) continue;
+            dot(x,y,Math.max(.85, 5.1-m*.72),m<3 ? '#fff' : '#d9e6ff9c');
+            if (m<2) glow(x,y,15,ice,'a0');
+        }
+        const [x,y] = project(lon,0);
+        if (horizon) {
+            // Name the nearest plotted figure, without implying an IAU boundary.
+            const separation = group => Math.abs(Math.atan2(sin(group.center*rad-lon),cos(group.center*rad-lon)));
+            const nearest = sky.zodiac.reduce((a,b) => separation(a) < separation(b) ? a : b);
+            if (lines.checked) label('NEAREST FIGURE  ·  ' + nearest.name.toUpperCase(), 0, -414);
+            path([[-820,y],[820,y]],'#ffe3ad66',1,[5,8]);
+            glow(x,y,180,'#ffd79f','ed');
+            glow(x,y,85,'#fff7ce','ff');
+            for (let i=0; i<3; i++) {
+                ctx.beginPath();
+                for (let k=-900; k<=900; k+=3) {
+                    const ridge = Math.abs(k) * .23 * (1 + .19*sin(k*.02+i) + .09*sin(k*.05) + .05*cos(k*.17+i));
+                    ctx.lineTo(k, y+15+50*i-ridge);
+                }
+                ctx.lineTo(900,650);
+                ctx.lineTo(-900,650);
+                ctx.fillStyle = ['#4c4055','#212843','#0b172b'][i];
+                ctx.fill();
+            }
+            label('E',0,388);
+            const edge = 500*canvas.width/Math.min(canvas.width,canvas.height);
+            const fade = ctx.createLinearGradient(-edge,0,edge,0);
+            fade.addColorStop(0,'transparent');
+            fade.addColorStop(.18,'white');
+            fade.addColorStop(.82,'white');
+            fade.addColorStop(1,'transparent');
+            ctx.globalCompositeOperation = 'destination-in';
+            ctx.fillStyle = fade;
+            ctx.fillRect(-1500,-900,3000,1800);
+            ctx.globalCompositeOperation = 'source-over';
+        } else {
+            label('MARCH', 0, -5, gold);
+            label('EQUINOX', 0, 35, gold);
+            path([[x*.31,y*.31],[x,y]],'#ffda98ac',1.7,[6,9]);
+        }
+        glow(x,y,48,gold,'ff');
+        dot(x,y,horizon?26:10,'#fff8da');
+    }
+
+    function draw() {
+        if (!size) return;
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        const scale = Math.min(canvas.width,canvas.height)/1000;
+        ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
+        if (step === 2 || step === 3) {
+            if (sky) skyView();
+            else label('Star catalogue unavailable',0,0);
+            return;
+        }
+        for (const [x,y,b] of dust) {
+            dot(x,y, .55+2.1*b**6, b>.92 ? '#d9efffc9' : '#bef4ff6e');
+            if (b>.985) glow(x,y,15,ice,'66');
+        }
+        if (step < 2) earth();
+        else {
+            for (const r of [312, 410, 483]) curve(a => [r*sin(a),-r*cos(a)], '#93cdf688', 1.5);
+            for (let i=0; i<144; i++) {
+                const a = tau*(i+6)/144;
+                path([[483*sin(a),-483*cos(a)],[(i%12?470:312)*sin(a),-(i%12?470:312)*cos(a)]], '#acd6ff88');
+            }
+            const a = tau*age/12;
+            glow(410*sin(a),-410*cos(a),150,gold,'98');
+            label('30°',0,-155,gold);
+            label('2,160 YR',0,180);
+        }
+    }
+
+    function resize() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        size = Math.min(width,height);
+        const ratio = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(width*ratio);
+        canvas.height = Math.round(height*ratio);
+        draw();
+    }
+    function update() {
+        let text;
+        if (step === 4) {
+            signs.forEach((btn,i) => btn.setAttribute('aria-pressed', i+1 === age));
+            chapter.textContent = ages[age].name + ' →';
+            chapter.href = ages[age].href;
+            text = ages[age].name;
+            range.value = age;
+        } else if (step === 0) {
+            range.value = hours * 60;
+            text = Math.floor(range.value/60) + 'h ' + range.value%60 + 'm';
+        } else {
+            range.value = years;
+            text = years === 0 ? 'J2000' : '−' + Math.round(years).toLocaleString('en') + ' yr';
+        }
+        range.setAttribute('aria-valuetext',text);
+        output.textContent = text;
+        draw();
+    }
+    function stop() {
+        playing = false;
+        cancelAnimationFrame(raf);
+        run.textContent = Number(range.value) === Number(range.max) ? 'Replay' : 'Play';
+    }
+    function seek(value) {
+        settle();
+        if (step === 0) hours = value/60;
+        else if (step === 4) {
+            age = Math.round(value);
+            if (!ages[age].el.classList.contains("is-active")) ages[age].el.click();
+        } else years = value;
+        update();
+    }
+    function play(now) {
+        if (!playing) return;
+        const max = Number(range.max);
+        const value = step === 0 ? hours*60 : years;
+        const delta = (now-last) * max / (step === 0 ? 15000 : 30000);
+        last = now;
+        seek(Math.min(max, value+delta));
+        if (value+delta >= max) stop();
+        else raf = requestAnimationFrame(play);
+    }
+    const titles = ['Rotation','Precession','Sky','Horizon','Ages'];
+    let zoom = 0, transition;
+    function settle() {
+        cancelAnimationFrame(transition);
+        zoom = step === 0 ? 0 : 1;
+    }
+    function view(index) {
+        const move = step < 2 && index < 2 && step !== index && !motion.matches;
+        const from = zoom;
+        step = index;
+        settle();
+        if (move) {
+            const start = performance.now();
+            const to = zoom;
+            zoom = from;
+            transition = requestAnimationFrame(function frame(now) {
+                const t = clamp((now-start)/950);
+                zoom = from + (to-from) * t*t*(3-2*t);
+                draw();
+                if (t < 1) transition = requestAnimationFrame(frame);
+            });
+        }
+        articles.forEach((article,i) => article.hidden = i !== step);
+        prev.disabled = !step;
+        next.textContent = step === 4 ? 'Explore the ages ↓' : titles[step+1] + ' →';
+        find('.wheel__lines').hidden = step !== 2 && step !== 3;
+        find('.wheel__scale').textContent = step === 0 ? 'Elapsed time' :
+            step === 4 ? 'Select an age' : 'Years before J2000';
+        run.hidden = step === 4 || motion.matches;
+        ring.hidden = step !== 4;
+        range.min = step === 4 ? 1 : 0;
+        range.max = step === 4 ? 12 : step === 0 ? 1440 : period;
+        update();
+        stop();
+        if (nav.contains(document.activeElement) && wheel.getBoundingClientRect().top < -50 && innerWidth <= 800) {
+            wheel.scrollIntoView({behavior:'instant'});
+        }
+    }
+    next.onclick = () => {
+        if (step < 4) view(step+1);
+        else location.hash = 'observatory';
+    };
+    prev.onclick = () => view(step-1);
+    range.oninput = () => { seek(Number(range.value)); stop(); };
+    lines.onchange = draw;
+    run.onclick = () => {
+        if (playing) return stop();
+        if (Number(range.value) === Number(range.max)) seek(0);
+        last = performance.now();
+        playing = true;
+        run.textContent = 'Pause';
+        raf = requestAnimationFrame(play);
+    };
+    signs.forEach((btn,i) => {
+        const a = tau*(i+1)/12;
+        btn.style.setProperty("--dx", sin(a));
+        btn.style.setProperty("--dy", cos(a));
+        btn.onclick = () => seek(i+1);
+    });
+    root.addEventListener('agechange', e => {
+        if (e.detail && e.detail !== age) {
+            age = e.detail;
+            if (step === 4) update();
+        }
+    });
+    let drag;
+    canvas.onpointerdown = e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        stop();
+        canvas.setPointerCapture(e.pointerId);
+        drag = {x:e.clientX, start:Number(range.value), bounds:canvas.getBoundingClientRect()};
+    };
+    canvas.onpointermove = e => {
+        if (!drag || !canvas.hasPointerCapture(e.pointerId)) return;
+        if (step === 4) {
+            const x = e.clientX - drag.bounds.left - drag.bounds.width/2;
+            const y = e.clientY - drag.bounds.top - drag.bounds.height/2;
+            const sector = Math.round(Math.atan2(x,-y)*12/tau);
+            if (Math.hypot(x,y) > size*.2) seek(sector > 0 ? sector : sector + 12);
+        } else {
+            seek(Number(range.max)*clamp(drag.start/Number(range.max) + (e.clientX-drag.x)/size));
+        }
+        stop();
+    };
+    canvas.onlostpointercapture = () => drag = null;
+    motion.addEventListener('change', () => {
+        stop();
+        settle();
+        run.hidden = step === 4 || motion.matches;
+        draw();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+    new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) { stop(); settle(); }
+        else draw();
+    }).observe(canvas);
+    catalogue.then(data => { sky = data; draw(); });
+    fetch(canvas.dataset.mask).then(r => {
+        if (!r.ok) throw Error();
+        return r.arrayBuffer();
+    }).then(buffer => {
+        land = new Uint8Array(buffer);
+        draw();
+    }).catch(() => { /* Retain the axis and shaded sphere offline. */ });
+    find('.wheel__figure').hidden = nav.hidden = find('.wheel__controls').hidden = false;
+    wheel.dataset.ready = '';
+    view(0);
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+    if ((new URLSearchParams(location.search).has('age') && !location.hash) || location.hash === '#observatory') {
+        root.querySelector('[data-stage]').scrollIntoView({behavior:'instant'});
+    }
+};
