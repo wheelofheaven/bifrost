@@ -89,7 +89,6 @@
         }
 
         &:focus {
-            outline: none;
             border-color: var(--color-accent-primary);
             background: var(--color-background);
             box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
@@ -157,7 +156,6 @@
         background-position: right 0.5rem center;
 
         &:focus {
-            outline: none;
             border-color: var(--color-accent-primary);
         }
 
@@ -1127,7 +1125,6 @@
         }
 
         &:focus {
-            outline: none;
             border-color: var(--color-accent-primary);
             background: var(--color-background);
         }
@@ -1162,7 +1159,6 @@
     transition: all 0.2s ease;
 
     &:focus {
-        outline: none;
         border-color: var(--color-accent-primary);
         background: var(--color-background);
     }
@@ -1298,7 +1294,6 @@
         &:focus-visible {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.18);
-            outline: none;
 
             &::before {
                 opacity: 0.75;

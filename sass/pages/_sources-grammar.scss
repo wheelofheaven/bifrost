@@ -66,6 +66,8 @@
 
     &__filter,
     &__cited-toggle {
+        max-width: 100%;
+        white-space: normal;
         border-radius: 999px;
         border-color: var(--color-hairline);
         background: transparent;

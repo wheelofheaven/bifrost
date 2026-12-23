@@ -95,7 +95,6 @@
     &:focus {
         background-color: var(--color-hover);
         color: var(--color-text);
-        outline: none;
     }
 
     svg {
@@ -164,7 +163,6 @@
     &:focus {
         background-color: var(--color-hover);
         color: var(--color-accent-primary);
-        outline: none;
         transform: translateY(-1px);
     }
 }

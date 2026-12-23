@@ -28,7 +28,8 @@
         gap: 0.45rem;
         row-gap: 0.25rem;
 
-        > * {
+        // The translation badge is a sentence, not a date: it may wrap.
+        > :not(.translation-badge) {
             white-space: nowrap;
         }
     }

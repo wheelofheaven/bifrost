@@ -180,7 +180,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:hover,
         &:focus-visible {
             background-color: var(--color-hover);
-            outline: none;
 
             .read__path-arrow {
                 opacity: 1;
@@ -228,7 +227,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:focus-visible {
             background-color: var(--color-hover);
             color: var(--color-text);
-            outline: none;
         }
 
         &:focus-visible {
@@ -380,7 +378,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:hover,
         &:focus-visible {
             color: var(--color-accent-primary);
-            outline: none;
 
             .read__featured-chevron {
                 color: var(--color-accent-primary);
@@ -474,7 +471,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
         &:hover,
         &:focus {
-            outline: none;
             transform: translateX(2px);
 
             .read__featured-item-title {

@@ -390,15 +390,17 @@ body:has(.notification-stack:not([data-visible-count="0"])) {
 // markup for assistive technology and for anyone who widens the screen.
 @media (max-width: 767px) {
     .notification-card--translation {
+        // The actions move under the text only when the text would get less
+        // than 8rem: at large text sizes it was squeezed to a letter wide.
         .notification-card__inner {
-            flex-wrap: nowrap;
+            flex-wrap: wrap;
             align-items: center;
             padding-block: 0.4rem;
         }
 
         .notification-card__text {
             display: -webkit-box;
-            flex: 1 1 0;
+            flex: 1 1 8rem;
             min-width: 0;
             overflow: hidden;
             font-size: 0.75rem;

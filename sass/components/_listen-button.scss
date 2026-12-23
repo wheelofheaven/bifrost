@@ -469,7 +469,6 @@
         &:hover,
         &:focus-visible {
             animation-duration: 2.5s;
-            outline: none;
         }
         &:hover .audio-player__cinematic-hint,
         &:focus-visible .audio-player__cinematic-hint {
@@ -640,7 +639,6 @@
         &:hover, &:focus-visible {
             background-color: var(--color-hover);
             color: var(--color-accent-primary);
-            outline: none;
         }
 
         &.is-current {

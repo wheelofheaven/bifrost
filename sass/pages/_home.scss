@@ -41,6 +41,14 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         scroll-behavior: auto;
         scroll-snap-type: none;
     }
+
+    // The top of the page is a snap point too. On translated pages the
+    // notice above the first section appears after the first layout, and
+    // the browser kept the first section snapped by scrolling 110px down,
+    // so the page opened with the notice out of sight.
+    body {
+        scroll-snap-align: start;
+    }
 }
 
 .landing {

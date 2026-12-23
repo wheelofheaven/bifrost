@@ -251,7 +251,6 @@
         }
 
         &:focus {
-            outline: none;
             border-color: var(--color-accent-primary);
             background: var(--color-background);
             box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
@@ -4050,7 +4049,6 @@
             &:focus-visible {
                 color: var(--color-accent-primary);
                 background-color: var(--color-hover);
-                outline: none;
             }
 
             &[aria-selected="true"] {

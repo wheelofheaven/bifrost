@@ -72,6 +72,16 @@ ol {
     overflow-wrap: break-word;
 }
 
+// German joins words into long compounds that, at large text sizes on a
+// phone, are wider than the screen and pushed boxes off it. Hyphenation
+// lets such a word break at a syllable; short words are left alone.
+@media (max-width: 640px) {
+    :lang(de) {
+        hyphens: auto;
+        hyphenate-limit-chars: 10 4 4;
+    }
+}
+
 // Page titles stand in flexible rows, where only `anywhere` lets them shrink.
 :where(main h1) {
     max-width: 100%;

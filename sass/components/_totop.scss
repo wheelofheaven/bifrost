@@ -17,21 +17,26 @@
     z-index: 110;
     opacity: 0;
     pointer-events: none;
+    // Hidden, not just transparent, so the keyboard skips it while it is
+    // invisible; the delay lets it fade out first.
+    visibility: hidden;
     transition:
         opacity 0.3s ease,
         transform 0.3s ease,
-        bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        visibility 0s linear 0.3s;
 
     &:hover,
     &:focus {
         background-color: var(--color-hover);
         transform: scale(1.05);
-        outline: none;
     }
 
     &--visible {
         opacity: 1;
         pointer-events: auto;
+        visibility: visible;
+        transition-delay: 0s;
     }
 }
 
@@ -131,7 +136,6 @@
         background-color: var(--color-hover);
         transform: scale(1.05);
         color: var(--color-text);
-        outline: none;
     }
 
     @media (min-width: 1000px) {

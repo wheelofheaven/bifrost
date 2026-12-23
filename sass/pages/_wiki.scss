@@ -494,7 +494,6 @@
         &:focus-visible {
             border-color: var(--color-accent-primary);
             color: var(--color-accent-primary);
-            outline: none;
         }
 
         &:focus-visible {
@@ -547,7 +546,6 @@
         &:hover,
         &:focus-visible {
             color: var(--color-accent-primary);
-            outline: none;
         }
 
         &:focus-visible {

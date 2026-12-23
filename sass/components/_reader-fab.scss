@@ -82,7 +82,6 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:hover,
         &:focus-visible {
             background-color: var(--color-hover);
-            outline: none;
         }
 
         // Two stacked icons (menu + close) cross-fade as state flips so
@@ -273,7 +272,6 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:hover,
         &:focus-visible {
             background-color: var(--color-hover);
-            outline: none;
         }
 
         svg {
@@ -369,7 +367,6 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:focus-visible {
             background-color: var(--color-hover);
             border-color: var(--color-border);
-            outline: none;
         }
 
         &[aria-disabled="true"] {
@@ -515,7 +512,6 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:focus-visible {
             background-color: var(--color-hover);
             color: var(--color-text);
-            outline: none;
         }
 
         svg {
@@ -553,7 +549,6 @@ $_fab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         &:hover,
         &:focus-visible {
             background-color: var(--color-hover);
-            outline: none;
         }
 
         &--active {

@@ -29,8 +29,10 @@
     color: var(--color-text-muted);
     cursor: help;
     user-select: none;
-    line-height: 1;
-    white-space: nowrap;
+    // One line while it fits; at large text sizes it wraps inside the
+    // column instead of running off the screen.
+    max-width: 100%;
+    line-height: 1.2;
 
     &__dot {
         width: 0.5rem;

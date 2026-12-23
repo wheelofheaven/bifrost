@@ -180,7 +180,6 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     &:hover,
     &:focus-visible {
-        outline: none;
         background: var(--color-text);
         color: var(--color-background);
 
@@ -320,16 +319,3 @@ $_landing-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-// ---- Heading override for timeline-overview opening section ----
-// On the timeline overview, the opening section uses the body background
-// (not a video), so the heading should sit in regular text colour.
-.landing-section--timeline-opening {
-    .landing-section__heading,
-    .landing-section__eyebrow {
-        color: var(--color-text);
-    }
-
-    .landing-section__sub {
-        color: var(--color-text-muted);
-    }
-}

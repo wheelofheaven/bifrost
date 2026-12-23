@@ -75,7 +75,7 @@
     // rules (`.info-page__content :is(p, li) a`).
     & &__link {
         display: grid;
-        grid-template-columns: 1.75rem 1fr auto;
+        grid-template-columns: 1.75rem minmax(0, 1fr) auto; // minmax: the title may shrink at large text sizes
         align-items: baseline;
         gap: 0.5rem;
         min-height: 44px;
@@ -108,7 +108,9 @@
 
     &__time {
         @include grammar.grammar-eyebrow;
-        white-space: nowrap;
+        // "1 min" stays on one line; it may wrap only when the text is so
+        // large that the row cannot hold it.
+        text-align: end;
     }
 }
 
@@ -254,7 +256,9 @@
         font-size: 0.625rem;
         letter-spacing: 0.06em;
         vertical-align: 0.1em;
-        white-space: nowrap;
+        // A tag can be a short phrase; it wraps inside the row when the
+        // text is large instead of running off the screen.
+        max-width: 100%;
 
         // A rounded border cannot take a border-image, so the band is
         // painted under a transparent border and masked by the fill.

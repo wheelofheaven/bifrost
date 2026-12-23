@@ -36,7 +36,9 @@
         }
 
         @media (max-width: 900px) {
-            grid-template-columns: 1fr;
+            // minmax(0, …): a bare 1fr grows to its widest unbreakable
+            // piece, which at large text sizes pushed the page off screen.
+            grid-template-columns: minmax(0, 1fr);
             grid-template-areas:
                 "main"
                 "sidebar";
@@ -95,7 +97,6 @@
         }
 
         &:focus-visible {
-            outline: none;
         }
     }
 
@@ -410,7 +411,6 @@
             border-color: var(--color-accent-primary);
             color: var(--color-accent-primary);
             background: var(--color-hover);
-            outline: none;
         }
 
         &:focus-visible {

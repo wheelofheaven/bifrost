@@ -91,7 +91,7 @@
         link.addEventListener('mouseenter', handleMouseEnter);
         link.addEventListener('mouseleave', handleMouseLeave);
         link.addEventListener('focus', handleMouseEnter);
-        link.addEventListener('blur', handleMouseLeave);
+        link.addEventListener('blur', handleBlur);
     });
 
     let hideTimeout;
@@ -140,7 +140,17 @@
         if (currentLink === link) {
             if (entry && entry.title) termEl.textContent = entry.title;
             defEl.textContent = (entry && entry.definition) || tooltip.dataset.labelNone || 'No definition available.';
+            positionTooltip(link);
         }
+    }
+
+    // Keyboard: the note goes when focus moves on, at once, so it never
+    // covers the next link.
+    function handleBlur(e) {
+        if (tooltip.contains(e.relatedTarget)) return;
+        clearTimeout(hideTimeout);
+        hideTooltip();
+        currentLink = null;
     }
 
     function handleMouseLeave() {
@@ -227,17 +237,19 @@
 
     function positionTooltip(link) {
         const linkRect = link.getBoundingClientRect();
-        const tooltipHeight = 120; // Approximate tooltip height
+        // Measured (visibility: hidden keeps the box): the note above a
+        // link has to end above it, and no transform may lift it (see the
+        // centering note below), so its own height sets its top.
+        const tooltipHeight = tooltip.offsetHeight || 120;
         const padding = 10;
 
         // Position below the link by default
         let top = linkRect.bottom + padding;
         let left = linkRect.left + (linkRect.width / 2);
 
-        // Check if tooltip would go below viewport
-        if (top + tooltipHeight > window.innerHeight - padding) {
-            // Position above instead
-            top = linkRect.top - padding;
+        // Above instead when it would run off the bottom and fits above.
+        if (top + tooltipHeight > window.innerHeight - padding && linkRect.top - padding - tooltipHeight > padding) {
+            top = linkRect.top - padding - tooltipHeight;
             tooltip.classList.remove('glossary-tooltip--bottom');
         } else {
             tooltip.classList.add('glossary-tooltip--bottom');

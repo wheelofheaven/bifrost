@@ -1,11 +1,13 @@
 // Floating buttons step aside while the reader scrolls down (see
 // static/js/fab-tuck.js). Opacity only: these are glass surfaces, and a
 // transform on them risks WebKit dropping their backdrop-filter. An open
-// reader panel is never hidden.
+// reader panel is never hidden, and neither is a button that has keyboard
+// focus: Tab scrolls the page down, which tucked the button it had just
+// focused.
 body.fabs-tucked {
-    .search-fab,
-    .to-top,
-    .reader-fab:not([data-state="expanded"]) {
+    .search-fab:not(:focus-visible),
+    .to-top:not(:focus-visible),
+    .reader-fab:not([data-state="expanded"]):not(:has(:focus-visible)) {
         opacity: 0;
         pointer-events: none;
     }

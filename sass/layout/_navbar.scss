@@ -258,7 +258,6 @@ html:has(body.mobile-nav-open) {
             &:focus {
                 background-color: rgba(255, 255, 255, 0.08);
                 color: var(--color-on-accent, #fff);
-                outline: none;
             }
 
             &:active {
@@ -488,7 +487,6 @@ html:has(body.mobile-nav-open) {
                 }
 
                 &:focus {
-                    outline: none;
                 }
             }
 
@@ -1028,7 +1026,6 @@ html:has(body.mobile-nav-open) {
                 }
 
                 &:focus {
-                    outline: none;
                 }
             }
 
