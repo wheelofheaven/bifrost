@@ -1,6 +1,6 @@
 // Five views of the same mechanism. Astronomy uses elapsed time before
 // J2000. The last view intentionally switches to editorial age IDs.
-window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
+window.mountWheel = function (root, catalogue, ages, initialAge, motion, palette) {
     'use strict';
     const wheel = root.querySelector('.wheel');
     const find = selector => wheel.querySelector(selector);
@@ -18,12 +18,12 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     const signs = [...ring.querySelectorAll('button')];
     const chapter = find('[data-chapter]');
     const output = find('[data-output]');
-    const gold = '#ffda98', ice = '#9ddfff', pale = '#d8edff';
+    let gold, ice, pale;
     const tau = Math.PI * 2, rad = tau / 360;
     const tilt = 23.44 * rad, sin = Math.sin, cos = Math.cos;
     const period = 25772;
     let step = 0, hours = 0, years = 0, age = initialAge || 12;
-    let sky, land, size, playing = false, raf, last;
+    let sky, land, size, edge, playing = false, raf, last;
 
     const clamp = v => Math.max(0, Math.min(1, v));
 
@@ -64,7 +64,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     let seed = 73;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const dust = Array.from({length: 1150}, () =>
-        [(random() - .5) * 1650, (random() - .5) * 1100, random()]);
+        [(random() - .5) * 2, (random() - .5) * 2, random()]);
     const surface = document.createElement('canvas');
     const paint = surface.getContext('2d');
     const texture = new Uint8Array(1024 * 512);
@@ -97,6 +97,8 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
             img = paint.createImageData(dim, dim);
         }
         const pixels = img.data;
+        // Tie the unlit limb to Bifrost charcoal. Lift the shadows on paper.
+        const shadow = palette.light ? 1 : 0;
         for (let j = 0; j < dim; j++) {
             const y = 1 - (j + .5) * 2 / dim;
             for (let i = 0; i < dim; i++) {
@@ -117,16 +119,16 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
                 const haze = cloud*130 + clamp((Math.abs(lat)-1.27)*6)*150;
                 const spec = continent ? 0 : 72 * Math.pow(clamp(-.44*x + .32*y + .835*z), 48);
                 const o = (j*dim + i)*4;
-                pixels[o] = 5 + light * ((continent ? 108*relief : 8) + haze + spec) + 92*air;
-                pixels[o+1] = 15 + light * ((continent ? 125*relief+43 : 65*relief+36) + haze + spec) + 167*air;
-                pixels[o+2] = 34 + light * ((continent ? 95*relief+24 : 95*relief+52) + haze + spec) + 210*air;
+                pixels[o] = 18 + 9*shadow + light * ((continent ? 92*relief : 7) + haze + spec) + 114*air;
+                pixels[o+1] = 23 + 8*shadow + light * ((continent ? 118*relief+43 : 62*relief+33) + haze + spec) + 166*air;
+                pixels[o+2] = 29 + 5*shadow + light * ((continent ? 101*relief+29 : 96*relief+53) + haze + spec) + 188*air;
                 pixels[o+3] = 255;
             }
         }
         paint.putImageData(img, 0, 0);
-        glow(0, 0, r*1.38, '#3dafef', '88');
+        glow(0, 0, r*1.38, ice, palette.light ? '44' : '77');
         ctx.drawImage(surface, -r, -r, 2*r, 2*r);
-        curve(a => [r*cos(a), r*sin(a)], '#84d7ff88', 2);
+        curve(a => [r*cos(a), r*sin(a)], ice+'88', 2);
     }
 
     function earth() {
@@ -143,7 +145,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         ctx.translate(0, 55*zoom);
         if (zoom > 0) {
             ctx.globalAlpha = zoom;
-            for (let i = 0; i < 96; i++) path([[0,0], tip(tau*i/96)], '#ffd59924', 1);
+            for (let i = 0; i < 96; i++) path([[0,0], tip(tau*i/96)], gold+'24', 1);
             curve(tip, gold, 2.5);
             label('25,772 YR', 0, -448, gold);
             ctx.globalAlpha = 1;
@@ -156,9 +158,9 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         const eq = a => [r * (p[1]*cos(a) - p[0]*p[2]*sin(a))/h,
             r * (p[0]*cos(a) + p[1]*p[2]*sin(a))/h];
         path(Array.from({length: 101}, (_,i) => eq(i*Math.PI/100)), '#bbebffbb', 2);
-        path([[x,y],[-x,-y]], '#ffda9880', 2, [5,9]);
+        path([[x,y],[-x,-y]], gold+'80', 2, [5,9]);
         dot(x,y,8,gold);
-        glow(x,y,35,gold,'aa');
+        glow(x,y,35,gold,palette.light ? '42' : 'aa');
         if (!cone && zoom === 0) {
             path(Array.from({length: 26}, (_,i) => [-346*sin(tilt*i/25),-346*cos(tilt*i/25)]),gold,2);
             label('23.4°',-79,-364,gold);
@@ -183,14 +185,14 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
             return [-700*(delta*sin(tilt)+b*cos(tilt)), 176+700*(delta*cos(tilt)-b*sin(tilt))];
         };
         if (horizon) {
-            glow(0,220,840,'#408cd0','86');
-            glow(0,205,465,'#fb976a','bd');
+            glow(0,220,edge+450,'#a3c4f3',palette.light ? '52' : '46');
+            glow(0,205,650,'#f7a99c','bd');
         } else {
             // Polar chart of a band around the ecliptic. The equator has
             // latitude atan(-tan(obliquity) sin(longitude - equinox)).
             for (let i=0; i<120; i++) {
                 const a = tau*i/120;
-                path([project(a,0),project(a,i%10 ? -.018 : -.05)], '#ffda9988');
+                path([project(a,0),project(a,i%10 ? -.018 : -.05)], gold+'88');
             }
             curve(a => project(a,0), gold, 2);
             curve(a => project(a,-Math.atan(Math.tan(tilt)*sin(a-lon))),ice,2.5);
@@ -199,15 +201,15 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
             for (const segment of group.lines) {
                 const pts = segment.map(([l,b]) => project(l*rad,b*rad));
                 for (let i=1; i<pts.length; i++) {
-                    if (Math.abs(pts[i][1]-pts[i-1][1]) < 900) path([pts[i-1], pts[i]],'#a3d6fca6',1.6);
+                    if (Math.abs(pts[i][1]-pts[i-1][1]) < 900) path([pts[i-1], pts[i]],ice+'a6',1.6);
                 }
             }
             if (!horizon) label(group.id.toUpperCase(), ...project(group.center*rad,-.41));
         }
         for (const [l,b,m] of sky.stars) {
             const [x,y] = project(l*rad,b*rad);
-            if (Math.abs(x)>840 || Math.abs(y)>505) continue;
-            dot(x,y,Math.max(.85, 5.1-m*.72),m<3 ? '#fff' : '#d9e6ff9c');
+            if (Math.abs(x)>edge+8 || Math.abs(y)>505) continue;
+            dot(x,y,Math.max(.85, 5.1-m*.72),m<3 ? pale : palette.cool+'9c');
             if (m<2) glow(x,y,15,ice,'a0');
         }
         const [x,y] = project(lon,0);
@@ -216,42 +218,38 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
             const separation = group => Math.abs(Math.atan2(sin(group.center*rad-lon),cos(group.center*rad-lon)));
             const nearest = sky.zodiac.reduce((a,b) => separation(a) < separation(b) ? a : b);
             if (lines.checked) label('NEAREST FIGURE  ·  ' + nearest.name.toUpperCase(), 0, -414);
-            path([[-820,y],[820,y]],'#ffe3ad66',1,[5,8]);
-            glow(x,y,180,'#ffd79f','ed');
-            glow(x,y,85,'#fff7ce','ff');
-            for (let i=0; i<3; i++) {
+            path([[-edge,y],[edge,y]],gold+'66',1,[5,8]);
+            glow(x,y,180,'#fbcab5','ed');
+            glow(x,y,85,'#fbf8cc','ff');
+            // Fill the actual window, letting the distant peaks level off at the edges.
+            const ridges = palette.light ? ['#cfbaf0','#a3c4f3','#26488c'] : ['#665679','#394b65','#212529'];
+            ridges.forEach((color,i) => {
                 ctx.beginPath();
-                for (let k=-900; k<=900; k+=3) {
-                    const ridge = Math.abs(k) * .23 * (1 + .19*sin(k*.02+i) + .09*sin(k*.05) + .05*cos(k*.17+i));
+                for (let k=-edge; k<=edge+3; k+=3) {
+                    const ridge = Math.min(940, Math.abs(k)) * .23 * (1 + .19*sin(k*.02+i) + .09*sin(k*.05) + .05*cos(k*.17+i));
                     ctx.lineTo(k, y+15+50*i-ridge);
                 }
-                ctx.lineTo(900,650);
-                ctx.lineTo(-900,650);
-                ctx.fillStyle = ['#4c4055','#212843','#0b172b'][i];
+                ctx.lineTo(edge,650);
+                ctx.lineTo(-edge,650);
+                ctx.fillStyle = color;
                 ctx.fill();
-            }
-            label('E',0,388);
-            const edge = 500*canvas.width/Math.min(canvas.width,canvas.height);
-            const fade = ctx.createLinearGradient(-edge,0,edge,0);
-            fade.addColorStop(0,'transparent');
-            fade.addColorStop(.18,'white');
-            fade.addColorStop(.82,'white');
-            fade.addColorStop(1,'transparent');
-            ctx.globalCompositeOperation = 'destination-in';
-            ctx.fillStyle = fade;
-            ctx.fillRect(-1500,-900,3000,1800);
-            ctx.globalCompositeOperation = 'source-over';
+            });
+            label('E',0,388,'#f8f9fa');
         } else {
             label('MARCH', 0, -5, gold);
             label('EQUINOX', 0, 35, gold);
-            path([[x*.31,y*.31],[x,y]],'#ffda98ac',1.7,[6,9]);
+            path([[x*.31,y*.31],[x,y]],gold+'ac',1.7,[6,9]);
         }
-        glow(x,y,48,gold,'ff');
-        dot(x,y,horizon?26:10,'#fff8da');
+        glow(x,y,48,gold,palette.light ? '55' : 'ff');
+        if (palette.light) dot(x,y,horizon?29:14,gold);
+        dot(x,y,horizon?26:10,'#fbf8cc');
     }
 
     function draw() {
         if (!size) return;
+        gold = palette.axis;
+        ice = palette.grid;
+        pale = palette.star;
         ctx.setTransform(1,0,0,1,0,0);
         ctx.clearRect(0,0,canvas.width,canvas.height);
         const scale = Math.min(canvas.width,canvas.height)/1000;
@@ -261,16 +259,18 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
             else label('Star catalogue unavailable',0,0);
             return;
         }
-        for (const [x,y,b] of dust) {
-            dot(x,y, .55+2.1*b**6, b>.92 ? '#d9efffc9' : '#bef4ff6e');
+        const halfHeight = canvas.height/(2*scale);
+        for (const [u,v,b] of dust) {
+            const x = u*edge, y = v*halfHeight;
+            dot(x,y, .55+2.1*b**6, b>.92 ? pale+'b0' : palette.cool+'55');
             if (b>.985) glow(x,y,15,ice,'66');
         }
         if (step < 2) earth();
         else {
-            for (const r of [312, 410, 483]) curve(a => [r*sin(a),-r*cos(a)], '#93cdf688', 1.5);
+            for (const r of [312, 410, 483]) curve(a => [r*sin(a),-r*cos(a)], ice+'88', 1.5);
             for (let i=0; i<144; i++) {
                 const a = tau*(i+6)/144;
-                path([[483*sin(a),-483*cos(a)],[(i%12?470:312)*sin(a),-(i%12?470:312)*cos(a)]], '#acd6ff88');
+                path([[483*sin(a),-483*cos(a)],[(i%12?470:312)*sin(a),-(i%12?470:312)*cos(a)]], ice+'88');
             }
             const a = tau*age/12;
             glow(410*sin(a),-410*cos(a),150,gold,'98');
@@ -286,6 +286,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         canvas.width = Math.round(width*ratio);
         canvas.height = Math.round(height*ratio);
+        edge = size ? 500*width/size : 0;
         draw();
     }
     function update() {
@@ -473,4 +474,5 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     view(Math.max(0, views.findIndex(radio => radio.checked)));
     new ResizeObserver(resize).observe(canvas);
     resize();
+    return draw;
 };

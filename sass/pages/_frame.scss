@@ -16,7 +16,7 @@
 
 @use "grammar";
 
-$frame-containers: ".chronology, .about__container, .info-page__container, .faq__container, .author__container, .contributors, .contributor, .articles-feed__container, .newsroom__container, .wiki-section__container, .sources__container, .source-page__container, .section-page__container, .tradition-hub__container, .dataset, .read, .listen, .gallery, .contact-hero, .contact-container, .offline-page__container, .not-found, .genesis__container, .sheet, .passage";
+$frame-containers: ".chronology__frame, .about__container, .info-page__container, .faq__container, .author__container, .contributors, .contributor, .articles-feed__container, .newsroom__container, .wiki-section__container, .sources__container, .source-page__container, .section-page__container, .tradition-hub__container, .dataset, .read, .listen, .gallery, .contact-hero, .contact-container, .offline-page__container, .not-found, .genesis__container, .sheet, .passage";
 
 // Text-only pages: the reading measure, on the frame's left edge.
 $frame-measured: ".about__article, .info-page__article, .faq__article, .author__article, .contributor__article, .contributors > *, .dataset > *, .contact-container > *, .contact-hero__content, .offline-page__container > *, .not-found > *, .sheet > *, .passage > *";

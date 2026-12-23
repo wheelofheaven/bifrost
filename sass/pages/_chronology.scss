@@ -1,43 +1,83 @@
+@use "sass:list";
 @use "grammar";
 @use "wheel";
 @use "../abstracts/variables" as vars;
+@use "../abstracts/colors" as c;
 
-// Age colour → accent hue. Mirrors data/ages.json `color` values against
-// the Bifrost 500 shades so the scene tint matches the rest of the timeline.
+// Only the drawings reach the window edges. Keep the standard navbar offset.
+main:has(> .chronology) {
+    max-width: none;
+    padding-inline: 0;
+}
+
+// The chapter hues use pastel lines on charcoal and deep ink on paper.
 $chronology-age-colors: (
-    "yellow": #e6dc76,
-    "mauve": #9d81d9,
-    "blue": #5e91e5,
-    "cyan": #49b5d7,
-    "teal": #32cbd8,
-    "mint": #43d9bc,
-    "green": #6ddf7a,
-    "pink": #f7a99c,
-    "soft-pink": #ff949d,
-    "lavender": #d88bc9,
+    "yellow": (c.$yellow-300, c.$yellow-900),
+    "mauve": (c.$mauve-300, c.$mauve-900),
+    "blue": (c.$blue-300, c.$blue-900),
+    "cyan": (c.$cyan-300, c.$cyan-900),
+    "teal": (c.$teal-300, c.$teal-900),
+    "mint": (c.$mint-300, c.$mint-900),
+    "green": (c.$green-300, c.$green-900),
+    "pink": (c.$pink-300, c.$pink-900),
+    "soft-pink": (c.$soft-pink-300, c.$soft-pink-900),
+    "lavender": (c.$lavender-300, c.$lavender-900),
 );
 
+@mixin paper-sky {
+    --sky-axis: #{c.$yellow-900};
+    --sky-grid: #{c.$blue-800};
+    --sky-star: #{c.$gray-900};
+    --sky-cool: #{c.$blue-800};
+    --sky-warm: #{c.$pink-800};
+    --sky-light: 1;
+    @each $name, $pair in $chronology-age-colors {
+        &[data-active-color="#{$name}"] { --age-accent: #{list.nth($pair, 2)}; }
+    }
+}
+
 .chronology {
-    --age-accent: #5e91e5;
     @include grammar.grammar-prism;
-    --scene-height: clamp(20rem, 49svh, 36rem);
-    --orb: min(50vw, calc(var(--scene-height) * .85));
+    --sky-axis: #{c.$yellow-300};
+    --sky-grid: #{c.$cyan-300};
+    --sky-star: #{c.$gray-100};
+    --sky-cool: #{c.$blue-200};
+    --sky-warm: #{c.$pink-300};
+    --sky-light: 0;
+    @each $name, $pair in $chronology-age-colors {
+        &[data-active-color="#{$name}"] { --age-accent: #{list.nth($pair, 1)}; }
+    }
+    [data-theme="light"] & { @include paper-sky; }
+    @media (prefers-color-scheme: light) {
+        :root:not([data-theme]) & { @include paper-sky; }
+    }
+
+    --scene-height: clamp(20rem, 55svh, 44rem);
+    --orb: min(92vw, 58svh, 52rem);
     --sun-y: 55%;
     color: var(--color-text);
     > * { position: relative; }
-    @media (max-width: 50rem) {
-        --scene-height: min(84vw, clamp(17rem, 36svh, 25rem));
-        --orb: min(78vw, calc(var(--scene-height) * .85));
+    // Restore main's outer gutter on the framed content only.
+    @media (min-width: 1025px) {
+        .chronology__frame { max-width: min(78rem, 90vw); }
     }
-    @media (min-width: 42rem) and (max-height: 32rem) and (orientation: landscape) {
-        --scene-height: 17rem;
+    @media (max-width: 1024px) {
+        .chronology__frame { padding-inline: 1.75rem; }
+    }
+    @media (max-width: 768px) {
+        .chronology__frame { padding-inline: 1.5rem; }
+        --scene-height: clamp(17rem, min(100vw, 46svh), 30rem);
+        --orb: min(92vw, 47svh, 32rem);
+    }
+    @media (max-height: 32rem) and (orientation: landscape) {
+        --scene-height: max(17rem, 58svh);
     }
     &__chapter {
         padding-block: clamp(1.5rem, 5vw, 4rem);
         overflow-wrap: anywhere;
     }
-    &__body { @include wheel.spread; }
-    &__player { @include wheel.player; }
+    &__story { @include wheel.caption-row; }
+    &__readout { max-width: 64ch; }
     &__cinema {
         position: fixed;
         inset: 0;
@@ -50,13 +90,11 @@ $chronology-age-colors: (
         border: 0;
         background: var(--color-background);
         color: var(--color-text);
-        &::backdrop { background: #070e1b; }
+        &::backdrop { background: var(--color-background); }
         .chronology__player {
             display: flex;
             flex-direction: column;
             height: 100%;
-            border: none;
-            border-radius: 0;
         }
         .chronology__stage {
             flex: 1 1 0;
@@ -103,7 +141,7 @@ $chronology-age-colors: (
         color: var(--color-background);
     }
     &__chapter-art {
-        margin: clamp(1.5rem, 4vw, 3rem) 0 0;
+        margin: clamp(1.5rem, 4vw, 3rem) auto 0;
         img {
             width: 100%;
             aspect-ratio: 21 / 9;
@@ -115,20 +153,10 @@ $chronology-age-colors: (
         }
     }
 
-    // Scene tint driven by the active node's colour (set on the root by JS).
-    @each $name, $hex in $chronology-age-colors {
-        &[data-active-color="#{$name}"] { --age-accent: #{$hex}; }
-    }
-
     &__stage {
-        color: #eef2ff;
-        position: relative;
-        width: 100%;
-        height: var(--scene-height);
-        overflow: hidden;
-        background:
-            radial-gradient(130% 70% at 50% 112%, color-mix(in srgb, var(--age-accent) 18%, transparent) 0%, transparent 58%),
-            radial-gradient(circle at 50% 20%, #10142c 0%, #090c1c 55%, #04050c 100%);
+        @include wheel.sky;
+        height: clamp(20rem, 68svh, 60rem);
+        @media (max-width: 50rem) { height: clamp(18rem, 57svh, 40rem); }
         touch-action: pan-y pinch-zoom;
         cursor: grab;
         outline: none;
@@ -157,8 +185,8 @@ $chronology-age-colors: (
         font-weight: 600;
         letter-spacing: 0.18em;
         text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.9);
-        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+        color: var(--color-text);
+        text-shadow: 0 0 4px var(--color-background), 0 0 8px var(--color-background);
         pointer-events: none;
         z-index: 3;
     }
@@ -181,7 +209,7 @@ $chronology-age-colors: (
         border-radius: 50%;
         background: transparent;
         box-shadow:
-            0 0 1.8rem 0.2rem color-mix(in srgb, var(--age-accent) 60%, #9db8ff),
+            0 0 1.8rem 0.2rem color-mix(in srgb, var(--age-accent) 42%, #{c.$blue-300}),
             0 0 5.5rem 0.9rem color-mix(in srgb, var(--age-accent) 38%, transparent);
         opacity: 0.55;
         transition: box-shadow vars.$transition-slower ease;
@@ -192,7 +220,7 @@ $chronology-age-colors: (
         inset: 0;
         border-radius: 50%;
         overflow: hidden;
-        background: #04050c;
+        background: c.$gray-950;
         box-shadow: inset 0 2.5rem 5rem rgba(170, 200, 255, 0.14);
     }
 
@@ -240,7 +268,10 @@ $chronology-age-colors: (
         gap: .55rem;
         align-items: center;
         white-space: nowrap;
-        background: rgba(7, 14, 27, .8);
+        background: var(--raised-panel);
+        color: var(--color-text);
+        border: 1px solid var(--raised-line);
+        box-shadow: var(--raised-shadow);
         padding: .45rem .85rem;
         border-radius: 999px;
         font: 500 .9rem var(--font-family-tech);
@@ -277,6 +308,7 @@ $chronology-age-colors: (
         display: block;
         min-width: 0;
         flex: 1 1 10rem;
+        max-width: 26rem;
         min-height: 44px;
         padding-inline: .5rem;
         font: 1rem var(--font-family-body);

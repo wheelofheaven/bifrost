@@ -6,7 +6,7 @@ const { runInNewContext } = require('node:vm');
 
 // Exercise the two production controllers with a manual animation clock.
 // No drawing surface: these tests cover the controls and shared selection.
-function mount(search = '') {
+function mount(search = '', scene) {
     const elements = new Map();
     const frames = new Map();
     let now = 100, id = 0;
@@ -49,13 +49,29 @@ function mount(search = '') {
         after(player) { this.restored = player; }
     });
     const motion = element('motion');
+    class ThemeObserver {
+        constructor(fn) { scene.repaint = fn; }
+        observe() {}
+    }
+    if (scene) {
+        motion.matches = true;
+        for (const key of ['canvas','[data-sky]','surface']) {
+            Object.assign(element(key), {
+                clientWidth: 1280, clientHeight: 320,
+                getContext: () => scene.context
+            });
+        }
+    }
     const env = {
-        window: {ResizeObserver:Observer, IntersectionObserver:Observer, matchMedia:()=>motion},
+        window: {ResizeObserver:Observer, IntersectionObserver:Observer, matchMedia:()=>motion,
+            MutationObserver: scene && ThemeObserver},
+        MutationObserver: ThemeObserver,
         ResizeObserver: Observer, IntersectionObserver: Observer,
         CustomEvent: class { constructor(type, {detail}) {this.type=type;this.detail=detail;} },
         document: Object.assign(element('document'), {documentElement:{lang:'en'}, createElement:()=>element('surface')}),
-        fetch: () => new Promise(()=>{}), location: {search}, URLSearchParams,
-        getComputedStyle:()=>({getPropertyValue:()=>''}), performance:{now:()=>now},
+        fetch: () => scene ? Promise.resolve({json:()=>scene.sky}) : new Promise(()=>{}),
+        location: {search}, URLSearchParams,
+        getComputedStyle:()=>({getPropertyValue:key=>scene?.tokens[key] || ''}), performance:{now:()=>now},
         requestAnimationFrame(fn) { frames.set(++id,fn); return id; },
         cancelAnimationFrame(key) { frames.delete(key); }
     };
@@ -175,4 +191,43 @@ test('closing the full-screen sky restores its player, age and focus', () => {
     expand.click();
     assert.equal(cinema.open,false);
     assert.equal(picker.value,'5');
+});
+
+test('a theme change repaints both paused canvases and preserves selection', async () => {
+    const labels = new Map();
+    let rightmost = 0;
+    const scene = {
+        tokens: {'--sky-axis':'#fbf8cc', '--sky-grid':'#90dbf4', '--sky-star':'#f8f9fa',
+            '--sky-cool':'#d8e4fb', '--sky-warm':'#fde4cf', '--age-accent':'#a3c4f3'},
+        sky: {stars:[[0,1,1,0]], zodiac:[{id:'leo',name:'Leo',center:0,lines:[[[0,1],[1,2]]]}]},
+        context: {
+            createImageData(w,h) { return {data:new Uint8ClampedArray(4*w*h)}; },
+            createRadialGradient() { return {addColorStop(){}}; },
+            setTransform(){}, clearRect(){}, beginPath(){}, setLineDash(){}, stroke(){},
+            translate(){}, drawImage(){}, putImageData(){}, moveTo(){}, save(){}, restore(){},
+            arc(){}, fill(){}, fillRect(){}, scale(){},
+            lineTo(x) { rightmost = Math.max(rightmost,x); },
+            fillText(text) { labels.set(text,this.fillStyle); }
+        }
+    };
+    const {element,view,tick} = mount('?age=6',scene);
+    await new Promise(resolve=>setImmediate(resolve));
+    view(1);
+    tick();
+    assert.equal(labels.get('25,772 YR'),'#fbf8cc');
+    assert.equal(labels.get('LEO'),'#f8f9fa');
+    labels.clear();
+    Object.assign(scene.tokens, {'--sky-axis':'#5f5722', '--sky-star':'#212529', '--sky-light':'1'});
+    scene.repaint();
+    tick();
+    assert.equal(labels.get('25,772 YR'),'#5f5722');
+    assert.equal(labels.get('LEO'),'#212529');
+    assert.equal(element('[data-age-picker]').value,'6');
+    assert.equal(element('[data-run]').hidden,true);
+    view(2);
+    assert.equal(labels.get('MARCH'),'#5f5722');
+    view(3);
+    assert.ok(rightmost >= 2000, 'sunrise reaches the edge on a 4:1 canvas');
+    view(4);
+    assert.equal(labels.get('30°'),'#5f5722');
 });

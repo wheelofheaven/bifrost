@@ -62,7 +62,7 @@
     {% set today_name = ages_strings[today_slug]?.name or ages_i18n.en?[today_slug]?.name %}
     {% set today_event = ages_strings[today_slug]?.event or ages_i18n.en?[today_slug]?.event %}
     <section class="chronology__chapter" id="observatory" hidden tabindex="-1" aria-labelledby="age-title">
-        <div class="chronology__scrubber">
+        <div class="chronology__scrubber chronology__frame">
             <ol class="chronology__stops">
                 {% for age in ages_data %}
                 {% set slug = age.link | split(pat="/") | nth(n=2) %}
@@ -125,7 +125,7 @@
                         <span data-year></span>
                     </div>
                 </div>
-                <div class="chronology__deck">
+                <div class="chronology__deck chronology__frame">
                     <button type="button" class="chronology__play" data-play
                             aria-label="{{ trans(key='chronologyPlay', lang=detected_lang) }}"
                             data-label-play="{{ trans(key='chronologyPlay', lang=detected_lang) }}"
@@ -151,7 +151,7 @@
                     </button>
                 </div>
             </div>
-            <div class="chronology__story" id="chronology-chapter">
+            <div class="chronology__story chronology__frame" id="chronology-chapter">
                 <div class="chronology__intro">
                     <small>Project chronology · Reconstruction</small>
                     <h2 id="age-title" aria-live="polite" data-hud-name>{{ today_name }}</h2>
@@ -176,7 +176,7 @@
         </div>
         {% if today_age.vignette %}
         {% set t_avif = today_age.vignette | replace(from=".webp", to=".avif") %}
-        <figure class="chronology__chapter-art" data-readout-art>
+        <figure class="chronology__chapter-art chronology__frame" data-readout-art>
             <picture>
                 <source data-readout-art-avif srcset="{{ t_avif | escape_xml | safe }}" type="image/avif">
                 <img data-readout-art-img src="{{ today_age.vignette | escape_xml | safe }}" alt="{{ today_name }}" loading="lazy" decoding="async">
@@ -185,7 +185,7 @@
         {% endif %}
     </section>
 
-    <ol id="age-list" class="chronology__fallback">
+    <ol id="age-list" class="chronology__fallback chronology__frame">
         {% for age in ages_data %}
         {% set slug = age.link | split(pat="/") | nth(n=2) %}
         {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}

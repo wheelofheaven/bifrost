@@ -197,8 +197,18 @@
         requestDraw();
     }
 
-    function accentColor() {
-        return getComputedStyle(root).getPropertyValue('--age-accent').trim() || '#5e91e5';
+    // Read the same Bifrost tokens for both canvases, including paused frames.
+    var palette = {};
+    var redrawGuide;
+    function refreshPalette() {
+        var style = getComputedStyle(root);
+        ['axis', 'grid', 'star', 'cool', 'warm'].forEach(function (name) {
+            palette[name] = style.getPropertyValue('--sky-' + name).trim();
+        });
+        palette.light = style.getPropertyValue('--sky-light').trim() === '1';
+        palette.accent = style.getPropertyValue('--age-accent').trim();
+        if (redrawGuide) redrawGuide();
+        requestDraw();
     }
 
     function wrap180(d) {
@@ -215,10 +225,7 @@
     } catch (e) { /* keep fallback */ }
 
     function starColor(bv) {
-        if (bv < 0.1) return '198, 216, 255';
-        if (bv < 0.5) return '228, 237, 255';
-        if (bv < 1.0) return '255, 246, 230';
-        return '255, 226, 195';
+        return bv < 0.1 ? palette.cool : bv < 0.7 ? palette.star : palette.warm;
     }
 
     function draw(now) {
@@ -226,7 +233,7 @@
         ctx.clearRect(0, 0, W, H);
         if (!sky) return;
 
-        var accent = accentColor();
+        var accent = palette.accent;
         var fov = Math.min(88, Math.max(52, W / 15));  // horizontal degrees
         // Fit the tallest figure plus its label in the sky above the Sun.
         // Keep a single scale for every age so the stars never jump on selection.
@@ -241,7 +248,8 @@
 
         // Ecliptic line — a faint dotted guide through the sun.
         ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+        ctx.strokeStyle = palette.star;
+        ctx.globalAlpha = 0.18;
         ctx.lineWidth = 1;
         ctx.setLineDash([1, 7]);
         ctx.beginPath();
@@ -251,6 +259,7 @@
         ctx.restore();
 
         // Stars.
+        ctx.save();
         var margin = 30;
         for (var i = 0; i < sky.stars.length; i++) {
             var s = sky.stars[i];
@@ -265,16 +274,19 @@
                 a *= 0.82 + 0.18 * Math.sin(t * 1.9 + i * 2.399);
             }
             ctx.beginPath();
-            ctx.fillStyle = 'rgba(' + starColor(s[3]) + ',' + a.toFixed(3) + ')';
+            ctx.fillStyle = starColor(s[3]);
+            ctx.globalAlpha = a;
             ctx.arc(x, y, r, 0, 6.2832);
             ctx.fill();
             if (mag < 1.6) {
                 ctx.beginPath();
-                ctx.fillStyle = 'rgba(' + starColor(s[3]) + ',' + (a * 0.16).toFixed(3) + ')';
+                ctx.globalAlpha = a * 0.16;
                 ctx.arc(x, y, r * 3.2, 0, 6.2832);
                 ctx.fill();
             }
         }
+
+        ctx.restore();
 
         // Constellation figures + labels.
         var activeId = AGES[active].constId;
@@ -290,10 +302,10 @@
                 ctx.globalAlpha = 0.85;
                 ctx.lineWidth = 1.4;
                 ctx.shadowColor = accent;
-                ctx.shadowBlur = 9;
+                ctx.shadowBlur = palette.light ? 0 : 9;
             } else {
-                ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-                ctx.globalAlpha = 0.14;
+                ctx.strokeStyle = palette.star;
+                ctx.globalAlpha = 0.25;
                 ctx.lineWidth = 1;
             }
             ctx.lineJoin = 'round';
@@ -310,8 +322,8 @@
             }
             // Vertex dots on the active figure make the stick stars pop.
             if (isActive) {
-                ctx.shadowBlur = 6;
-                ctx.fillStyle = '#ffffff';
+                ctx.shadowBlur = palette.light ? 0 : 6;
+                ctx.fillStyle = palette.star;
                 for (var l2 = 0; l2 < c.lines.length; l2++) {
                     for (var p2 = 0; p2 < c.lines[l2].length; p2++) {
                         var vx = sx(c.lines[l2][p2][0]);
@@ -330,8 +342,8 @@
             ctx.font = '600 11px ' + bodyFont;
             try { ctx.letterSpacing = '3px'; } catch (e) { /* older engines */ }
             ctx.textAlign = 'center';
-            ctx.fillStyle = isActive ? accent : 'rgba(255,255,255,0.30)';
-            ctx.globalAlpha = isActive ? 0.95 : 0.5;
+            ctx.fillStyle = isActive ? accent : palette.star;
+            ctx.globalAlpha = isActive ? 1 : 0.72;
             ctx.fillText(c.name.toUpperCase(), lx, Math.max(20, ly));
             ctx.restore();
         }
@@ -342,10 +354,10 @@
 
         // Accent-tinted corona, breathing slowly.
         ctx.save();
-        ctx.globalCompositeOperation = 'screen';
+        ctx.globalCompositeOperation = palette.light ? 'source-over' : 'screen';
         var corona = ctx.createRadialGradient(cx, sunY, 0, cx, sunY, Math.min(W, H) * 0.34);
-        corona.addColorStop(0, 'rgba(255,250,235,0.55)');
-        corona.addColorStop(0.12, 'rgba(255,242,205,' + (0.30 * breath).toFixed(3) + ')');
+        corona.addColorStop(0, palette.light ? '#f3eaa0' : 'rgba(255,250,235,0.55)');
+        corona.addColorStop(0.12, (palette.light ? 'rgba(247,169,156,' : 'rgba(255,242,205,') + (0.30 * breath).toFixed(3) + ')');
         corona.addColorStop(0.4, 'rgba(255,232,185,' + (0.10 * breath).toFixed(3) + ')');
         corona.addColorStop(1, 'rgba(255,230,180,0)');
         ctx.fillStyle = corona;
@@ -366,7 +378,7 @@
 
         // Vertical diffraction spike, softer than the streak.
         ctx.save();
-        ctx.globalCompositeOperation = 'screen';
+        ctx.globalCompositeOperation = palette.light ? 'source-over' : 'screen';
         ctx.translate(cx, sunY);
         ctx.scale(0.018, 1);
         var spike = ctx.createRadialGradient(0, 0, 0, 0, 0, coreR * 14);
@@ -382,15 +394,15 @@
         // Chromatic rim + crisp core.
         ctx.save();
         ctx.beginPath();
-        ctx.fillStyle = 'rgba(255,236,190,0.85)';
+        ctx.fillStyle = palette.light ? palette.axis : 'rgba(255,236,190,0.85)';
         ctx.shadowColor = accent;
-        ctx.shadowBlur = 34;
+        ctx.shadowBlur = palette.light ? 0 : 34;
         ctx.arc(cx, sunY, coreR * 1.5, 0, 6.2832);
         ctx.fill();
         ctx.beginPath();
         ctx.fillStyle = '#fffdf6';
         ctx.shadowColor = 'rgba(255,244,210,0.95)';
-        ctx.shadowBlur = 22;
+        ctx.shadowBlur = palette.light ? 0 : 22;
         ctx.arc(cx, sunY, coreR, 0, 6.2832);
         ctx.fill();
         ctx.restore();
@@ -422,6 +434,7 @@
         });
         earths.forEach(function (e, k) { e.classList.toggle('is-active', k === i); });
         root.setAttribute('data-active-color', age.color);
+        palette.accent = getComputedStyle(root).getPropertyValue('--age-accent').trim();
 
         if (hudGlyph) {
             var g = age.el.querySelector('[data-glyph-src]');
@@ -648,8 +661,15 @@
     root.querySelector('#age-list').hidden = true;
     root.querySelector('[data-explore]').href = '#observatory';
     playBtn.hidden = reduceMotion;
+    refreshPalette();
+    if (window.MutationObserver) {
+        new MutationObserver(refreshPalette).observe(document.documentElement, {
+            attributes: true, attributeFilter: ['data-theme']
+        });
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', refreshPalette);
+    }
     if (window.mountWheel) {
-        window.mountWheel(root, catalogue, AGES, startIndex, preference);
+        redrawGuide = window.mountWheel(root, catalogue, AGES, startIndex, preference, palette);
     }
     resize();
     setPlayState('play');
