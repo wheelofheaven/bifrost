@@ -2,15 +2,15 @@
 
 {% block content %}
 {# /timeline/chronology — "The Equinox Observatory".
-   A full-viewport orbital scene (same route treatment as /map) for the
+   An orbital companion to the guide, showing the
    state of the Earth across the Great Year. A canvas star sky (real star
    positions + zodiac constellation figures in ecliptic coordinates, from
    static/data/zodiac-sky.json, built by scripts/build_zodiac_sky.py) pans
    with the precession behind a Sun anchored to the limb of a half-visible
    Earth orb whose face cross-fades through its age textures. A year
    counter rolls in the HUD and a 13-stop scrubber + Play control drive
-   the whole Great Year. Below the stage, a chapter card shows the active
-   age's vignette rendering (data/ages.json `vignette`) and narrative.
+   the whole Great Year. The adjacent text and the illustration below
+   follow the selected age.
 
    The narrative aligns the Sun with each named constellation in turn.
    The guide distinguishes this model from the equinox in the catalogue.
@@ -18,8 +18,8 @@
    Data: data/ages.json (13 entries: "In the beginning…" + 12 ages) with
    per-language names/events from data/ages.i18n.json. Scrubber buttons
    carry all state in data-* attributes; static/js/chronology.js drives
-   the canvas and the transitions. A visually-hidden ordered list
-   (revealed by <noscript>) keeps the chronology crawlable without JS. #}
+   the canvas and the transitions. An ordered list links to each chapter
+   until the interactive sky takes over. #}
 {% set ages_data = load_data(path="data/ages.json") %}
 {% set ages_i18n = load_data(path="data/ages.i18n.json") %}
 {% set ages_strings = ages_i18n[detected_lang] or ages_i18n.en %}
@@ -30,16 +30,18 @@
    cycle's Aquarius — which the unwrapping in chronology.js handles. #}
 {% set const_ids = ["aqr", "cap", "sgr", "sco", "lib", "vir", "leo", "cnc", "gem", "tau", "ari", "psc", "aqr"] %}
 
-{# Determine the "today" node: the age whose span contains the current year.
-   Computed here so the marker stays correct if the boundaries are edited. #}
-{% set today_year = 2026 %}
-{% set today_index = node_count - 1 %}
+{# Use the linked chapters for both the displayed spans and the sky clock.
+   The age registry supplies the artwork and order. #}
+{% set today_year = now() | date(format="%Y") | int %}
+{% set_global today_index = node_count - 1 %}
+{% set_global chapter_dates = [] %}
 {% for age in ages_data %}
-    {% set s = age.start | replace(from="−", to="") | replace(from="-", to="") | int %}
-    {% set e = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
-    {% set s_signed = s %}{% if age.start is starting_with(pat="−") %}{% set s_signed = 0 - s %}{% endif %}
-    {% set e_signed = e %}{% if age.end is starting_with(pat="−") %}{% set e_signed = 0 - e %}{% endif %}
-    {% if today_year >= s_signed and today_year < e_signed %}
+    {% set slug = age.link | split(pat="/") | nth(n=2) %}
+    {% set chapter = get_page(path="timeline/" ~ slug ~ ".md", lang=config.default_language) %}
+    {% set start = chapter.extra.start_year | int %}
+    {% set end = chapter.extra.end_year | int %}
+    {% set_global chapter_dates = [...chapter_dates, chapter.extra] %}
+    {% if today_year >= start and today_year < end %}
         {% set_global today_index = loop.index0 %}
     {% endif %}
 {% endfor %}
@@ -52,141 +54,126 @@
      data-sky-url="{{ get_url(path='data/zodiac-sky.json', cachebust=true) | safe }}"
      data-active-color="{{ ages_data | nth(n=today_index) | get(key='color') }}">
 
-    {# Visually-hidden hero keeps the h1/lede for SEO and screen readers;
-       the visible title lives in the stage overlay. Mirrors /map. #}
-    <header class="chronology__hero">
-        <h1 id="chronology-title">{{ page?.title }}</h1>
-        {% if page?.content %}
-        <div data-ai-summary="true">{{ page?.content | safe }}</div>
-        {% endif %}
-    </header>
-
     {% include "partials/wheel-guide.html" %}
-    {# =========================== The stage =========================== #}
-    <section id="observatory" tabindex="-1" class="chronology__stage" data-stage aria-labelledby="chronology-title">
-        <canvas class="chronology__sky" data-sky aria-hidden="true"></canvas>
-
-        {# Sun caption — pinned under the sun's canvas position (JS sets
-           --sun-y on the root). #}
-        <div class="chronology__sun-tag" aria-hidden="true">{{ trans(key="chronologyEquinoxLabel", lang=detected_lang) }}</div>
-
-        {# Earth — a half-visible orb rising from the bottom edge, one
-           texture layer per node, cross-faded by JS. #}
-        <div class="chronology__earth" data-earth-orb aria-hidden="true">
-            <div class="chronology__earth-atmo"></div>
-            <div class="chronology__earth-orb">
-                {% for age in ages_data %}
-                {% set avif = age.earth_texture | replace(from=".webp", to=".avif") %}
-                <picture class="chronology__earth-layer{% if loop.index0 == today_index %} is-active{% endif %}" data-earth="{{ loop.index0 }}">
-                    <source srcset="{{ avif | escape_xml | safe }}" type="image/avif">
-                    <img class="chronology__earth-img" src="{{ age.earth_texture | escape_xml | safe }}" alt="" loading="lazy" decoding="async">
-                </picture>
-                {% endfor %}
-                <div class="chronology__earth-shade"></div>
-            </div>
-        </div>
-
-        {# HUD — title centre, age identity left, rolling year right. #}
-        <div class="chronology__hud">
-            <div class="chronology__hud-age">
-                <span class="chronology__hud-glyph" data-hud-glyph aria-hidden="true"></span>
-                <div class="chronology__hud-meta">
-                    <h2 class="chronology__hud-name" data-hud-name></h2>
-                    <span class="chronology__hud-span" data-hud-span></span>
-                </div>
-            </div>
-            <div class="chronology__hud-title">
-                <a href="#wheel" class="chronology__back">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
-                    </svg>
-                    Back to the guide
-                </a>
-                <span class="chronology__eyebrow">Project chronology · Reconstruction</span>
-                <span class="chronology__title">{{ page?.title }}</span>
-            </div>
-            <div class="chronology__hud-year">
-                <span class="chronology__hud-year-label">{{ trans(key="chronologyYearLabel", lang=detected_lang) }}</span>
-                <span class="chronology__hud-year-value" data-year></span>
-            </div>
-        </div>
-
-        {# Deck — play control + the 13-stop age scrubber + scroll cue. #}
-        <div class="chronology__deck">
-            <button type="button" class="chronology__play" data-play
-                    aria-label="{{ trans(key='chronologyPlay', lang=detected_lang) }}"
-                    data-label-play="{{ trans(key='chronologyPlay', lang=detected_lang) }}"
-                    data-label-pause="{{ trans(key='chronologyPause', lang=detected_lang) }}"
-                    data-label-replay="{{ trans(key='chronologyReplay', lang=detected_lang) }}">
-                <svg class="chronology__play-icon chronology__play-icon--play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                <svg class="chronology__play-icon chronology__play-icon--pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-                <svg class="chronology__play-icon chronology__play-icon--replay" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/></svg>
-                <span class="chronology__play-label" data-play-label>{{ trans(key="chronologyPlay", lang=detected_lang) }}</span>
-            </button>
-
-            <select class="chronology__picker" aria-label="Choose an age" data-age-picker>
-                {% for age in ages_data %}
-                {% set slug = age.link | split(pat="/") | nth(n=2) %}
-                <option value="{{ loop.index0 }}"{% if loop.index0 == today_index %} selected{% endif %}>{{ ages_strings[slug]?.name or ages_i18n.en?[slug]?.name }}</option>
-                {% endfor %}
-            </select>
-            <div class="chronology__scrubber">
-                <span class="chronology__scrubber-track" aria-hidden="true">
-                    <span class="chronology__scrubber-fill" data-deck-fill></span>
-                </span>
-                <ol class="chronology__stops">
-                    {% for age in ages_data %}
-                    {% set slug = age.link | split(pat="/") | nth(n=2) %}
-                    {% set zslug = slug | replace(from="age-of-", to="") %}
-                    {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}
-                    {% set age_event = ages_strings[slug]?.event or ages_i18n.en?[slug]?.event %}
-                    {% set sy = age.start | replace(from="−", to="") | replace(from="-", to="") | int %}
-                    {% set ey = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
-                    {% set s_signed = sy %}{% if age.start is starting_with(pat="−") %}{% set s_signed = 0 - sy %}{% endif %}
-                    {% set e_signed = ey %}{% if age.end is starting_with(pat="−") %}{% set e_signed = 0 - ey %}{% endif %}
-                    <li class="chronology__stop-slot">
-                        <button type="button"
-                                class="chronology__stop{% if loop.index0 == today_index %} is-active is-today{% endif %}"
-                                data-node="{{ loop.index0 }}"
-                                data-color="{{ age.color }}"
-                                data-name="{{ age_name }}"
-                                data-event="{{ age_event }}"
-                                data-start-year="{{ s_signed }}"
-                                data-end-year="{{ e_signed }}"
-                                data-const="{{ const_ids | nth(n=loop.index0) }}"
-                                data-vignette="{{ age.vignette or '' }}"
-                                data-href="{{ get_url(path='timeline/' ~ slug, lang=detected_lang, trailing_slash=true) }}"
-                                {% if loop.index0 == today_index %}data-today="true"{% endif %}
-                                aria-label="{{ age_name }} · {{ <years.span from={age.start} to={age.end} lang={detected_lang} /> }}"
-                                title="{{ age_name }}">
-                            <span class="chronology__stop-glyph" data-glyph-src aria-hidden="true">
-                                {% if slug == "in-the-beginning" %}<span class="chronology__stop-spark">✦</span>{% else %}{{ <zodiac.icon name={zslug} size={18} /> }}{% endif %}
-                            </span>
-                        </button>
-                        {% if loop.index0 == today_index %}
-                        <span class="chronology__stop-tag">{{ trans(key="chronologyTodayLabel", lang=detected_lang) }}</span>
-                        {% endif %}
-                    </li>
-                    {% endfor %}
-                </ol>
-            </div>
-
-            <a class="chronology__more" href="#chronology-chapter" aria-label="{{ trans(key='timelineReadAge', lang=detected_lang) }}">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="6 9 12 15 18 9"/>
-                </svg>
-            </a>
-        </div>
-    </section>
-
-    {# --- Chapter card: the active age's vignette rendering + narrative.
-           Server-rendered with the TODAY node so it is meaningful
-           before/without JS. --- #}
+    {# Start the interactive figure on the current age. #}
     {% set today_age = ages_data | nth(n=today_index) %}
+    {% set today_dates = chapter_dates[today_index] %}
     {% set today_slug = today_age.link | split(pat="/") | nth(n=2) %}
     {% set today_name = ages_strings[today_slug]?.name or ages_i18n.en?[today_slug]?.name %}
     {% set today_event = ages_strings[today_slug]?.event or ages_i18n.en?[today_slug]?.event %}
-    <section class="chronology__chapter" id="chronology-chapter" aria-live="polite">
+    <section class="chronology__chapter" id="observatory" hidden tabindex="-1" aria-labelledby="age-title">
+        <div class="chronology__scrubber">
+            <ol class="chronology__stops">
+                {% for age in ages_data %}
+                {% set slug = age.link | split(pat="/") | nth(n=2) %}
+                {% set zslug = slug | replace(from="age-of-", to="") %}
+                {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}
+                {% set age_event = ages_strings[slug]?.event or ages_i18n.en?[slug]?.event %}
+                {% set dates = chapter_dates[loop.index0] %}
+                <li class="chronology__stop-slot">
+                    <button type="button"
+                            class="chronology__stop{% if loop.index0 == today_index %} is-active is-today{% endif %}"
+                            data-node="{{ loop.index0 }}"
+                            data-color="{{ age.color }}"
+                            data-name="{{ age_name }}"
+                            data-span="{{ <years.span from={dates.start_year} to={dates.end_year} lang={detected_lang} /> }}"
+                            data-event="{{ age_event }}"
+                            data-start-year="{{ dates.start_year }}"
+                            data-end-year="{{ dates.end_year }}"
+                            data-const="{{ const_ids | nth(n=loop.index0) }}"
+                            data-vignette="{{ age.vignette or '' }}"
+                            data-href="{{ get_url(path='timeline/' ~ slug, lang=detected_lang, trailing_slash=true) }}"
+                            {% if loop.index0 == today_index %}data-today="true"{% endif %}
+                            aria-label="{{ age_name }} · {{ <years.span from={dates.start_year} to={dates.end_year} lang={detected_lang} /> }}"
+                            title="{{ age_name }}">
+                        <span data-glyph-src aria-hidden="true">
+                            {% if slug == "in-the-beginning" %}✦{% else %}{{ <zodiac.icon name={zslug} size={20} /> }}{% endif %}
+                        </span>
+                    </button>
+                </li>
+                {% endfor %}
+            </ol>
+        </div>
+        <div class="chronology__body">
+            <dialog class="chronology__cinema" aria-label="Equinox sky"></dialog>
+            <div class="chronology__player">
+                <div class="chronology__stage" data-stage role="group" aria-label="Sky at the March equinox. Use arrow keys to move between ages.">
+                    <canvas class="chronology__sky" data-sky aria-hidden="true"></canvas>
+
+                    {# Sun caption — pinned under the sun's canvas position (JS sets
+                       --sun-y on the root). #}
+                    <div class="chronology__sun-tag" aria-hidden="true">{{ trans(key="chronologyEquinoxLabel", lang=detected_lang) }}</div>
+
+                    {# Earth — a half-visible orb rising from the bottom edge, one
+                       texture layer per node, cross-faded by JS. #}
+                    <div class="chronology__earth" data-earth-orb aria-hidden="true">
+                        <div class="chronology__earth-atmo"></div>
+                        <div class="chronology__earth-orb">
+                            {% for age in ages_data %}
+                            {% set avif = age.earth_texture | replace(from=".webp", to=".avif") %}
+                            <picture class="chronology__earth-layer{% if loop.index0 == today_index %} is-active{% endif %}" data-earth="{{ loop.index0 }}">
+                                <source srcset="{{ avif | escape_xml | safe }}" type="image/avif">
+                                <img class="chronology__earth-img" src="{{ age.earth_texture | escape_xml | safe }}" alt="" loading="lazy" decoding="async">
+                            </picture>
+                            {% endfor %}
+                            <div class="chronology__earth-shade"></div>
+                        </div>
+                    </div>
+
+                    <div class="chronology__clock">
+                        <span data-hud-glyph aria-hidden="true"></span>
+                        <span data-year></span>
+                    </div>
+                </div>
+                <div class="chronology__deck">
+                    <button type="button" class="chronology__play" data-play
+                            aria-label="{{ trans(key='chronologyPlay', lang=detected_lang) }}"
+                            data-label-play="{{ trans(key='chronologyPlay', lang=detected_lang) }}"
+                            data-label-pause="{{ trans(key='chronologyPause', lang=detected_lang) }}"
+                            data-label-replay="{{ trans(key='chronologyReplay', lang=detected_lang) }}">
+                        <svg class="chronology__play-icon chronology__play-icon--play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                        <svg class="chronology__play-icon chronology__play-icon--pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                        <svg class="chronology__play-icon chronology__play-icon--replay" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/></svg>
+                        <span class="chronology__play-label" data-play-label>{{ trans(key="chronologyPlay", lang=detected_lang) }}</span>
+                    </button>
+
+                    <select class="chronology__picker" aria-label="Choose an age" data-age-picker>
+                        {% for age in ages_data %}
+                        {% set slug = age.link | split(pat="/") | nth(n=2) %}
+                        <option value="{{ loop.index0 }}"{% if loop.index0 == today_index %} selected{% endif %}>{{ ages_strings[slug]?.name or ages_i18n.en?[slug]?.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" class="chronology__expand" data-expand aria-label="Full screen" aria-expanded="false" title="Full screen" hidden>
+                        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/>
+                            <path d="M2 6h4V2M14 6h-4V2M2 10h4v4M14 10h-4v4"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="chronology__story" id="chronology-chapter">
+                <div class="chronology__intro">
+                    <small>Project chronology · Reconstruction</small>
+                    <h2 id="age-title" aria-live="polite" data-hud-name>{{ today_name }}</h2>
+                    <div class="chronology__meta">
+                        <span data-hud-span>{{ <years.span from={today_dates.start_year} to={today_dates.end_year} lang={detected_lang} /> }}</span>
+                        <span class="chronology__readout-badge" data-readout-today hidden>
+                                {{ trans(key="chronologyYouAreHere", lang=detected_lang) }}
+                        </span>
+                    </div>
+                </div>
+                <div class="chronology__readout">
+                    <p class="chronology__readout-event" data-readout-event>{{ today_event }}</p>
+                    <a class="chronology__readout-cta" data-readout-cta href="{{ get_url(path='timeline/' ~ today_slug, lang=detected_lang, trailing_slash=true) }}">
+                        <span>{{ trans(key="timelineReadAge", lang=detected_lang) }}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                        </svg>
+                    </a>
+                    <a class="chronology__back" href="#guide">Back to the guide ↑</a>
+                </div>
+            </div>
+        </div>
         {% if today_age.vignette %}
         {% set t_avif = today_age.vignette | replace(from=".webp", to=".avif") %}
         <figure class="chronology__chapter-art" data-readout-art>
@@ -196,41 +183,18 @@
             </picture>
         </figure>
         {% endif %}
-        <div class="chronology__readout">
-            <span class="chronology__readout-badge" data-readout-today hidden>
-                <span class="chronology__readout-pulse" aria-hidden="true"></span>
-                {{ trans(key="chronologyYouAreHere", lang=detected_lang) }}
-            </span>
-            <p class="chronology__readout-event" data-readout-event>{{ today_event }}</p>
-            <a class="chronology__readout-cta" data-readout-cta href="{{ get_url(path='timeline/' ~ today_slug, lang=detected_lang, trailing_slash=true) }}">
-                <span>{{ trans(key="timelineReadAge", lang=detected_lang) }}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                </svg>
-            </a>
-            <p class="chronology__hint">Drag the sky or pick an age to explore the project’s chronology.</p>
-        </div>
     </section>
 
-    {# --- Crawlable / no-JS fallback: a plain ordered list of the chronology.
-           Visually-hidden when JS is active; revealed by <noscript>. --- #}
-    <noscript>
-        <style>
-            .chronology__stage, .chronology__chapter { display: none !important; }
-            .chronology__fallback { position: static !important; width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; }
-        </style>
-    </noscript>
     <ol id="age-list" class="chronology__fallback">
         {% for age in ages_data %}
         {% set slug = age.link | split(pat="/") | nth(n=2) %}
         {% set age_name = ages_strings[slug]?.name or ages_i18n.en?[slug]?.name %}
         {% set age_event = ages_strings[slug]?.event or ages_i18n.en?[slug]?.event %}
-        {% set sy = age.start | replace(from="−", to="") | replace(from="-", to="") | int %}
-        {% set ey = age.end | replace(from="−", to="") | replace(from="-", to="") | int %}
+        {% set dates = chapter_dates[loop.index0] %}
         <li class="chronology__fallback-item">
             <a href="{{ get_url(path='timeline/' ~ slug, lang=detected_lang, trailing_slash=true) }}">
                 <strong>{{ age_name }}</strong>
-                <span>{{ <years.span from={age.start} to={age.end} lang={detected_lang} /> }}</span>
+                <span>{{ <years.span from={dates.start_year} to={dates.end_year} lang={detected_lang} /> }}</span>
                 <span>{{ age_event }}</span>
             </a>
         </li>
@@ -241,3 +205,8 @@
 <script src="{{ get_url(path='js/wheel.js', cachebust=true) | safe }}" defer></script>
 <script src="{{ get_url(path='js/chronology.js', cachebust=true) | safe }}" defer></script>
 {% endblock content %}
+
+
+{% block trail %}
+{% set_global page_trail = <breadcrumbs.timeline page lang={detected_lang} /> %}
+{% endblock trail %}

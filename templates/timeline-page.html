@@ -4,7 +4,13 @@
 <!-- Event Schema for Timeline Pages -->
 {% include "partials/schema/event.html" %}
 {% set ages_data = load_data(path="data/ages.json") %}
-{% set age_matches = [it for it in ages_data if it.link == "/timeline/" ~ page.slug] %}
+{% for age in ages_data %}
+{% if age.link == "/timeline/" ~ page.slug %}
+{% set_global age_data = age %}
+{% set_global observatory_url = get_url(path='timeline/chronology/', lang='en', trailing_slash=true) ~ "?age=" ~ loop.index0 %}
+{% endif %}
+{% endfor %}
+{% set browse_label = trans(key='timelineGreatYearBrowse', lang=detected_lang) %}
 
 <div class="timeline-page">
 
@@ -30,6 +36,9 @@
                         {% endif %}
                         {% if page.extra.genesis_day %}
                         <span class="timeline-page__day">{{ trans(key="timelineDay", lang=detected_lang) }} {{ page.extra.genesis_day }}</span>
+                        {% endif %}
+                        {% if observatory_url %}
+                        <a class="timeline-page__observatory" href="{{ observatory_url }}" hreflang="en">{{ browse_label }}{% if detected_lang != "en" %} (EN){% endif %} →</a>
                         {% endif %}
                     </div>
 
@@ -333,14 +342,13 @@
              body after the lede (Wikipedia pattern). -->
         <aside class="timeline-page__sidebar" role="complementary" aria-labelledby="page-title">
             <header class="timeline-page__header">
-                {% if age_matches | length > 0 %}
-                {% set age_data = age_matches[0] %}
+                {% if observatory_url %}
                 {# Card text comes from ages.i18n.json so translated chapters show
                    their own language; English (ages.json) is the fallback. #}
                 {% set ages_i18n = load_data(path="data/ages.i18n.json") %}
                 {% set ages_strings = ages_i18n[detected_lang] or ages_i18n.en %}
                 {% set age_event = ages_strings[page.slug]?.event or age_data.event %}
-                <a class="timeline-page__earth-link" href="{{ get_url(path='timeline/chronology', lang='en', trailing_slash=true) }}" aria-label="{{ trans(key='timelineGreatYearBrowse', lang=detected_lang) }}">
+                <a class="timeline-page__earth-link" href="{{ observatory_url }}" hreflang="en">
                     <figure class="timeline-page__earth-figure">
                         <img class="timeline-page__earth-image"
                              src="{{ age_data.earth_texture | escape_xml | safe }}"
@@ -348,7 +356,7 @@
                              loading="lazy"
                              decoding="async">
                         <figcaption class="timeline-page__earth-caption">
-                            <span class="timeline-page__earth-label">{{ trans(key="timelineGreatYearBrowse", lang=detected_lang) }}</span>
+                            <span class="timeline-page__earth-label">{{ browse_label }}{% if detected_lang != "en" %} (EN){% endif %}</span>
                             <strong class="timeline-page__earth-title">{{ page.title }}</strong>
                             {% if age_event %}
                             <span class="timeline-page__earth-summary">{{ age_event }}</span>

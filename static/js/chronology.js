@@ -34,7 +34,6 @@
     var elArtAvif = root.querySelector('[data-readout-art-avif]');
     var elCta = root.querySelector('[data-readout-cta]');
     var elToday = root.querySelector('[data-readout-today]');
-    var elFill = root.querySelector('[data-deck-fill]');
     var picker = root.querySelector('[data-age-picker]');
     var playBtn = root.querySelector('[data-play]');
     var playLabel = root.querySelector('[data-play-label]');
@@ -79,6 +78,7 @@
 
     // ---- Sky data ------------------------------------------------
     var sky = null;          // { stars: [[lon,lat,mag,bv],...], zodiac: [...] }
+    var highestLatitude = 0;
     var constMap = {};       // id -> constellation record (+ labelLat)
     var lonKeys = null;      // [{year, lon}] keyframes for year -> longitude
 
@@ -93,6 +93,7 @@
                     seg.forEach(function (p) { if (p[1] > maxLat) maxLat = p[1]; });
                 });
                 c.labelLat = maxLat;
+                highestLatitude = Math.max(highestLatitude, maxLat);
                 constMap[c.id] = c;
             });
             // Unwrap the per-age constellation centres into a strictly
@@ -174,9 +175,9 @@
     function eraLabel(y) {
         var r = Math.round(y);
         var abs = Math.abs(r);
-        // Group digits only for 5-digit years — "21,810 BC" but "2026 AD".
+        // Group digits only for 5-digit years — "21,810 BCE" but "2026 CE".
         var num = abs >= 10000 ? numFmt.format(abs) : String(abs);
-        return num + ' ' + (r < 0 ? 'BC' : 'AD');
+        return num + ' ' + (r < 0 ? 'BCE' : 'CE');
     }
 
     // ---- Rendering -----------------------------------------------
@@ -192,7 +193,7 @@
         canvas.style.height = H + 'px';
         measureHorizon();
         targetSunY = sunYFor(active);
-        if (!sunY) sunY = targetSunY;
+        sunY = targetSunY;
         requestDraw();
     }
 
@@ -227,12 +228,16 @@
 
         var accent = accentColor();
         var fov = Math.min(88, Math.max(52, W / 15));  // horizontal degrees
-        var ppd = W / fov;                              // px per degree
+        // Fit the tallest figure plus its label in the sky above the Sun.
+        // Keep a single scale for every age so the stars never jump on selection.
+        var latitudeScale = 0.92;
+        var heightLimit = Math.max(1, sunYFor(1) - 36) / (highestLatitude * latitudeScale);
+        var ppd = Math.min(W / fov, heightLimit);
         var cx = W / 2;
         var t = now / 1000;
 
         function sx(lon) { return cx - wrap180(lon - skyLon) * ppd; }
-        function sy(lat) { return sunY - lat * ppd * 0.92; }
+        function sy(lat) { return sunY - lat * ppd * latitudeScale; }
 
         // Ecliptic line — a faint dotted guide through the sun.
         ctx.save();
@@ -423,7 +428,7 @@
             if (g) hudGlyph.innerHTML = g.innerHTML;
         }
         if (hudName) hudName.textContent = age.name;
-        if (hudSpan) hudSpan.textContent = eraLabel(age.startYear) + ' — ' + eraLabel(age.endYear);
+        if (hudSpan) hudSpan.textContent = age.el.getAttribute('data-span') || eraLabel(age.startYear) + ' – ' + eraLabel(age.endYear);
         if (elEvent) elEvent.textContent = age.event;
         if (elArt && elArtImg && age.vignette && elArtImg.getAttribute('src') !== age.vignette) {
             elArtImg.classList.add('is-swapping');
@@ -443,9 +448,6 @@
         targetLon = age.lon;
         targetSunY = sunYFor(i);
         if (!opts.keepYear) targetYear = age.startYear;
-        if (elFill && mode !== 'play') {
-            elFill.style.width = ((i / (N - 1)) * 100).toFixed(2) + '%';
-        }
         requestDraw();
     }
 
@@ -512,11 +514,10 @@
     });
 
     // Horizontal drag on the stage scrubs through the ages.
-    var dragging = false, dragStartX = 0, dragStartIdx = 0, dragMoved = false;
+    var dragging = false, dragStartX = 0, dragStartIdx = 0;
     stage.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('button, a, select')) return;
+        if (!e.isPrimary || e.button !== 0) return;
         dragging = true;
-        dragMoved = false;
         dragStartX = e.clientX;
         dragStartIdx = active;
         stage.setPointerCapture(e.pointerId);
@@ -524,7 +525,6 @@
     stage.addEventListener('pointermove', function (e) {
         if (!dragging) return;
         var dx = e.clientX - dragStartX;
-        if (Math.abs(dx) > 6) dragMoved = true;
         // A quarter of the stage width sweeps one age; drag right = back in time.
         var step = Math.round(-dx / (W / 4));
         var idx = Math.min(N - 1, Math.max(0, dragStartIdx + step));
@@ -534,9 +534,36 @@
         stage.addEventListener(ev, function () { dragging = false; });
     });
 
+    // One player, including its controls, for both the page and the cinema.
+    // The modal keeps keyboard focus inside and provides a native Escape exit.
+    var cinema = root.querySelector('.chronology__cinema');
+    var expand = root.querySelector('[data-expand]');
+    if (cinema && typeof cinema.showModal === 'function') {
+        var player = root.querySelector('.chronology__player');
+        function expanded(on) {
+            var label = on ? 'Leave full screen' : 'Full screen';
+            expand.setAttribute('aria-expanded', String(on));
+            expand.setAttribute('aria-label', label);
+            expand.title = label;
+            expand.focus({ preventScroll: true });
+            resize();
+        }
+        expand.hidden = false;
+        expand.addEventListener('click', function () {
+            if (cinema.open) return cinema.close();
+            cinema.appendChild(player);
+            cinema.showModal();
+            expanded(true);
+        });
+        cinema.addEventListener('close', function () {
+            cinema.after(player);
+            expanded(false);
+        });
+    }
+
     // ---- Animation loop ------------------------------------------
-    var rafId = null, drawQueued = false;
-    function requestDraw() { drawQueued = true; ensureLoop(); }
+    var rafId = null;
+    function requestDraw() { ensureLoop(); }
 
     function tick(now) {
         rafId = null;
@@ -560,9 +587,6 @@
             if (idx !== active) applyAge(idx, { keepYear: true });
             targetSunY = sunYFor(idx);
             sunY += (targetSunY - sunY) * Math.min(1, dt * 3);
-            if (elFill) {
-                elFill.style.width = (p * 100).toFixed(2) + '%';
-            }
             if (p >= 1) stopPlay(true); else needMore = true;
         } else {
             var k = reduceMotion ? 1 : Math.min(1, dt * 3.2);
@@ -585,7 +609,6 @@
 
         // Twinkle keeps the sky alive while visible (unless reduced motion).
         if (!reduceMotion && visible && sky) needMore = true;
-        drawQueued = false;
         if (needMore && visible) ensureLoop();
     }
 
@@ -617,14 +640,13 @@
     }
 
     // Deep-link: /timeline/chronology/?age=N opens on that node.
-    var startIndex = todayIndex;
-    try {
-        var qAge = new URLSearchParams(window.location.search).get('age');
-        if (qAge !== null && Number.isInteger(Number(qAge))) {
-            startIndex = Math.min(N - 1, Math.max(0, Number(qAge)));
-        }
-    } catch (e) { /* keep today */ }
+    var qAge = new URLSearchParams(location.search).get('age');
+    var hasAge = /^\d+$/.test(qAge) && Number(qAge) < N;
+    var startIndex = hasAge ? Number(qAge) : todayIndex;
 
+    root.querySelector('#observatory').hidden = false;
+    root.querySelector('#age-list').hidden = true;
+    root.querySelector('[data-explore]').href = '#observatory';
     playBtn.hidden = reduceMotion;
     if (window.mountWheel) {
         window.mountWheel(root, catalogue, AGES, startIndex, preference);
@@ -632,6 +654,9 @@
     resize();
     setPlayState('play');
     applyAge(startIndex);
+    if ((hasAge && !location.hash) || location.hash === '#observatory') {
+        root.querySelector('#observatory').scrollIntoView({behavior: 'instant'});
+    }
     dispYear = targetYear = (startIndex === todayIndex) ? todayYear : AGES[startIndex].startYear;
     skyLon = targetLon;
     sunY = targetSunY;

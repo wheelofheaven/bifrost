@@ -1,49 +1,6 @@
 @use "grammar";
 @use "wheel";
-// =============================================================
-// /timeline/chronology — "The Equinox Observatory"
-// A full-viewport orbital scene (same route treatment as /map):
-// a canvas star sky panning with the precession behind a Sun
-// anchored to the limb of a half-visible Earth orb, a rolling
-// year HUD, a 13-stop age scrubber with Play, and a chapter card
-// with the age's vignette rendering below the stage.
-// The canvas is driven by static/js/chronology.js.
-// =============================================================
-
 @use "../abstracts/variables" as vars;
-
-// The page owns the whole viewport, like /map.
-main:has(.chronology) {
-    max-width: none;
-    min-width: 0;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-}
-
-body:has(.chronology) .pwa-install-banner,
-body:has(.chronology) .notification-stack,
-body:has(.chronology) .search-fab,
-body:has(.chronology) .to-top {
-    display: none !important;
-}
-
-// The notification-stack rules (components/_notification-stack.scss) dock
-// the navbar below the stack and pad `main` by the stack height via
-// `body:has(.notification-stack:not([data-visible-count="0"]))`. The stack
-// is suppressed on this route, but `display: none` doesn't stop that
-// `:has()` from matching — so pin both back explicitly. Same specificity,
-// later in the cascade (pages compile after components).
-body:has(.notification-stack) main:has(.chronology) {
-    padding: 0;
-}
-
-// (0,3,1) — ties the stack rule's specificity; later in the cascade wins.
-body:has(.chronology .chronology__stage) .navbar {
-    top: 0.5rem;
-    // The same navbar crosses both paper and the dark orbital scene.
-    --color-navbar-bg: var(--raised-bg);
-}
 
 // Age colour → accent hue. Mirrors data/ages.json `color` values against
 // the Bifrost 500 shades so the scene tint matches the rest of the timeline.
@@ -62,46 +19,117 @@ $chronology-age-colors: (
 
 .chronology {
     --age-accent: #5e91e5;
-    // Diameter of the half-visible Earth orb. The sun is anchored to the
-    // orb's limb by JS (it measures the orb rect and sets --sun-y in px).
-    --orb: clamp(24rem, 74vmin, 56rem);
+    @include grammar.grammar-prism;
+    --scene-height: clamp(20rem, 49svh, 36rem);
+    --orb: min(50vw, calc(var(--scene-height) * .85));
     --sun-y: 55%;
-
     color: var(--color-text);
+    > * { position: relative; }
+    @media (max-width: 50rem) {
+        --scene-height: min(84vw, clamp(17rem, 36svh, 25rem));
+        --orb: min(78vw, calc(var(--scene-height) * .85));
+    }
+    @media (min-width: 42rem) and (max-height: 32rem) and (orientation: landscape) {
+        --scene-height: 17rem;
+    }
+    &__chapter {
+        padding-block: clamp(1.5rem, 5vw, 4rem);
+        overflow-wrap: anywhere;
+    }
+    &__body { @include wheel.spread; }
+    &__player { @include wheel.player; }
+    &__cinema {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background: var(--color-background);
+        color: var(--color-text);
+        &::backdrop { background: #070e1b; }
+        .chronology__player {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            border: none;
+            border-radius: 0;
+        }
+        .chronology__stage {
+            flex: 1 1 0;
+            min-height: 0;
+            --orb: min(84vw, 70dvh);
+        }
+        .chronology__deck {
+            padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+            padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+        }
+    }
+    &__expand {
+        @include grammar.grammar-pill;
+        padding: 0;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin-left: auto;
+        &[hidden], &[aria-expanded="false"] path:last-child,
+        &[aria-expanded="true"] path:first-child { display: none; }
+    }
+    &__intro small, &__meta { @include grammar.grammar-eyebrow; }
+    &__intro h2 { @include wheel.caption; }
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .75rem;
+        color: var(--color-text);
+    }
+    &__readout-badge { color: var(--color-text-muted); }
+    &__readout-event {
+        color: var(--color-text-muted);
+        font-size: 1.0625rem;
+        line-height: 1.55;
+        margin: 1rem 0;
+    }
+    &__readout-cta, &__back {
+        @include grammar.grammar-pill;
+        min-height: 44px;
+        margin: .25rem .15rem .25rem 0;
+    }
+    &__readout-cta {
+        background: var(--color-text);
+        color: var(--color-background);
+    }
+    &__chapter-art {
+        margin: clamp(1.5rem, 4vw, 3rem) 0 0;
+        img {
+            width: 100%;
+            aspect-ratio: 21 / 9;
+            object-fit: cover;
+            border-radius: 1rem;
+            transition: opacity .4s ease;
+            &.is-swapping { opacity: .35; }
+            @media (max-width: 50rem) { aspect-ratio: 16 / 10; }
+        }
+    }
 
     // Scene tint driven by the active node's colour (set on the root by JS).
     @each $name, $hex in $chronology-age-colors {
         &[data-active-color="#{$name}"] { --age-accent: #{$hex}; }
     }
 
-    @media (max-width: 767px) {
-        --orb: min(96vw, 52svh);
-    }
-
-    // ---- SEO / screen-reader hero (visible title lives in the HUD) ----
-    &__hero {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        padding: 0;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        border: 0;
-    }
-
-    // ---- Stage (the full-viewport orbital scene) --------------------
     &__stage {
         color: #eef2ff;
         position: relative;
         width: 100%;
-        height: 100svh;
-        min-height: 34rem;
+        height: var(--scene-height);
         overflow: hidden;
         background:
             radial-gradient(130% 70% at 50% 112%, color-mix(in srgb, var(--age-accent) 18%, transparent) 0%, transparent 58%),
             radial-gradient(circle at 50% 20%, #10142c 0%, #090c1c 55%, #04050c 100%);
-        touch-action: pan-y;
+        touch-action: pan-y pinch-zoom;
         cursor: grab;
         outline: none;
         transition: background vars.$transition-slower ease;
@@ -122,14 +150,14 @@ $chronology-age-colors: (
     &__sun-tag {
         position: absolute;
         left: 50%;
-        top: calc(var(--sun-y) + 2rem);
+        top: calc(var(--sun-y) + 1rem);
         transform: translateX(-50%);
         white-space: nowrap;
         font-size: 0.65rem;
         font-weight: 600;
         letter-spacing: 0.18em;
         text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgba(255, 255, 255, 0.9);
         text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
         pointer-events: none;
         z-index: 3;
@@ -184,6 +212,7 @@ $chronology-age-colors: (
         position: absolute;
         left: 50%;
         top: 50%;
+        max-width: none;
         width: 115.5%;
         height: 115.5%;
         transform: translate(-50%, -50%);
@@ -201,212 +230,41 @@ $chronology-age-colors: (
         background: radial-gradient(90% 62% at 50% -4%, transparent 42%, rgba(2, 3, 8, 0.62) 100%);
     }
 
-    // ---- HUD ------------------------------------------------------
-    &__hud {
+    &__clock {
         position: absolute;
-        inset: 0 0 auto;
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        align-items: start;
-        gap: 1rem;
-        padding: 4.75rem 1.5rem 0;
-        pointer-events: none;
-        z-index: 4;
-
-        @media (max-width: 767px) {
-            // The age name needs more room than the year counter.
-            grid-template-columns: 1.6fr 1fr;
-            grid-template-areas: "title title" "age year";
-            padding: 4.25rem 1rem 0;
-            row-gap: 0.9rem;
-        }
-    }
-
-    &__hud-age {
+        bottom: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 3;
         display: flex;
+        gap: .55rem;
         align-items: center;
-        gap: 0.75rem;
-        min-width: 0;
-
-        @media (max-width: 767px) { grid-area: age; }
-    }
-
-    &__hud-title {
-        text-align: center;
-        pointer-events: auto;
-
-        @media (max-width: 767px) { grid-area: title; }
-    }
-
-    &__back {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        margin-bottom: 0.4rem;
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 0.75rem;
-        text-decoration: none;
-        transition: color vars.$transition-base ease;
-
-        &:hover { color: var(--age-accent); }
-    }
-
-    &__eyebrow {
-        display: block;
-        @include grammar.grammar-eyebrow;
-        color: #eceef4;
-        transition: color vars.$transition-slow ease;
-    }
-
-    &__title {
-        display: block;
-        margin-top: 0.15rem;
-        font-family: var(--font-family-lead);
-        font-size: clamp(1.3rem, 2.6vw, 1.9rem);
-        font-weight: 700;
-        line-height: 1.1;
-        color: #fff;
-        text-shadow: 0 1px 14px rgba(0, 0, 0, 0.7);
-    }
-
-    &__hud-glyph {
-        display: grid;
-        place-items: center;
-        width: 2.6rem;
-        height: 2.6rem;
-        flex: none;
-        border-radius: 50%;
-        border: 1px solid color-mix(in srgb, var(--age-accent) 55%, transparent);
-        background: color-mix(in srgb, var(--age-accent) 12%, rgba(6, 8, 18, 0.6));
-        color: var(--age-accent);
-        backdrop-filter: blur(6px);
-        transition: color vars.$transition-slow ease, border-color vars.$transition-slow ease, background vars.$transition-slow ease;
-
-        svg { width: 1.25rem; height: 1.25rem; }
-
-        .chronology__stop-spark { font-size: 1.1rem; line-height: 1; }
-
-        @media (max-width: 767px) {
-            width: 2.2rem;
-            height: 2.2rem;
-        }
-    }
-
-    &__hud-meta { min-width: 0; }
-
-    &__hud-name {
-        margin: 0;
-        font-size: clamp(1rem, 2.2vw, 1.4rem);
-        line-height: 1.15;
-        color: #fff;
-        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        background: rgba(7, 14, 27, .8);
+        padding: .45rem .85rem;
+        border-radius: 999px;
+        font: 500 .9rem var(--font-family-tech);
+        svg { color: var(--age-accent); }
     }
-
-    &__hud-span {
-        display: block;
-        margin-top: 0.15rem;
-        font-size: 0.72rem;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: 0.06em;
-        color: color-mix(in srgb, var(--age-accent) 80%, #fff);
-        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
-        direction: ltr;
-        unicode-bidi: embed;
-    }
-
-    &__hud-year {
-        text-align: right;
-        flex: none;
-        min-width: 0;
-
-        @media (max-width: 767px) {
-            grid-area: year;
-            justify-self: end;
-        }
-    }
-
-    &__hud-year-label {
-        display: block;
-        font-size: 0.62rem;
-        font-weight: 600;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.45);
-    }
-
-    &__hud-year-value {
-        display: block;
-        margin-top: 0.1rem;
-        font-size: clamp(1.5rem, 3.2vw, 2.4rem);
-        font-weight: 650;
-        font-variant-numeric: tabular-nums;
-        line-height: 1;
-        white-space: nowrap;
-        color: #fff;
-        text-shadow: 0 1px 16px rgba(0, 0, 0, 0.7), 0 0 28px color-mix(in srgb, var(--age-accent) 45%, transparent);
-        direction: ltr;
-        unicode-bidi: embed;
-
-        @media (max-width: 767px) {
-            font-size: 1.5rem;
-            // Chrome's mobile text autosizing must not inflate the counter
-            // out of its grid cell.
-            -webkit-text-size-adjust: 100%;
-            text-size-adjust: 100%;
-        }
-    }
-
-    // ---- Deck: play + scrubber + scroll cue ------------------------
     &__deck {
-        position: absolute;
-        inset: auto 0 0;
-        display: flex;
-        align-items: center;
-        gap: 0.9rem;
-        padding: 0.9rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
-        background: linear-gradient(to top, rgba(3, 4, 10, 0.88) 25%, rgba(3, 4, 10, 0.4) 72%, transparent);
-        z-index: 5;
-
-        @media (max-width: 60rem) {
-            flex-wrap: wrap;
-            gap: 0.6rem;
-            padding: 0.75rem 0.75rem calc(0.8rem + env(safe-area-inset-bottom, 0px));
+        @include wheel.strip;
+        container-type: inline-size;
+        @container (max-width: 27rem) {
+            .chronology__play {
+                flex: 0 0 44px;
+                padding: 0;
+                justify-content: center;
+            }
+            .chronology__play-label { display: none; }
+            .chronology__picker { flex-basis: 0; }
         }
     }
-
     &__play {
+        @include grammar.grammar-pill;
         min-height: 44px;
-        font-family: var(--font-family-tech);
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        flex: none;
-        padding: 0.55rem 1.1rem;
-        border: 1px solid color-mix(in srgb, var(--age-accent) 45%, rgba(255, 255, 255, 0.2));
-        border-radius: vars.$border-radius-full;
-        background: color-mix(in srgb, var(--age-accent) 14%, rgba(8, 10, 22, 0.7));
-        color: #fff;
-        font-size: 0.85rem;
-        font-weight: 600;
-        cursor: pointer;
-        backdrop-filter: blur(8px);
-        transition: border-color vars.$transition-base ease, background vars.$transition-base ease, transform vars.$transition-base ease;
-
-        &:hover {
-            border-color: var(--age-accent);
-            background: color-mix(in srgb, var(--age-accent) 26%, rgba(8, 10, 22, 0.7));
-            transform: translateY(-1px);
-        }
-
-        @media (max-width: 60rem) {
-            order: 2;
-        }
+        &[hidden] { display: none; }
     }
-
-    &__play-icon { display: none; color: var(--age-accent); flex: none; }
+    &__play-icon { display: none; color: currentColor; flex: none; }
 
     // Icon visibility per play-state (default = play).
     &[data-play-state="pause"] &__play-icon--pause { display: block; }
@@ -415,272 +273,45 @@ $chronology-age-colors: (
     &[data-play-state="pause"] &__play-icon--play,
     &[data-play-state="replay"] &__play-icon--play { display: none; }
 
-    &__more {
-        display: grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        flex: none;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: 50%;
-        color: rgba(255, 255, 255, 0.7);
-        background: rgba(8, 10, 22, 0.7);
-        backdrop-filter: blur(8px);
-        transition: color vars.$transition-base ease, border-color vars.$transition-base ease, transform vars.$transition-base ease;
-
-        &:hover {
-            color: #fff;
-            border-color: var(--age-accent);
-            transform: translateY(2px);
-        }
-
-        @media (max-width: 60rem) {
-            order: 3;
-            margin-left: auto;
-        }
-    }
-
-    &__picker:focus-visible {
-        outline: 2px solid #fff;
-        outline-offset: 3px;
-    }
-
     &__picker {
-        display: none;
-        @media (max-width: 60rem) {
-            display: block;
-            width: 100%;
-            min-height: 44px;
-            padding-inline: .875rem;
-            color: var(--color-text);
-            font: 1rem var(--font-family-body);
-            background-color: var(--raised-panel);
-            border: 1px solid var(--raised-line);
-            border-radius: .5rem;
-            box-shadow: var(--raised-shadow);
-        }
-    }
-
-    &__scrubber {
-        position: relative;
-        flex: 1;
-        min-width: 0;
-        padding: 0.55rem 0;
-
-        @media (max-width: 60rem) {
-            display: none;
-        }
-    }
-
-    &__scrubber-track {
-        position: absolute;
-        left: calc(100% / (var(--stops, 13) * 2));
-        right: calc(100% / (var(--stops, 13) * 2));
-        top: 50%;
-        height: 2px;
-        transform: translateY(-50%);
-        background: rgba(255, 255, 255, 0.14);
-        border-radius: 2px;
-    }
-
-    &__scrubber-fill {
         display: block;
-        width: 0;
-        height: 100%;
-        border-radius: 2px;
-        background: linear-gradient(to right, color-mix(in srgb, var(--age-accent) 55%, transparent), var(--age-accent));
-        box-shadow: 0 0 8px color-mix(in srgb, var(--age-accent) 70%, transparent);
-        transition: width 0.4s ease;
-    }
-
-    &__stops {
-        position: relative;
-        display: flex;
-        justify-content: space-between;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    &__stop-slot {
-        position: relative;
-        display: grid;
-        place-items: center;
-        flex: 1;
-    }
-
-    &__stop {
-        @each $name, $hex in $chronology-age-colors {
-            &[data-color="#{$name}"] { --stop-accent: #{$hex}; }
-        }
-
-        display: grid;
-        place-items: center;
-        width: min(4.2vw, 44px);
-        height: min(4.2vw, 44px);
-        padding: 0;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 50%;
-        background: rgba(8, 10, 22, 0.8);
-        color: rgba(255, 255, 255, 0.6);
-        cursor: pointer;
-        transition: transform vars.$transition-base ease, border-color vars.$transition-base ease,
-            background vars.$transition-base ease, color vars.$transition-base ease, box-shadow vars.$transition-base ease;
-
-        svg { width: 1rem; height: 1rem; }
-
-        &:hover {
-            color: #fff;
-            border-color: var(--stop-accent);
-            transform: scale(1.14);
-        }
-
-        &.is-active {
-            color: #0a0e1e;
-            background: var(--stop-accent);
-            border-color: var(--stop-accent);
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--stop-accent) 26%, transparent),
-                0 0 14px var(--stop-accent);
-            transform: scale(1.18);
-        }
-
-        &.is-today:not(.is-active)::after {
-            content: "";
-            position: absolute;
-            inset: -20%;
-            border-radius: 50%;
-            border: 1.5px solid var(--stop-accent);
-            opacity: 0.7;
-            animation: chronoTodayPulse 2.6s ease-out infinite;
-            pointer-events: none;
-        }
-
-        @media (max-width: 767px) {
-            width: 1.7rem;
-            height: 1.7rem;
-
-            svg { width: 0.85rem; height: 0.85rem; }
-        }
-    }
-
-    &__stop-glyph {
-        display: grid;
-        place-items: center;
-        width: 100%;
-        height: 100%;
-        line-height: 1;
-    }
-
-    &__stop-spark { font-size: 0.85rem; line-height: 1; }
-
-    &__stop-tag {
-        position: absolute;
-        top: calc(100% + 0.15rem);
-        left: 50%;
-        transform: translateX(-50%);
-        white-space: nowrap;
-        font-size: 0.55rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--age-accent);
-        pointer-events: none;
-
-        @media (max-width: 767px) { display: none; }
-    }
-
-    // ---- Chapter card: vignette + narrative below the stage ---------
-    &__chapter {
-        max-width: 72rem;
-        margin: 0 auto;
-        padding: 3rem 1.5rem 4rem;
-
-        @media (max-width: 767px) {
-            padding: 2rem 1rem 3rem;
-        }
-    }
-
-    &__chapter-art {
-        margin: 0 0 1.75rem;
-
-        img {
-            display: block;
-            width: 100%;
-            aspect-ratio: 21 / 9;
-            object-fit: cover;
-            // Accent-tinted skeleton while the vignette streams in.
-            background:
-                radial-gradient(80% 120% at 50% 100%, color-mix(in srgb, var(--age-accent) 14%, transparent), transparent 70%),
-                #0a0d1e;
-            border-radius: vars.$border-radius-xl;
-            border: 1px solid color-mix(in srgb, var(--age-accent) 32%, rgba(255, 255, 255, 0.1));
-            box-shadow: var(--raised-shadow);
-            opacity: 1;
-            transition: opacity 0.5s ease, border-color vars.$transition-slower ease;
-
-            &.is-swapping { opacity: 0; }
-
-            @media (max-width: 767px) {
-                aspect-ratio: 16 / 10;
-                border-radius: vars.$border-radius-lg;
-            }
-        }
-    }
-
-    &__readout {
-        max-width: 40rem;
-        margin: 0 auto;
-        text-align: center;
-    }
-
-    &__readout-badge {
-        @include grammar.grammar-eyebrow;
-        display: inline-flex;
-        align-items: center;
-        gap: .5rem;
-        margin-bottom: .75rem;
-        &[hidden] { display: none; }
-    }
-
-    &__readout-pulse {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--age-accent);
-        box-shadow: 0 0 0 0 var(--age-accent);
-        animation: chronoTodayPulse 2.2s ease-out infinite;
-    }
-
-    &__readout-event {
-        margin: 0 auto;
-        max-width: 36rem;
-        color: var(--color-text);
-        font-size: 1rem;
-        line-height: 1.6;
-    }
-
-    &__readout-cta {
-        @include grammar.grammar-pill;
-        margin-top: 1.1rem;
+        min-width: 0;
+        flex: 1 1 10rem;
         min-height: 44px;
+        padding-inline: .5rem;
+        font: 1rem var(--font-family-body);
+        background: var(--raised-panel);
+        color: var(--color-text);
+        border: 1px solid var(--raised-line);
+        border-radius: .5rem;
+        &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
     }
 
-    &__hint {
-        margin: 1.1rem 0 0;
-        color: var(--color-text-muted);
-        font-size: 0.8rem;
-    }
-
-    // ---- No-JS / crawlable fallback ----------------------------
-    &__fallback {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        padding: 0;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        border: 0;
+    // The full-width zodiac strip sits on the same baseline as the guide selector.
+    &__scrubber { display: none; }
+    @media (min-width: 60rem) {
+        &__scrubber { display: block; margin-bottom: clamp(1.25rem, 4vh, 3rem); }
+        &__stops {
+            display: grid;
+            grid-template-columns: repeat(13, minmax(0, 1fr));
+            list-style: none;
+            padding: 4px;
+            margin: 0;
+            border: 1px solid var(--color-hairline);
+            border-radius: 999px;
+        }
+        &__stop {
+            display: grid;
+            place-items: center;
+            min-height: 44px;
+            width: 100%;
+            color: var(--color-text-muted);
+            border-radius: 999px;
+            cursor: pointer;
+            &:hover { color: var(--color-text); background: var(--raised-press); }
+            &.is-active { background: var(--color-text); color: var(--color-background); }
+            &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+        }
     }
 
     &__fallback-item a {
@@ -695,24 +326,8 @@ $chronology-age-colors: (
     }
 }
 
-// ---- Keyframes -------------------------------------------------
-@keyframes chronoTodayPulse {
-    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--age-accent) 55%, transparent); opacity: 0.8; }
-    70% { box-shadow: 0 0 0 10px transparent; opacity: 0; }
-    100% { box-shadow: 0 0 0 0 transparent; opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .chronology__stop.is-today::after,
-    .chronology__readout-pulse {
-        animation: none !important;
-    }
-
-    .chronology__earth-layer,
-    .chronology__scrubber-fill,
-    .chronology__chapter-art img {
-        transition-duration: 0.01ms !important;
-    }
+    .chronology__earth-layer, .chronology__chapter-art img { transition: none; }
 }
 
-.chronology__play[hidden] { display: none; }
+html:has(.chronology__cinema[open]) { overflow: hidden; }

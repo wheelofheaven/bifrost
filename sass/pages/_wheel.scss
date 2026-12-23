@@ -1,43 +1,83 @@
 @use "grammar";
 @use "../abstracts/colors" as c;
 
-// The five views share the reader's frame. Only the projection is at night.
-.wheel {
-    background: var(--color-background);
-    color: var(--color-text);
-    padding-block: calc(5.5rem + env(safe-area-inset-top)) 2.5rem;
-    overflow-wrap: anywhere;
+// Shared geometry keeps the two figures, their text and controls aligned.
+@mixin spread {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: clamp(1.75rem, 5vw, 5rem);
+    align-items: center;
 
+    @media (max-width: 50rem) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+    @media (min-width: 42rem) and (max-height: 32rem) and (orientation: landscape) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    }
+}
+@mixin player {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    border-radius: 1rem;
+    border: 1px solid var(--color-hairline);
+    overflow: clip;
+    background: var(--raised-panel);
+    box-shadow: var(--raised-shadow);
+    @media (max-width: 50rem) { grid-column: 1; }
+    @media (min-width: 42rem) and (max-height: 32rem) and (orientation: landscape) {
+        grid-column: 2;
+    }
+}
+@mixin caption {
+    @include grammar.grammar-headline;
+    font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+    text-wrap: balance;
+    margin: .6rem 0 .85rem;
+    color: var(--color-text);
+}
+@mixin strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .625rem;
+    border-top: 1px solid var(--raised-line);
+    padding: .6rem .875rem;
+    @media (max-width: 50rem) { gap: .45rem; padding: .45rem .5rem; }
+}
+
+.wheel {
+    padding-top: 2.25rem;
+    overflow-wrap: anywhere;
     [hidden] { display: none !important; }
 
-    &__frame {
-        @include grammar.grammar-prism;
-        box-sizing: border-box;
-        max-width: min(80rem, 90vw);
-        margin-inline: auto;
-        padding-inline: 1.125rem .625rem;
-        > * { position: relative; }
+    &__header {
+        @include grammar.grammar-index-header;
+        max-width: 44rem;
+        p { font-size: 1.125rem; }
     }
-
-    &__top, &__nav, &__controls, &__lines {
+    &__title { margin: 0 0 .875rem; }
+    &__header a, article a { @include grammar.grammar-rainbow-link; }
+    &__nav, &__lines {
         display: flex;
         align-items: center;
         gap: .625rem;
     }
-
-    &__top {
+    &__links {
+        display: flex;
+        align-items: baseline;
         justify-content: space-between;
-        flex-wrap: wrap;
-        margin-bottom: .75rem;
-        span { @include grammar.grammar-eyebrow; }
-        a {
-            @include grammar.grammar-eyebrow;
-            display: inline-flex;
-            align-items: center;
+        gap: .5rem;
+        margin-top: 1rem;
+        border-bottom: 1px solid var(--color-hairline);
+        > a {
+            @include grammar.grammar-pill;
+            order: 1;
             min-height: 44px;
-            text-decoration: none;
-            &:hover { color: var(--color-text); text-decoration: underline; }
+            flex-shrink: 0;
         }
+        &:has([open]) { flex-wrap: wrap; padding-bottom: 1rem; }
     }
 
     // Native radio group, with the same ink-on-paper switch as Four Lenses.
@@ -86,27 +126,13 @@
     &__short { display: none; }
     &__still { float: right; width: min(38%, 25rem); background: c.$gray-950; border-radius: 1rem; }
     &[data-ready] &__still { display: none; }
-    &[data-ready] &__body {
-        display: grid;
-        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        gap: clamp(1.75rem, 5vw, 5rem);
-        align-items: center;
-    }
+    &[data-ready] &__body { @include spread; }
     &:not([data-ready]) article { margin-bottom: 2.5rem; }
     small, &__scale { @include grammar.grammar-eyebrow; }
-    h2 {
-        @include grammar.grammar-headline;
-        max-width: 16ch;
-        text-wrap: balance;
-        margin: .75rem 0 1rem;
-        color: var(--color-text);
-    }
+    h2 { @include caption; }
     p { color: var(--color-text-muted); margin: 0; line-height: 1.55; }
-    article {
-        @include grammar.grammar-index-header;
-        p { font-size: clamp(1.0625rem, 1.5vw, 1.25rem); max-width: 39ch; }
-    }
-    &__nav { flex-wrap: wrap; margin-top: .5rem; }
+    article p { font-size: 1.125rem; max-width: 39ch; }
+    &__nav { flex-wrap: wrap; margin-top: 1.5rem; }
     &__nav button, &__controls button {
         @include grammar.grammar-pill;
         min-height: 44px;
@@ -124,19 +150,9 @@
         outline-offset: 3px;
         scroll-margin-block: 5.5rem 1rem;
     }
-    &__player {
-        grid-column: 2;
-        grid-row: 1;
-        min-width: 0;
-        border-radius: 1rem;
-        border: 1px solid var(--color-hairline);
-        overflow: clip;
-        background: var(--raised-panel);
-        box-shadow: var(--raised-shadow);
-    }
+    &__player { @include player; }
     &__figure {
-        --height: clamp(21rem, 54svh, 39rem);
-        height: var(--height);
+        height: var(--scene-height);
         position: relative;
         background:
             radial-gradient(ellipse at 50% 45%, rgba(c.$blue-400,.16), transparent 65%),
@@ -149,7 +165,7 @@
         position: absolute;
         inset: 0;
         margin: auto;
-        width: min(100%, var(--height));
+        width: min(100%, var(--scene-height));
         aspect-ratio: 1;
         pointer-events: none;
         display: grid;
@@ -187,9 +203,7 @@
         }
     }
     &__controls {
-        border-top: 1px solid var(--raised-line);
-        padding: .6rem .875rem;
-        flex-wrap: wrap;
+        @include strip;
         input { accent-color: var(--color-text); cursor: pointer; }
         [data-run] { min-width: 5.5rem; }
         [data-reset] {
@@ -235,8 +249,8 @@
         input { margin: 0; accent-color: var(--color-text); }
     }
     details {
-        margin-top: 1.5rem;
-        border-top: 1px solid var(--color-hairline);
+        min-width: 0;
+        padding-bottom: .75rem;
         summary {
             @include grammar.grammar-eyebrow;
             color: var(--color-text);
@@ -247,51 +261,25 @@
         a { @include grammar.grammar-rainbow-link; }
     }
 
-    @media (max-width: 1024px) {
-        &__frame { max-width: none; padding-inline: .75rem; }
-    }
     @media (max-width: 50rem) {
-        padding-block: calc(4.25rem + env(safe-area-inset-top)) 1rem;
-        &__top { margin: 0; }
-        &__top span { display: none; }
         &__long { display: none; }
         &__short { display: inline; }
         &__views { margin-bottom: .75rem; }
         &__views label { font-size: .75rem; }
-        &[data-ready] &__body {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 1rem;
-        }
-        &__player { grid-column: 1; }
-        &__figure { --height: min(90vw, clamp(17rem, 36svh, 25rem)); }
-        &__controls {
-            gap: .45rem;
-            padding: .45rem .5rem;
-            [data-run] { min-width: 4rem; padding-inline: .55rem; }
-        }
+        &__controls [data-run] { min-width: 4rem; padding-inline: .55rem; }
         &__time {
             flex-basis: 8rem;
             input { height: 36px; }
         }
-        &__nav { justify-content: space-between; margin: 0; }
-        h2 { font-size: 1.875rem; margin: .3rem 0 .6rem; max-width: none; }
-        article { padding-bottom: 1.9rem; }
-        article::after { bottom: .75rem; }
-        article p { max-width: 48ch; font-size: 1rem; line-height: 1.45; }
-        details { margin-top: 1rem; }
+        &__nav { justify-content: space-between; margin-top: 1rem; }
+        h2 { margin: .3rem 0 .6rem; }
+        article p, &__header p { max-width: 48ch; font-size: 1rem; line-height: 1.45; }
     }
     @media (max-width: 23rem) {
         &__time { flex-basis: 100%; order: -1; }
         [data-reset] { margin-left: auto; }
         &__views { border-radius: 1rem; }
         &__views label { padding: .25rem 0; }
-    }
-    @media (min-width: 42rem) and (max-height: 32rem) and (orientation: landscape) {
-        &[data-ready] &__body { grid-template-columns: 1fr 1.25fr; }
-        &__player { grid-column: 2; }
-        &__figure { --height: 17rem; }
+        &__links { flex-wrap: wrap; padding-bottom: .75rem; }
     }
 }
-
-// Both destinations account for the floating navbar themselves.
-html:has(.wheel) { scroll-padding-top: 0; }

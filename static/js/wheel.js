@@ -12,7 +12,6 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     const views = [...wheel.querySelectorAll('[name="wheel-view"]')];
     const reset = find('[data-reset]');
     const labelFont = getComputedStyle(wheel).getPropertyValue('--font-family-tech').trim() || 'monospace';
-    find('[data-explore]').href = '#observatory';
     const prev = find('[data-prev]'), next = find('[data-next]');
     const run = find('[data-run]'), range = find('[type=range]');
     const lines = find('[type=checkbox]'), ring = find('.wheel__ring');
@@ -358,6 +357,7 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
         views[step].checked = true;
         prev.disabled = !step;
         reset.hidden = step === 4;
+        find('[data-explore]').hidden = step === 4;
         next.textContent = step === 4 ? 'Explore the ages ↓' : titles[step+1] + ' →';
         find('.wheel__lines').hidden = step !== 2 && step !== 3;
         find('.wheel__scale').textContent = step === 0 ? 'Elapsed time' :
@@ -372,8 +372,11 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     function navigate(index) {
         view(index);
         // On short screens reveal the new drawing, leaving the navbar clear.
-        const top = find('.wheel__views').getBoundingClientRect().top;
-        if (top < 0) wheel.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
+        const switcher = find('.wheel__views');
+        const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        if (switcher.getBoundingClientRect().top < inset) {
+            switcher.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
+        }
     }
     views.forEach((radio, index) => radio.onchange = () => {
         if (radio.checked) navigate(index);
@@ -470,7 +473,4 @@ window.mountWheel = function (root, catalogue, ages, initialAge, motion) {
     view(Math.max(0, views.findIndex(radio => radio.checked)));
     new ResizeObserver(resize).observe(canvas);
     resize();
-    if ((new URLSearchParams(location.search).has('age') && !location.hash) || location.hash === '#observatory') {
-        root.querySelector('[data-stage]').scrollIntoView({behavior:'instant'});
-    }
 };

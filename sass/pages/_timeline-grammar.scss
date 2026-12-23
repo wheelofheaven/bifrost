@@ -71,6 +71,16 @@
         }
     }
 
+    // Show the shortcut above the article when the Earth link moves below it.
+    &__observatory {
+        @media (min-width: 901px) { display: none; }
+        color: var(--color-text);
+        text-decoration: underline;
+        text-decoration-color: var(--color-hairline);
+        text-underline-offset: .25em;
+        &:hover, &:focus-visible { text-decoration-color: currentColor; }
+    }
+
     &__symbol,
     &__dates,
     &__day {

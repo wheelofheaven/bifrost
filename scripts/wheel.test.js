@@ -6,7 +6,7 @@ const { runInNewContext } = require('node:vm');
 
 // Exercise the two production controllers with a manual animation clock.
 // No drawing surface: these tests cover the controls and shared selection.
-function mount() {
+function mount(search = '') {
     const elements = new Map();
     const frames = new Map();
     let now = 100, id = 0;
@@ -22,7 +22,9 @@ function mount() {
             addEventListener(event, fn) { this['on'+event] = fn; },
             dispatchEvent(event) { this['on'+event.type]?.(event); },
             click() { this.onclick(); },
-            setPointerCapture(){}, hasPointerCapture: () => true, focus(){}
+            setPointerCapture(){}, hasPointerCapture: () => true,
+            focus() { this.focused = true; },
+            scrollIntoView() { this.scrolled = true; }
         });
         return elements.get(key);
     }
@@ -35,18 +37,24 @@ function mount() {
         radio.parentElement = {querySelector: () => ({textContent: 'View '+i})};
     });
     groups['[data-node]'].forEach((node,i) => Object.assign(node, {
-        'data-name': 'Age '+i, 'data-start-year': -23970+2160*i,
+        'data-name': 'Age '+i, 'data-span': 'Dates '+i, 'data-start-year': -23970+2160*i,
         'data-end-year': -21810+2160*i, 'data-href': '/age/'+i
     }));
     class Observer { observe() {} }
     const root = element('[data-chronology]');
+    Object.assign(element('.chronology__cinema'), {
+        appendChild(player) { this.player = player; },
+        showModal() { this.open = true; },
+        close() { this.open = false; this.onclose(); },
+        after(player) { this.restored = player; }
+    });
     const motion = element('motion');
     const env = {
         window: {ResizeObserver:Observer, IntersectionObserver:Observer, matchMedia:()=>motion},
         ResizeObserver: Observer, IntersectionObserver: Observer,
         CustomEvent: class { constructor(type, {detail}) {this.type=type;this.detail=detail;} },
         document: Object.assign(element('document'), {documentElement:{lang:'en'}, createElement:()=>element('surface')}),
-        fetch: () => new Promise(()=>{}), location: {search:''}, URLSearchParams,
+        fetch: () => new Promise(()=>{}), location: {search}, URLSearchParams,
         getComputedStyle:()=>({getPropertyValue:()=>''}), performance:{now:()=>now},
         requestAnimationFrame(fn) { frames.set(++id,fn); return id; },
         cancelAnimationFrame(key) { frames.delete(key); }
@@ -131,4 +139,40 @@ test('pausing the chronology preserves its position on resume', () => {
     play.click();
     tick();
     assert.equal(picker.value,before);
+});
+
+test('chapter links open the requested age with its timeline dates', () => {
+    const {element,view} = mount('?age=6');
+    assert.equal(element('#observatory').scrolled,true);
+    assert.equal(element('#observatory').hidden,false);
+    assert.equal(element('#age-list').hidden,true);
+    assert.equal(element('[data-hud-span]').textContent,'Dates 6');
+    view(4);
+    assert.equal(element('[data-chapter]').href,'/age/6');
+    assert.equal(element('[data-explore]').hidden,true);
+    assert.equal(mount('?age=99').element('#observatory').scrolled,undefined);
+});
+
+test('closing the full-screen sky restores its player, age and focus', () => {
+    const {element} = mount();
+    const expand = element('[data-expand]');
+    const cinema = element('.chronology__cinema');
+    const player = element('.chronology__player');
+    const picker = element('[data-age-picker]');
+    expand.click();
+    assert.equal(cinema.player,player);
+    assert.equal(cinema.open,true);
+    assert.equal(expand['aria-expanded'],'true');
+    expand.focused = false;
+    picker.value = '5';
+    picker.onchange();
+    cinema.close();
+    assert.equal(cinema.restored,player);
+    assert.equal(expand.focused,true);
+    assert.equal(expand['aria-expanded'],'false');
+    assert.equal(element('[data-readout-cta]').href,'/age/5');
+    expand.click();
+    expand.click();
+    assert.equal(cinema.open,false);
+    assert.equal(picker.value,'5');
 });
