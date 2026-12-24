@@ -1,8 +1,19 @@
-# Bifrost
+<p align="center">
+  <a href="https://www.wheelofheaven.world">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
+      <img alt="Bifrost: a Zola theme for long reading in ten languages" src=".github/assets/banner-light.png" width="100%">
+    </picture>
+  </a>
+</p>
 
 A multilingual knowledge base theme for [Zola](https://www.getzola.org/).
 
 Named after the rainbow bridge connecting realms in Norse mythology, Bifrost bridges content and presentation for the Wheel of Heaven ecosystem.
+
+<p align="center">
+  <a href="https://www.wheelofheaven.world/library/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/library-dark.png"><img src=".github/assets/library-light.png" alt="The Wheel of Heaven library, built with Bifrost" width="820"></picture></a>
+</p>
 
 ## Features
 
