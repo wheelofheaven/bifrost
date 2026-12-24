@@ -938,6 +938,8 @@
                     {% endif %}
 
                     <div class="library-book__actions">
+                        {# originalWithdrawn in _meta: the book has no original line to show. #}
+                        {% if show_reference_toggle or not (book_data.originalWithdrawn or false) %}
                         <div class="library-book__interlinear" data-default-source="original">
                             <button onclick="toggleInterlinear()" id="interlinear-toggle" class="library-book__btn library-book__btn--secondary library-book__interlinear-main" title="{{ L["Show the selected interlinear source below each translated paragraph"] or "Show the selected interlinear source below each translated paragraph" }}" aria-pressed="false" aria-label="{{ L["Toggle interlinear view"] or "Toggle interlinear view" }}">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -959,6 +961,7 @@
                             </ul>
                             {% endif %}
                         </div>
+                        {% endif %}
                         {% if has_lenses %}
                         <a href="{{ lens_url | safe }}" class="library-book__btn library-book__btn--secondary library-book__lenses-btn">
                             <span class="lens-mark" aria-hidden="true"></span>
