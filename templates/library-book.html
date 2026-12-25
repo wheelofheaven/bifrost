@@ -574,7 +574,7 @@
                     {% if current_book_entry and current_book_entry.originalLang %}
                     <div class="library-book__meta-row">
                         <span class="library-book__meta-label">{{ L["Original"] or "Original" }}</span>
-                        <span class="library-book__meta-value">{{ <library.lang_name code={current_book_entry.originalLang} lang={detected_lang} /> }}</span>
+                        <span class="library-book__meta-value">{{ <library.lang_name code={current_book_entry.originalLang} lang={detected_lang} /> }}{% if current_book_entry.secondOriginalLang %}, {{ <library.lang_name code={current_book_entry.secondOriginalLang} lang={detected_lang} /> }}{% endif %}</span>
                     </div>
                     {% endif %}
 
@@ -924,6 +924,11 @@
                         {% set_global interlinear_original_label = "Vietnamese" %}
                     {% else %}
                         {% set_global interlinear_original_label = original_lang | upper %}
+                    {% endif %}
+                    {# A book based on manuscripts in two languages names both. #}
+                    {% if book_data.secondOriginalLang %}
+                        {% set second_lang_label = <library.lang_name code={book_data.secondOriginalLang} lang="en" /> | trim %}
+                        {% set_global interlinear_original_label = interlinear_original_label ~ " / " ~ second_lang_label %}
                     {% endif %}
 
                     {% set ref_button_label = "" %}
