@@ -205,6 +205,16 @@
                     {% if book_subtitle %}
                     <p class="library-book__subtitle"{{ <fallback.attrs map={book_data.subtitles or false} lang={detected_lang} /> }}>{{ book_subtitle | escape | regex_replace(pattern=`\\*{1,2}([^*\\s]|[^*\\s][^*]*[^*\\s])\\*{1,2}`, rep=`<em>$1</em>`) | safe }}</p>
                     {% endif %}
+                    {# Link to the wiki article on the whole work, from the optional
+                       data/library-articles.json: {book slug: {path, title}}. #}
+                    {% set work_articles = load_data(path="data/library-articles.json", required=false) %}
+                    {% set work_article = work_articles?[book_slug] %}
+                    {% if work_article %}
+                    <p class="library-book__work-article">
+                        {{ L["About this work"] or "About this work" }}:
+                        <a href="{{ <i18n_url.content path={work_article.path} lang={detected_lang} /> }}">{{ work_article.title }}</a>
+                    </p>
+                    {% endif %}
                     {% if has_lenses %}
                     <p class="library-book__lenses">
                         <a class="lens-entry" href="{{ lens_url | safe }}">

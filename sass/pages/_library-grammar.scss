@@ -76,6 +76,13 @@
         opacity: 0.88;
     }
 
+    // Link to the wiki article on the whole work, under the subtitle
+    &__work-article {
+        margin: 0.75rem 0 0;
+        font-size: 1rem;
+        color: var(--color-text-muted);
+    }
+
     &__dataset {
         @include grammar.grammar-eyebrow;
         text-transform: none;
