@@ -18,17 +18,23 @@
    plain superscript letters to keep the two systems visually distinct
    in the prose. Both have the same round-trip behaviour.
 
-   IDs above 26 fall through to the raw id text — if a chapter ever
-   needs more than 26 footnotes, the rendering still works but the
-   letter sequence stops being meaningful. #}
-{% component footnote(id="") -%}
+   A page with more than 26 footnotes (the timeline chapters, whose
+   source notes run to a hundred and more) shows numbers throughout
+   instead: letters would run out, and a page should not change its
+   system halfway. `numbered_notes = true` in the page's [extra] asks
+   for numbers whatever the count, so that a series reads alike when
+   one of its chapters has fewer notes. The list in timeline-page.html
+   follows the same rule. #}
+{% component footnote(id="", @page = {}) -%}
 {%- set lang = <page_lang /> -%}
 {%- set ref_id = id | trim -%}
 {%- if ref_id -%}
     {%- set letters_str = "a b c d e f g h i j k l m n o p q r s t u v w x y z" -%}
     {%- set letters = letters_str | split(pat=" ") -%}
     {%- set idx = ref_id | int - 1 -%}
-    {%- if idx >= 0 and idx < 26 -%}
+    {%- set notes = page?.extra?.footnotes or [] -%}
+    {%- set numbered = page?.extra?.numbered_notes or notes | length > 26 -%}
+    {%- if idx >= 0 and idx < 26 and not numbered -%}
         {%- set display = letters[idx] -%}
     {%- else -%}
         {%- set display = ref_id -%}
